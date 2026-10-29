@@ -71,6 +71,14 @@ so every resumed session must re-run `npm install --legacy-peer-deps` before `np
 5. **`/tmp` is a small tmpfs.** Use `/var/tmp` for scratch work.
 6. **Bash loops over `mm:ss` strings fail** (leading-zero minutes parse as octal). Convert to
    integer seconds first.
+7. **`.git/config` is wiped between sessions** — the workspace snapshot deliberately excludes it
+   because it stores the push token. The git history and commits survive, but the `origin` remote
+   does not. Re-add it before pushing:
+   ```bash
+   git remote add origin https://<user>:<token>@github.com/hackerlemonaru/ymca-faridabad-3d-world.git
+   git push -u origin main
+   ```
+   Commits made while the remote was missing are still in `git log` and will push fine.
 
 ---
 
