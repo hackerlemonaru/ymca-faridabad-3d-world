@@ -99,7 +99,6 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     surface: 'paver',
     kerbs: ['west', 'east'],
     footpathW: 1.5,
-    planters: ['east'],
     speedBreakers: [0.42]
   },
   {

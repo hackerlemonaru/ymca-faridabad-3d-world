@@ -3,7 +3,8 @@ import { DestructibleMesh } from '@dgreenheck/three-pinata';
 import { BuildingKit } from './BuildingKit';
 import { PropLibrary } from './PropLibrary';
 import { RoadNetwork } from './RoadNetwork';
-import { VegetationLibrary, TreePlacement, TreeSpecies } from './VegetationLibrary';
+import { VegetationLibrary } from './VegetationLibrary';
+import { buildCampusPlanting } from './campusPlanting';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 
 export class CampusBuilder {
@@ -586,44 +587,109 @@ export class CampusBuilder {
     libHood.position.set(-69, 13.0, 1.5);
     root.add(libHood);
 
-    // EXACT PHOTO 04 ENTRANCE: Gentle Pink-Checkered Tile Ramp from Road (-19.8) to Library Door (-11.0)
-    // + Rectangular Royal-Blue ACP Portal Frame ("PT. DEEN DAYAL UPADHYAY CENTRAL LIBRARY") + Steel Handrails!
-    const rampLen = 8.8;
-    const libRampMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(5.2, 0.16, rampLen),
+    // ------------------------------------------------------------------
+    // CENTRAL LIBRARY — PAVER WALKING WAY, FRONT GARDEN & BLUE ACP PORTAL
+    // Rebuilt from the walkthrough: a wide paver approach runs from the Main
+    // Avenue footpath up to the portal, flanked by a red-brick planter garden;
+    // the portal itself is a deep royal-blue ACP fascia lettered in white,
+    // carried on red-brick piers under a terracotta lean-to canopy on slim posts.
+    // ------------------------------------------------------------------
+    const libCX = -69;      // portal centre
+    const libFrontZ = -11;  // library north facade
+
+    // 1) WALKING WAY — pink-checkered approach slab with paver borders
+    const walkW = 11.0;
+    const walkZ0 = -19.6;
+    const walkZ1 = libFrontZ;
+    const walkD = walkZ1 - walkZ0;
+
+    const walkBorder = new THREE.Mesh(
+      new THREE.BoxGeometry(walkW, 0.14, walkD),
+      mats.makeTiledPaver(walkW, walkD)
+    );
+    walkBorder.position.set(libCX, 0.07, (walkZ0 + walkZ1) * 0.5);
+    walkBorder.receiveShadow = true;
+    root.add(walkBorder);
+
+    const walkCore = new THREE.Mesh(
+      new THREE.BoxGeometry(walkW - 1.6, 0.16, walkD - 0.2),
       mats.pinkCheckeredTile
     );
-    libRampMesh.position.set(-69, 0.08, -15.4);
-    libRampMesh.rotation.x = 0.018;
-    libRampMesh.receiveShadow = true;
-    root.add(libRampMesh);
-    this.kit.physics.addRamp(-71.6, -19.8, -66.4, -11.0, 0.02, 0.16, 'z');
+    walkCore.position.set(libCX, 0.075, (walkZ0 + walkZ1) * 0.5);
+    walkCore.rotation.x = 0.012;
+    walkCore.receiveShadow = true;
+    root.add(walkCore);
+    this.kit.physics.addRamp(libCX - walkW * 0.5 + 0.8, walkZ0, libCX + walkW * 0.5 - 0.8, walkZ1, 0.02, 0.17, 'z');
 
-    // Twin Stainless-Steel Pipe Handrails along Library Ramp (Photo 04!)
-    for (const rx of [-71.45, -66.55]) {
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 6.2), mats.chromeMetal);
-      topRail.position.set(rx, 0.92, -16.2);
-      const midRail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.04, 6.2), mats.chromeMetal);
-      midRail.position.set(rx, 0.56, -16.2);
-      root.add(topRail, midRail);
-      for (let pz = -19.0; pz <= -13.4; pz += 1.85) {
+    // White painted edge kerbs down the walking way
+    for (const ex of [libCX - walkW * 0.5 + 0.12, libCX + walkW * 0.5 - 0.12]) {
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.19, walkD), mats.whitePlaster);
+      edge.position.set(ex, 0.095, (walkZ0 + walkZ1) * 0.5);
+      edge.receiveShadow = true;
+      root.add(edge);
+    }
+
+    // Twin stainless handrails along the ramped core
+    for (const rx of [libCX - 4.2, libCX + 4.2]) {
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, walkD - 0.6), mats.chromeMetal);
+      topRail.position.set(rx, 0.95, (walkZ0 + walkZ1) * 0.5);
+      root.add(topRail);
+      for (let pz = walkZ0 + 1.1; pz <= walkZ1 - 0.6; pz += 1.85) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.9, 6), mats.chromeMetal);
-        post.position.set(rx, 0.46, pz);
+        post.position.set(rx, 0.47, pz);
         root.add(post);
       }
     }
 
-    // Rectangular Royal-Blue ACP Portal Frame on Black-Granite Pedestals (Photo 04!)
-    for (const px of [-71.8, -66.2]) {
-      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.42, 0.88), mats.blackGranitePolished);
-      ped.position.set(px, 0.21, -18.2);
-      const blueCol = new THREE.Mesh(new THREE.BoxGeometry(0.54, 3.25, 0.54), mats.royalBlueAcp);
-      blueCol.position.set(px, 2.04, -18.2);
-      blueCol.castShadow = true;
-      root.add(ped, blueCol);
+    // 2) FRONT GARDEN — red-brick planter wall, white cap, clipped hedge
+    //    with a gap left for the walking way on each side of it.
+    for (const [gx0, gx1] of [
+      [-83.4, libCX - 5.8],
+      [libCX + 5.8, -54.6]
+    ]) {
+      const gl = gx1 - gx0;
+      if (gl < 1.2) continue;
+      const gcx = (gx0 + gx1) * 0.5;
+      const wallH = 0.56;
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(gl, wallH, 0.3), mats.makeTiledBrick(gl, wallH));
+      wall.position.set(gcx, wallH * 0.5, -17.5);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(gl + 0.07, 0.07, 0.38), mats.whitePlaster);
+      cap.position.set(gcx, wallH + 0.035, -17.5);
+      root.add(wall, cap);
+      this.kit.physics.addWallCenterSize(wall.position, new THREE.Vector3(gl, wallH, 0.32));
+
+      this.veg.hedge(root, gx0 + 0.3, -16.75, gx1 - 0.3, -16.75, 0.62, 0.85);
+      this.veg.flowerBed(root, [gx0 + 0.4, -16.3, gx1 - 0.4, -15.1], Math.abs(gx0));
     }
+
+    // 3) BLUE ACP PORTAL — red-brick piers + deep blue lettered fascia
+    const pierH = 5.1;
+    for (const px of [libCX - 6.4, libCX + 6.4]) {
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.42, 1.15), mats.blackGranitePolished);
+      ped.position.set(px, 0.21, -18.3);
+      ped.castShadow = true;
+      root.add(ped);
+
+      const brickPier = new THREE.Mesh(new THREE.BoxGeometry(0.95, pierH, 0.95), mats.makeTiledBrick(0.95, pierH));
+      brickPier.position.set(px, 0.42 + pierH * 0.5, -18.3);
+      brickPier.castShadow = true;
+      brickPier.receiveShadow = true;
+      root.add(brickPier);
+      this.kit.physics.addWallCenterSize(brickPier.position, new THREE.Vector3(1.0, pierH, 1.0));
+
+      const pierCap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, 1.2), mats.whitePlaster);
+      pierCap.position.set(px, 0.42 + pierH + 0.11, -18.3);
+      pierCap.castShadow = true;
+      root.add(pierCap);
+    }
+
+    // Lettered royal-blue ACP fascia spanning both piers
+    const fasciaW = 14.4;
+    const fasciaH = 1.72;
     const blueFascia = new THREE.Mesh(
-      new THREE.BoxGeometry(6.35, 0.88, 0.62),
+      new THREE.BoxGeometry(fasciaW, fasciaH, 0.5),
       mats.makeSignBoardMaterial(
         'PT. DEEN DAYAL UPADHYAY',
         'CENTRAL LIBRARY',
@@ -633,14 +699,48 @@ export class CampusBuilder {
         true
       )
     );
-    blueFascia.position.set(-69, 3.92, -18.2);
-    // Covered canopy connecting blue portal back to red-brick library entrance!
+    blueFascia.position.set(libCX, 0.42 + pierH + 1.32, -18.3);
+    blueFascia.castShadow = true;
+    root.add(blueFascia);
+
+    // Matching lower blue ACP band + blue returns wrapping the piers
+    const lowBand = new THREE.Mesh(new THREE.BoxGeometry(fasciaW, 0.42, 0.42), mats.royalBlueAcp);
+    lowBand.position.set(libCX, 0.42 + pierH + 0.28, -18.3);
+    root.add(lowBand);
+    for (const px of [libCX - 6.4, libCX + 6.4]) {
+      const ret = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 1.06), mats.royalBlueAcp);
+      ret.position.set(px, 0.42 + pierH + 0.05, -18.3);
+      root.add(ret);
+    }
+
+    // 4) TERRACOTTA LEAN-TO CANOPY on slim steel posts
+    const canopySlope = 0.085;
+    const canopyLen = 7.4;
     const libCanopy = new THREE.Mesh(
-      new THREE.BoxGeometry(5.8, 0.12, 7.2),
-      mats.darkSteel
+      new THREE.BoxGeometry(fasciaW - 0.6, 0.13, canopyLen),
+      mats.terracottaRoofSheet
     );
-    libCanopy.position.set(-69, 3.58, -14.6);
-    root.add(blueFascia, libCanopy);
+    libCanopy.position.set(libCX, 0.42 + pierH - 0.32, -18.0 + canopyLen * 0.5);
+    libCanopy.rotation.x = canopySlope;
+    libCanopy.castShadow = true;
+    root.add(libCanopy);
+
+    // Slim posts carrying the canopy's outer edge, in front of the piers
+    for (const px of [libCX - 6.4, libCX + 6.4]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.42 + pierH - 0.45, 8), mats.darkSteel);
+      post.position.set(px, (0.42 + pierH - 0.45) * 0.5, -17.4);
+      post.castShadow = true;
+      root.add(post);
+    }
+
+    // Stencilled white lettering band on the brick face above the portal
+    const stencil = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.5, 0.62),
+      mats.makeSignBoardMaterial('READ • REFER • RESEARCH', 'ESTD. 1969', '#7f1d1d', '#ffffff', '#fde68a')
+    );
+    stencil.position.set(libCX, 0.42 + pierH + 2.45, -18.56);
+    stencil.rotation.y = Math.PI;
+    root.add(stencil);
 
     // Furnish Central Library Interior (Bookstack Aisles + Sky-Blue Study Chairs + Issue Counter!)
     this.props.furnishLibrary(lib.group, -83, -55, -10, 13, lib.floorY, lib.ceilY);
@@ -1507,7 +1607,7 @@ export class CampusBuilder {
 
     // B22: A. LALITHA BHAWAN — 6-STORY NEW GIRLS HOSTEL COURTYARD BLOCK (+96..+150, -20..+22 — Photo 09!)
     const lalitha = this.kit.buildEnterableBuilding(root, {
-      rect: [96, -20, 150, 22],
+      rect: [96, -14, 150, 22],
       floors: 6,
       floorH: 3.5,
       plinthH: 0.18,
@@ -1518,9 +1618,9 @@ export class CampusBuilder {
       openCourtyard: true
     });
     // Photo 09: Tall Double-Height White & Granite Portico ("ए. ललिता बालिका छात्रावास") flush on zig-zag pavers!
-    const portPaver = new THREE.Mesh(new THREE.PlaneGeometry(10, 18), mats.makeTiledPaver(10, 18));
+    const portPaver = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 18), mats.makeTiledPaver(3.4, 18));
     portPaver.rotation.x = -Math.PI * 0.5;
-    portPaver.position.set(91, 0.02, 1);
+    portPaver.position.set(94.3, 0.032, 1);
     const portCanopy = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.55, 8.6), mats.whitePlaster);
     portCanopy.position.set(93.6, 5.4, 1.0);
     for (const pz of [-3.6, 5.6]) {
@@ -1709,112 +1809,14 @@ export class CampusBuilder {
     // gulmohar (flamboyant) accents, royal palms at the canteen and library,
     // and clipped ficus topiary in the formal library garden.
     // ------------------------------------------------------------------
-    const placements: TreePlacement[] = [];
-    const rnd = (i: number) => {
-      const v = Math.sin(i * 91.73 + 4.19) * 21841.13;
-      return v - Math.floor(v);
-    };
-
-    // Deterministic species rotation so adjacent trees always differ
-    const rotate = (i: number, pool: TreeSpecies[]): TreeSpecies => pool[i % pool.length];
-
-    const avenue = (x0: number, x1: number, z: number, step: number, pool: TreeSpecies[], seedBase: number, jitter = 1.3) => {
-      let i = 0;
-      for (let x = x0; x <= x1; x += step, i++) {
-        const jx = (rnd(seedBase + i * 3.1) - 0.5) * jitter * 2;
-        const jz = (rnd(seedBase + i * 5.7) - 0.5) * jitter * 2;
-        placements.push({
-          x: x + jx,
-          z: z + jz,
-          species: rotate(i, pool),
-          scale: 0.82 + rnd(seedBase + i * 7.9) * 0.55,
-          rotation: rnd(seedBase + i * 11.3) * Math.PI * 2
-        });
-      }
-    };
-
-    const avenueZ = (z0: number, z1: number, x: number, step: number, pool: TreeSpecies[], seedBase: number, jitter = 1.3) => {
-      let i = 0;
-      for (let z = z0; z <= z1; z += step, i++) {
-        const jx = (rnd(seedBase + i * 3.7) - 0.5) * jitter * 2;
-        const jz = (rnd(seedBase + i * 6.1) - 0.5) * jitter * 2;
-        placements.push({
-          x: x + jx,
-          z: z + jz,
-          species: rotate(i, pool),
-          scale: 0.82 + rnd(seedBase + i * 8.3) * 0.55,
-          rotation: rnd(seedBase + i * 12.7) * Math.PI * 2
-        });
-      }
-    };
-
-    const cluster = (spots: [number, number][], pool: TreeSpecies[], seedBase: number) => {
-      spots.forEach(([x, z], i) => {
-        placements.push({
-          x,
-          z,
-          species: rotate(i, pool),
-          scale: 0.8 + rnd(seedBase + i * 4.4) * 0.6,
-          rotation: rnd(seedBase + i * 9.1) * Math.PI * 2
-        });
-      });
-    };
-
-    // 1) North verge of Main Avenue — the shady mixed avenue in the walkthrough
-    avenue(-166, -14, -33.4, 11.5, ['neem', 'peepal', 'gulmohar', 'neem'], 101);
-    // 2) South side of Main Avenue, in front of the library / 1969 spine garden
-    avenue(-84, 18, -15.0, 12.5, ['ficus_topiary', 'neem', 'ficus_topiary', 'gulmohar'], 211, 0.7);
-    // 3) East half of the avenue, in front of A. Lalitha hostel
-    avenue(96, 150, -15.6, 13.0, ['ashoka', 'neem', 'gulmohar', 'peepal'], 307, 1.0);
-    // 4) Sports ground perimeter (west + north edges)
-    avenueZ(-108, -42, -168.5, 12.0, ['peepal', 'neem', 'peepal'], 401);
-    avenue(-156, -12, -114.4, 13.0, ['peepal', 'neem', 'gulmohar'], 503);
-    // 5) Demolished boys'-hostel compound / Mother Dairy lawn (loose natural cluster)
-    cluster(
-      [
-        [-118, 30], [-104, 26], [-90, 35], [-74, 28], [-112, 48],
-        [-95, 52], [-100, 76], [-88, 76], [-60, 44], [-62, 28], [-62, 52]
-      ],
-      ['gulmohar', 'neem', 'peepal', 'palm'],
-      607
-    );
-    // 6) Canteen terrace edge — palms + neem, matching the video's shaded court
-    cluster(
-      [[-146, 27], [-134, 28], [-127, 12], [-126, -6], [-146, -12], [-121, 3]],
-      ['palm', 'neem', 'palm', 'gulmohar'],
-      709
-    );
-    // 7) East courtyard + staff quarters belt
-    cluster(
-      [
-        [70, 34], [78, 46], [66, 60], [80, 30], [88, -52], [112, -56], [136, -48],
-        [62, -74], [95, -74], [130, -74], [156, 40], [156, 80], [70, 96], [100, 100]
-      ],
-      ['neem', 'gulmohar', 'peepal', 'ashoka', 'neem'],
-      811
-    );
-    // 8) Columnar ashoka lining the internal service lanes
-    avenueZ(-78, -30, 67.6, 10.5, ['ashoka', 'ashoka', 'neem'], 907);
-    avenueZ(20, 100, 41.6, 11.0, ['ashoka', 'neem', 'ashoka'], 1009);
-    // 9) Girls' hostel approach road — clipped topiary, the formal hostel look
-    avenue(98, 152, 60.6, 9.5, ['ficus_topiary', 'neem', 'ficus_topiary'], 1103, 0.5);
-    // 10) South boundary verge (outside the south exit road, Z = 112.4)
-    avenue(-152, 142, 112.4, 24.0, ['peepal', 'neem', 'gulmohar', 'peepal'], 1207, 2.2);
-    // 11) Library front garden symmetry
-    cluster(
-      [[-80, -14.6], [-72, -14.6], [-64, -14.6], [-46, -14.6], [-38, -14.6], [-30, -14.6]],
-      ['ficus_topiary'],
-      1301
-    );
-    cluster([[-82, 8], [-78, 2], [-70, 10], [-60, 6]], ['palm', 'gulmohar', 'palm'], 1409);
-
+    const placements = buildCampusPlanting();
     const planted = this.veg.plant(root, placements);
     console.info(`[vegetation] ${planted.count} trees · ${planted.species} species`);
 
     // Flowering beds at the entrance, library garden and canteen court
-    this.veg.flowerBed(root, [-90, -17.2, -70, -15.6], 3);
+    this.veg.flowerBed(root, [-90, -17.2, -75.5, -15.6], 3);
     this.veg.flowerBed(root, [-62, -17.2, -46, -15.6], 7);
-    this.veg.flowerBed(root, [-24, -17.2, -6, -15.6], 11);
+    this.veg.flowerBed(root, [-24.5, -17.2, -6, -15.6], 11);
     this.veg.flowerBed(root, [-148, 28.5, -128, 31.5], 17);
 
     // Red-Slatted Concrete Campus Park Benches at Lal Chowk & Main Avenue (Photos 04, 05, 06!)

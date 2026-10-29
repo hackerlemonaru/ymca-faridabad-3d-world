@@ -233,7 +233,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     id: 'B22',
     shortLabel: 'A. Lalitha Girls Hostel (6F)',
     name: 'A. Lalitha Bhawan — 6-Story Girls Hostel Courtyard Block',
-    rect: [96, -20, 150, 22],
+    rect: [96, -14, 150, 22],
     floors: 6,
     heightM: 21.6,
     style: 'lalitha_hostel'
