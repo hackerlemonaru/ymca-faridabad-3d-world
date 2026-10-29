@@ -15,27 +15,28 @@ photos tagged and ingested without you sorting anything by hand.
 
 # PART 1 — TONIGHT: WHAT TO INSTALL AND PACK
 
-## 1.1 Phone apps (install all four, free)
+## 1.1 Phone apps (install these, all free)
 
-| App | Platform | Why | Settings to set |
-|---|---|---|---|
-| **Luma AI** (Luma 3D Capture) | iOS + Android | **Unlimited free Gaussian splats**, cloud processed. This is the big one — it turns your walk into a measurable 3D scene | Sign in. In settings pick **highest quality**. Use **Video** / **Free Form** mode, not "Object" |
-| **Polycam** | iOS + Android | Free tier exports **meshes** (GLTF/OBJ and point clouds) as well as splats. Best free export breadth | Sign in. Leave on **Photo mode** for rooms; turn on **LiDAR** if your phone has it |
-| **Open Camera** (Android) **or** **ProCamera / Halide** (iOS) | — | You need a camera that lets you **lock exposure, lock focus, kill HDR**. The stock camera fights you | Turn OFF: HDR, auto-HDR, portrait, live photo, "auto enhance", beautification. Set **4:3**, highest resolution |
-| **AR Measure** (Android: "Measure" by Google / iOS: built-in **Measure**) | — | Gives me building heights and door widths in metres, from the phone | Nothing — but test it once tonight so you aren't learning it on site |
-| **Scaniverse** (optional) | iOS/Android | 20,000 free credits/month, LiDAR splats, and its **mesh** export is better than Luma's | Only if you have LiDAR |
+> Setup is documented tap-by-tap in **`IPHONE_17_PRO_MAX_SETUP.md`** — read that for the exact Settings paths.
 
-> **Do NOT use the stock camera app for the reference stills.** Google Camera / Samsung camera apply
-> HDR and sharpening that destroys the flat, honest colour I need for material matching. If you must
-> use stock, go into settings and disable HDR and "auto enhance".
+| App | Why | Notes |
+|---|---|---|
+| **Scaniverse** (Niantic) | **Primary 3D capture.** Free, unlimited, on-device Gaussian splats (~90 s), no watermark, commercial use allowed, exports the compact **SPZ** format | Best free option in 2026 |
+| **Polycam** | Free tier exports **meshes** (GLTF/OBJ/point clouds); LiDAR is the answer for flat, textureless interior walls | Free tier is ~1 scan/month — save it for Gate 1 or the library portal |
+| **SplatKing** (Radiance Fields) | Purpose-built capture: **locked camera settings**, dual-lens, 4K. The fix when Scaniverse output is blotchy | Free |
+| **KIRI Engine** | Backup, plus 3DGS→mesh conversion | 3 free scans |
+| **Measure** (Apple, built in) | Building heights and door widths in metres | No install needed |
 
+> **Luma AI is no longer the recommendation.** Its free tier has tightened considerably and paid tiers
+> start around $30/mo. Use **Scaniverse**. You also do **not** need ProRAW or a paid camera app —
+> the A4 white sheet does the colour job that RAW would.
 ## 1.2 Physical kit — this is the stuff people forget
 
 | Item | Why it matters | Priority |
 |---|---|---|
 | **A4 white sheet / notebook page** | Your **scale + white-balance reference**. Hold it flat against a wall in the first shot of every set. A4 = 297 × 210 mm — I can measure anything in that photo from it | **ESSENTIAL** |
 | **5 m measuring tape** | Measure the things that keep coming out wrong: gate opening width, step height, door width, corridor width, storey height | **ESSENTIAL** |
-| **Power bank + cable** | 5 hours of camera + GPS + Luma uploads will kill a phone | **ESSENTIAL** |
+| **Power bank + USB-C cable** | Splat capture burns ~25% battery/hour. 5 hours plus GPS will kill a phone by Leg 3 | **ESSENTIAL** |
 | **Notebook + pen** | Faster than typing on a phone for notes; 30 seconds per building | High |
 | **Any 30 cm ruler or A4-size book** | Backup scale reference | Medium |
 | **A cap / umbrella** | You are in Faridabad in October — sun is still harsh at midday. Shade for the phone screen | Medium |
@@ -161,23 +162,27 @@ This gives me:
 Also: **once per leg, hold the sheet and stand in the shot yourself** — you're the second scale
 reference, and a 1.7 m human next to a door settles arguments.
 
-## 3.3 Video rules — this is what makes the splats work
+## 3.3 Splat capture — only for the 7 critical subjects
 
-Gaussian splatting lives or dies on **overlap**. Rules:
+**Do not splat everything** — each capture is 5–10 minutes including processing. Splat only:
+`G1` · `B09` · `B12` · `B22H` · `B23H` · `WALL` · `B11`.
+
+In **Scaniverse**, Gaussian Splat mode:
 
 - **Walk, don't spin.** A slow walk around the subject beats standing and panning.
-- **One step per second.** Roughly 80–90% of the frame should overlap the previous frame.
-- **Lock focus and exposure** before you start (long-press on the subject in most camera apps).
-  If exposure keeps hunting mid-walk, the splat will be blotchy.
-- **No digital zoom.** Ever. Get closer with your feet.
-- **Keep the horizon level**, phone upright (portrait is fine and gets more vertical building).
-- **Two orbits per building:** one at chest height ~10–15 m out, one closer ~5 m.
-- **3–5 minutes total per building.** More is not better; overlap is better.
-- **Avoid people walking through the frame**, and avoid your own shadow entering the frame.
-- **Avoid mirrors, glass walls and moving fans** — they confuse reconstruction. Shoot them as stills
-  instead.
-- Interiors: stand in one corner and sweep slowly corner→ceiling→floor→corner, then move to the next
-  corner. 60–90 seconds per room.
+- **One step per second.** Roughly 80–90% of each frame should overlap the previous one.
+- **Phone upright, horizon level.** Portrait is fine and captures more building height.
+- **Two orbits:** one at ~10–15 m, one closer at ~5 m. Two shorter captures beat one long one.
+- **60–120 seconds per orbit.** More walking, not faster walking.
+- Keep the subject filling most of the frame — skip sky and ground at the edges.
+- **Avoid:** people crossing the frame, your own shadow entering frame, mirrors, glass walls, moving fans.
+- Interiors: sweep corner → ceiling → floor → corner, then move to the next corner.
+
+If the result is blotchy or has holes, **re-capture with SplatKing** (locked camera settings usually
+fixes it). For flat, featureless interior walls use **Polycam with LiDAR** instead — LiDAR doesn't need
+texture.
+
+For **every other subject**, stills only. That is faster and enough.
 
 ## 3.4 Photo rules
 
@@ -190,6 +195,9 @@ Gaussian splatting lives or dies on **overlap**. Rules:
 - **Leave Location/GPS ON for exteriors** — the coordinates in EXIF help me place things on the map.
   Turn it off for interiors if it worries anyone.
 - Fill the frame — don't leave 50% sky.
+- **Use 1× and 4× optical only.** The 4× telephoto is a real lens — for straight-on facade elevations,
+  standing well back at 4× is *better* than 1× from close, because it flattens perspective and keeps
+  verticals vertical. **Never** 2×, 8×, or pinch-zoom (those are crops).
 
 ---
 
@@ -274,7 +282,7 @@ already there). Never put a key in a chat message or a commit.
 | 4 | **Groq** | console.groq.com | `GROQ_API_KEY` | Fast fallback |
 | 5 | **Cloudflare** | dash.cloudflare.com → R2 + Workers AI | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | 10k neurons/day AI + R2 storage for the big assets |
 | 6 | **Tripo AI** | tripo3d.ai | `TRIPO_API_KEY` | 200–300 credits/month for hero props |
-| 7 | **Luma AI** | lumalabs.ai | `LUMA_API_KEY` | You'll want this anyway for the capture app |
+| 7 | **Luma AI** | lumalabs.ai | `LUMA_API_KEY` | *Optional.* Free tier has tightened; Scaniverse covers capture. Only needed if we later want the Luma API for batch splat jobs |
 | 8 | **Mistral** | console.mistral.ai | `MISTRAL_API_KEY` | ~$10/month free credits — useful for the code grind |
 | 9 | **OpenRouter** | openrouter.ai | `OPENROUTER_API_KEY` | Backup routing |
 
@@ -289,8 +297,8 @@ So you know what the photos are feeding:
 1. **Gemini vision pass** over your stills → a `facadeSpec.json` per building: storey count, window
    rhythm and spacing, band heights, brick colour, entrance type. This replaces me eyeballing screenshots.
 2. **Scale solve** from the A4 sheet + your tape measurements → real dimensions into `campus2026.ts`.
-3. **Splat reconstruction** in Luma → cleaned in SuperSplat → rendered with **Spark** (three.js) as the
-   high-detail layer for Gate 1 and the hostel compound.
+3. **Splat reconstruction** from your Scaniverse SPZ exports → cleaned in SuperSplat → rendered with
+   **Spark** (three.js) as the high-detail layer for Gate 1 and the hostel compound.
 4. **Hunyuan3D on Kaggle** → the hundreds of small props (benches, bins, railings, AC units, lab gear,
    canteen furniture) → Meshopt-compressed GLBs straight into `game-assets/`.
 5. **Gate 1 rebuilt** from your outside-the-gate photos — the shot that has never existed until now.
@@ -301,9 +309,9 @@ So you know what the photos are feeding:
 
 ```
 PACK      A4 sheet · tape measure · power bank · notebook+pen · water
-APPS      Luma · Polycam · OpenCamera/Halide (HDR OFF, 4:3) · Measure
+APPS      Scaniverse · Polycam · SplatKing · Measure  (see IPHONE_17_PRO_MAX_SETUP.md)
 COLOUR    Reached campus 7:15 · start 7:30 · avoid 10:30–15:30
-PER BLDG  7 stills + 1× 90s walk video · WIDE FRONT CORNER-L CORNER-R
+PER BLDG  7 stills · WIDE FRONT CORNER-L CORNER-R
           DETAIL-ENT ENTRY DETAIL-TOP GROUND SIGN
 PER LEG   A4 white card shot + you standing in one shot
 MEASURE   gate opening · one door · one stair · one storey · road width
