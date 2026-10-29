@@ -1,0 +1,388 @@
+import * as THREE from 'three';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { CAMPUS_LANDMARKS, assetUrl } from './config/assets';
+import { VERIFIED_BUILDINGS_2026, VERIFIED_GATES } from './config/campus2026';
+import { SoundFX } from './audio/SoundFX';
+import { MaterialLibrary } from './world/MaterialLibrary';
+import { WalkableWorldPhysics } from './world/WalkableWorldPhysics';
+import { PropLibrary } from './world/PropLibrary';
+import { DestructionSystem } from './systems/DestructionSystem';
+import { BuildingKit } from './world/BuildingKit';
+import { CampusBuilder } from './world/CampusBuilder';
+import { PlayerSandboxController } from './player/PlayerSandboxController';
+
+type TimePreset = 'afternoon' | 'sunset' | 'night';
+
+async function bootstrap() {
+  const appEl = document.getElementById('app')!;
+  const loadScreen = document.getElementById('loading-screen')!;
+  const loadBar = document.getElementById('load-bar')!;
+  const loadStatus = document.getElementById('load-status')!;
+  const clickBanner = document.getElementById('click-to-play')!;
+  const zoneNameEl = document.getElementById('zone-name')!;
+  const coordsEl = document.getElementById('hud-coords')!;
+  const elevEl = document.getElementById('hud-elev')!;
+  const todEl = document.getElementById('hud-tod')!;
+  const modeEl = document.getElementById('hud-mode')!;
+  const tpPanel = document.getElementById('teleport-panel')!;
+  const tpList = document.getElementById('tp-list')!;
+  const minimapCanvas = document.getElementById('minimap-canvas') as HTMLCanvasElement;
+  const mmCtx = minimapCanvas.getContext('2d')!;
+
+  const setProgress = (pct: number, msg: string) => {
+    loadBar.style.width = `${pct}%`;
+    loadStatus.textContent = msg;
+  };
+
+  // 1. WebGL2 Renderer, Scene & Camera
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.domElement.id = 'three-canvas';
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.03;
+  appEl.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xcfe1f2, 0.00088);
+
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 1600);
+
+  // Natural North-Indian Afternoon Sun + Warm Ground Bounce Hemisphere Light
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.8);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.45);
+  sunLight.position.set(-125, 178, 112);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.near = 10;
+  sunLight.shadow.camera.far = 540;
+  const sc = 225;
+  sunLight.shadow.camera.left = -sc;
+  sunLight.shadow.camera.right = sc;
+  sunLight.shadow.camera.top = sc;
+  sunLight.shadow.camera.bottom = -sc;
+  sunLight.shadow.bias = -0.00045;
+  scene.add(sunLight);
+
+  // 2. Initialize Anti-Tiled PBR Materials & HDRI Sky
+  setProgress(16, 'Initializing anti-tiled PBR grass, pavers, dark mullioned windows & brick...');
+  const sfx = new SoundFX();
+  const mats = new MaterialLibrary(renderer);
+  mats.init();
+
+  const rgbeLoader = new RGBELoader();
+  let dayEnvTex: THREE.DataTexture | null = null;
+  let sunsetEnvTex: THREE.DataTexture | null = null;
+  try {
+    setProgress(34, 'Loading Poly Haven Pure-Sky HDRI lighting environments...');
+    const [dayHdr, sunHdr] = await Promise.all([
+      rgbeLoader.loadAsync(assetUrl('game-assets/textures_hdri/citrus_orchard_road_puresky_1k.hdr')),
+      rgbeLoader.loadAsync(assetUrl('game-assets/textures_hdri/belfast_sunset_puresky_1k.hdr'))
+    ]);
+    dayHdr.mapping = THREE.EquirectangularReflectionMapping;
+    sunHdr.mapping = THREE.EquirectangularReflectionMapping;
+    dayEnvTex = dayHdr;
+    sunsetEnvTex = sunHdr;
+    scene.background = dayEnvTex;
+    scene.environment = dayEnvTex;
+    scene.environmentIntensity = 0.56;
+  } catch {
+    scene.background = new THREE.Color(0x9ec5e8);
+  }
+
+  // 3. Load Poly Haven CC0 3D Furniture & Prop Prototypes
+  const physics = new WalkableWorldPhysics();
+  const props = new PropLibrary(mats, physics);
+  setProgress(56, 'Loading 3D classroom desks, library shelves, workshop vices & bank fixtures...');
+  await props.loadAll((msg) => setProgress(62, msg));
+
+  // 4. Construct Photo-Vetted Campus Buildings, Exit Roads, Library Portal & IOB Bank Branch
+  setProgress(82, 'Constructing photo-vetted 1969 red-brick bays, IOB Bank, Library & Exit Roads...');
+  const destruction = new DestructionSystem(scene, sfx);
+  const kit = new BuildingKit(mats, destruction, physics);
+  const campusBuilder = new CampusBuilder(kit, props);
+  campusBuilder.build(scene);
+
+  // 5. Walkable Multi-Floor Player Controller (Zero Floating Gun!)
+  setProgress(96, 'Calibrating flush ramps, staircases & walkable 2nd-floor overpass physics...');
+  const player = new PlayerSandboxController(camera, scene, renderer.domElement, physics);
+
+  // Time-of-day presets
+  const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
+  let presetIdx = 0;
+
+  const applyTimePreset = (preset: TimePreset) => {
+    if (preset === 'afternoon') {
+      if (dayEnvTex) {
+        scene.background = dayEnvTex;
+        scene.environment = dayEnvTex;
+        scene.environmentIntensity = 0.56;
+      } else {
+        scene.background = new THREE.Color(0x9ec5e8);
+      }
+      scene.fog = new THREE.FogExp2(0xcfe1f2, 0.00088);
+      sunLight.color.setHex(0xfff5e0);
+      sunLight.intensity = 2.45;
+      sunLight.position.set(-125, 178, 112);
+      hemiLight.intensity = 0.8;
+      renderer.toneMappingExposure = 1.03;
+      destruction.applyTimeOfDayLights(0.05);
+      todEl.textContent = '☀ Afternoon';
+    } else if (preset === 'sunset') {
+      if (sunsetEnvTex) {
+        scene.background = sunsetEnvTex;
+        scene.environment = sunsetEnvTex;
+        scene.environmentIntensity = 0.48;
+      } else {
+        scene.background = new THREE.Color(0xd97746);
+      }
+      scene.fog = new THREE.FogExp2(0xd49a7e, 0.0012);
+      sunLight.color.setHex(0xff9e5e);
+      sunLight.intensity = 1.65;
+      sunLight.position.set(-220, 48, 60);
+      hemiLight.intensity = 0.5;
+      renderer.toneMappingExposure = 1.0;
+      destruction.applyTimeOfDayLights(0.55);
+      todEl.textContent = '🌇 Golden Sunset';
+    } else {
+      scene.background = new THREE.Color(0x070b14);
+      scene.environment = sunsetEnvTex || dayEnvTex;
+      scene.environmentIntensity = 0.16;
+      scene.fog = new THREE.FogExp2(0x090e1a, 0.00145);
+      sunLight.color.setHex(0x6488b8);
+      sunLight.intensity = 0.35;
+      sunLight.position.set(80, 140, -90);
+      hemiLight.intensity = 0.3;
+      renderer.toneMappingExposure = 1.15;
+      destruction.applyTimeOfDayLights(1.0);
+      todEl.textContent = '🌙 Night Lights';
+    }
+  };
+  applyTimePreset('afternoon');
+
+  // Wire UI Buttons & Keyboard Shortcuts
+  const btnFly = document.getElementById('btn-fly')!;
+  player.onFlyModeChange = (fly) => {
+    modeEl.textContent = fly ? '🛸 Free-Fly' : '🚶 Walk';
+    btnFly.classList.toggle('active', fly);
+  };
+  btnFly.addEventListener('click', () => player.toggleFlyMode());
+
+  const cycleTod = () => {
+    presetIdx = (presetIdx + 1) % presets.length;
+    applyTimePreset(presets[presetIdx]);
+  };
+  document.getElementById('btn-tod')!.addEventListener('click', cycleTod);
+
+  // Populate 14 Photo-Verified Landmark Teleport Bookmarks
+  CAMPUS_LANDMARKS.forEach((lm) => {
+    const btn = document.createElement('button');
+    btn.className = 'tp-item';
+    btn.innerHTML = `<strong>${lm.name}</strong><span class="sub">${lm.zone}</span>`;
+    btn.addEventListener('click', () => {
+      player.teleportTo(lm.pos, lm.lookAt);
+      tpPanel.classList.remove('open');
+      player.requestLock();
+    });
+    tpList.appendChild(btn);
+  });
+
+  const toggleTp = () => {
+    const isOpen = tpPanel.classList.toggle('open');
+    if (isOpen && document.pointerLockElement) {
+      document.exitPointerLock();
+    }
+  };
+  document.getElementById('btn-tp')!.addEventListener('click', toggleTp);
+
+  const mcSlots = Array.from(document.querySelectorAll<HTMLElement>('.mc-slot'));
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyT') cycleTod();
+    if (e.code === 'KeyM') toggleTp();
+    if (e.code.startsWith('Digit')) {
+      const n = Number(e.code.replace('Digit', ''));
+      if (n >= 1 && n <= 9) {
+        mcSlots.forEach((el, idx) => el.classList.toggle('active', idx === n - 1));
+      }
+    }
+  });
+
+  clickBanner.addEventListener('click', () => {
+    tpPanel.classList.remove('open');
+    player.requestLock();
+  });
+  renderer.domElement.addEventListener('click', () => {
+    if (!player.isLocked && !tpPanel.classList.contains('open')) {
+      player.requestLock();
+    }
+  });
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === renderer.domElement;
+    clickBanner.classList.toggle('hidden', locked);
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Live 2D Minimap Renderer (Draws all verified roads, gates, buildings & player cone!)
+  const mapWorldToMini = (wx: number, wz: number): [number, number] => {
+    // Map world X [-210..+185] -> [0..212], Z [-132..+122] -> [0..154]
+    const mx = ((wx + 210) / 395) * minimapCanvas.width;
+    const my = ((wz + 132) / 254) * minimapCanvas.height;
+    return [mx, my];
+  };
+
+  const renderMinimap = () => {
+    const w = minimapCanvas.width;
+    const h = minimapCanvas.height;
+    mmCtx.fillStyle = '#182419';
+    mmCtx.fillRect(0, 0, w, h);
+
+    // Draw NH-44 & Campus Roads (highlighting Right-Side Exit Road & South Exit Road!)
+    mmCtx.fillStyle = '#475569';
+    const drawRoadRect = (x0: number, z0: number, x1: number, z1: number, color = '#64748b') => {
+      const [p0x, p0y] = mapWorldToMini(x0, z0);
+      const [p1x, p1y] = mapWorldToMini(x1, z1);
+      mmCtx.fillStyle = color;
+      mmCtx.fillRect(p0x, p0y, Math.max(2, p1x - p0x), Math.max(2, p1y - p0y));
+    };
+    drawRoadRect(-210, -132, -184, 122, '#334155'); // NH-44 Highway
+    drawRoadRect(-182, -28, 167, -20, '#94a3b8');   // Main Campus Avenue
+    drawRoadRect(-165, -20, -157, 110.5, '#cbd5e1'); // Right-Side West Exit Road -> Gate 2!
+    drawRoadRect(-175, 82, -84, 90, '#cbd5e1');      // Gate 2 / IOB Bank Driveway!
+    drawRoadRect(-165, 103, 167.5, 110.5, '#cbd5e1'); // Continuous South Perimeter Exit Road!
+    drawRoadRect(160, -126, 167.5, 110.5, '#94a3b8'); // East Perimeter Exit Road -> Gate 3!
+    drawRoadRect(-58, -20, -51, 78, '#64748b');       // Shakuntalam Road
+    drawRoadRect(33, -82, 40.5, 103, '#64748b');      // LBS / Workshop Road
+
+    // Draw Verified Buildings B01..B23
+    for (const b of VERIFIED_BUILDINGS_2026) {
+      const [x0, z0, x1, z1] = b.rect;
+      const [p0x, p0y] = mapWorldToMini(x0, z0);
+      const [p1x, p1y] = mapWorldToMini(x1, z1);
+      if (b.id === 'B01') mmCtx.fillStyle = '#244a26';
+      else if (b.id === 'B13') mmCtx.fillStyle = '#2563eb'; // Highlight IOB Bank & ATM in blue!
+      else if (b.style === 'ymca_1969_brick') mmCtx.fillStyle = '#9f3b34';
+      else if (b.style === 'cv_raman_modern') mmCtx.fillStyle = '#7c5d72';
+      else if (b.style === 'lalitha_hostel') mmCtx.fillStyle = '#a38978';
+      else mmCtx.fillStyle = '#cbd5e1';
+      mmCtx.fillRect(p0x, p0y, Math.max(2, p1x - p0x), Math.max(2, p1y - p0y));
+    }
+
+    // Draw Gates G1..G4
+    mmCtx.fillStyle = '#fbbf24';
+    for (const g of VERIFIED_GATES) {
+      const [gx, gy] = mapWorldToMini(g.pos[0], g.pos[1]);
+      mmCtx.beginPath();
+      mmCtx.arc(gx, gy, 2.8, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
+
+    // Draw Player Position & View Cone
+    const [px, py] = mapWorldToMini(camera.position.x, camera.position.z);
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+    const ang = Math.atan2(dir.z, dir.x);
+
+    mmCtx.save();
+    mmCtx.translate(px, py);
+    mmCtx.rotate(ang);
+    mmCtx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+    mmCtx.beginPath();
+    mmCtx.moveTo(0, 0);
+    mmCtx.arc(0, 0, 14, -0.45, 0.45);
+    mmCtx.closePath();
+    mmCtx.fill();
+
+    mmCtx.fillStyle = '#facc15';
+    mmCtx.beginPath();
+    mmCtx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    mmCtx.fill();
+    mmCtx.restore();
+  };
+
+  // Exact Photo-Vetted Building & Road Zone Resolver
+  const resolveVerifiedZone = (x: number, yFeet: number, z: number): string => {
+    if (x >= 22 && x <= 32 && z >= -35 && z <= -10 && yFeet > 3.0) {
+      return 'LBS Admin 2nd-Floor Road Overpass Bridge';
+    }
+    if (x >= -150 && x <= -118 && z >= 66 && z <= 81) {
+      if (x > -126.5) return 'Inside: Indian Overseas Bank 24x7 ATM & CDM';
+      return 'Inside: Indian Overseas Bank (IFSC: IOBA0001466)';
+    }
+    for (const b of VERIFIED_BUILDINGS_2026) {
+      const [x0, z0, x1, z1] = b.rect;
+      if (x >= x0 - 1.5 && x <= x1 + 1.5 && z >= z0 - 1.5 && z <= z1 + 1.5) {
+        const inside = x >= x0 && x <= x1 && z >= z0 && z <= z1 && b.floors > 0;
+        if (inside && yFeet > 3.2) return `${b.shortLabel} (Upper Floor)`;
+        if (inside) return `Inside: ${b.name}`;
+        return b.name;
+      }
+    }
+    if (x < -176) return 'NH-44 Mathura Road & Delhi Metro Violet Line';
+    if (x >= -166 && x <= -156 && z >= -20 && z <= 111) {
+      return 'West Perimeter Road (Gate 1 → IOB Bank → Gate 2 Exit)';
+    }
+    if (z >= 102 && z <= 112 && x >= -165 && x <= 168) {
+      return 'South Perimeter Exit Road (→ Gate No. 2)';
+    }
+    if (x < -154 && Math.abs(z - -24) < 10) return 'YMCA MOB Golden Jubilee Gate (G1)';
+    if (x < -156 && Math.abs(z - 86) < 8) return 'Gate No. 2 (SW Exit & Silent Genset)';
+    if (Math.abs(z - -24) < 7 && x >= -154 && x <= 166) return 'Main Campus Entrance Avenue';
+    return 'JCBUST YMCA Campus Sector-6 Grounds';
+  };
+
+  setProgress(100, 'YMCA Faridabad Photo-Vetted Part 1 Ready!');
+  window.setTimeout(() => {
+    loadScreen.classList.add('hidden');
+    clickBanner.classList.remove('hidden');
+  }, 180);
+
+  (window as unknown as Record<string, unknown>).__ymcaWorld = {
+    scene,
+    camera,
+    renderer,
+    player,
+    physics,
+    props
+  };
+
+  const clock = new THREE.Clock();
+  let hudAccum = 0;
+
+  const animate = () => {
+    requestAnimationFrame(animate);
+    const dt = clock.getDelta();
+
+    player.update(dt);
+    props.update(dt);
+    destruction.update(dt);
+
+    hudAccum += dt;
+    if (hudAccum > 0.12) {
+      hudAccum = 0;
+      const px = Math.round(camera.position.x);
+      const pz = Math.round(camera.position.z);
+      const fy = player.flyMode ? camera.position.y - 1.7 : player.feetY;
+      coordsEl.textContent = `X: ${px}m Z: ${pz}m`;
+      elevEl.textContent = `Elev: +${fy.toFixed(1)}m`;
+      zoneNameEl.textContent = resolveVerifiedZone(camera.position.x, fy, camera.position.z);
+      renderMinimap();
+    }
+
+    renderer.render(scene, camera);
+  };
+  animate();
+}
+
+bootstrap().catch((err) => {
+  console.error('Failed to initialize YMCA Faridabad Part 1:', err);
+  const st = document.getElementById('load-status');
+  if (st) st.textContent = `Error: ${err instanceof Error ? err.message : String(err)}`;
+});

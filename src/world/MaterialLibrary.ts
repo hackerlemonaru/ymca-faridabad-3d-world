@@ -1,0 +1,898 @@
+import * as THREE from 'three';
+import { assetUrl } from '../config/assets';
+
+export class MaterialLibrary {
+  private loader = new THREE.TextureLoader();
+  private maxAniso = 8;
+  private tiledTexCache = new Map<string, THREE.Texture>();
+
+  /** Returns a cached, repeat-quantized texture clone (prevents thousands of duplicate uploads). */
+  private getTiledTexture(relPath: string, rx: number, ry: number, isColor: boolean): THREE.Texture {
+    const qx = THREE.MathUtils.clamp(Math.round(rx), 1, 14);
+    const qy = THREE.MathUtils.clamp(Math.round(ry), 1, 14);
+    const key = `${relPath}|${qx}|${qy}`;
+    const cached = this.tiledTexCache.get(key);
+    if (cached) return cached;
+    const tex = this.loader.load(assetUrl(relPath));
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(qx, qy);
+    tex.anisotropy = this.maxAniso;
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    this.tiledTexCache.set(key, tex);
+    return tex;
+  }
+
+  // Ground & Road Materials
+  public grassLawn!: THREE.MeshStandardMaterial;
+  public grassSportsPitch!: THREE.MeshStandardMaterial;
+  public sandyEarthCompound!: THREE.MeshStandardMaterial;
+  public roadAsphalt!: THREE.MeshStandardMaterial;
+  public zigZagPaver!: THREE.MeshStandardMaterial;
+  public pinkCheckeredTile!: THREE.MeshStandardMaterial;
+  public lalChowkGrid!: THREE.MeshStandardMaterial;
+  public curbBlackWhite!: THREE.MeshStandardMaterial;
+  public basketballCourt!: THREE.MeshStandardMaterial;
+
+  // Authentic Photo-Vetted Building Facade Materials
+  public redBrick!: THREE.MeshStandardMaterial;
+  public creamPlaster!: THREE.MeshStandardMaterial;
+  public whitePlaster!: THREE.MeshStandardMaterial;
+  public sandstoneGate!: THREE.MeshStandardMaterial;
+  public cvRamanPlum!: THREE.MeshStandardMaterial;
+  public lalithaTaupe!: THREE.MeshStandardMaterial;
+  public cafeteriaPeach!: THREE.MeshStandardMaterial;
+  public champagneAcp!: THREE.MeshStandardMaterial;
+  public stoneDadoTile!: THREE.MeshStandardMaterial;
+  public darkBrownTrim!: THREE.MeshStandardMaterial;
+  public royalBlueAcp!: THREE.MeshStandardMaterial;
+  public iobBlue!: THREE.MeshStandardMaterial;
+  public workshopBlueSheet!: THREE.MeshStandardMaterial;
+  public terracottaRoofSheet!: THREE.MeshStandardMaterial;
+  public concrete!: THREE.MeshStandardMaterial;
+  public darkGranite!: THREE.MeshStandardMaterial;
+  public blackGranitePolished!: THREE.MeshStandardMaterial;
+
+  // Interior Materials
+  public interiorFloorTile!: THREE.MeshStandardMaterial;
+  public walnutWood!: THREE.MeshStandardMaterial;
+  public cvRamanRingWall!: THREE.MeshStandardMaterial;
+  public einsteinMural!: THREE.MeshStandardMaterial;
+  public recruitersWall!: THREE.MeshStandardMaterial;
+
+  // Metals, Glass, Solar & Foliage
+  public darkSteel!: THREE.MeshStandardMaterial;
+  public chromeMetal!: THREE.MeshStandardMaterial;
+  public paintedPipeWhite!: THREE.MeshStandardMaterial;
+  public fireHydrantRed!: THREE.MeshStandardMaterial;
+  public glassWindow!: THREE.MeshPhysicalMaterial;
+  public mullionedWindowDark!: THREE.MeshStandardMaterial;
+  public glassCurtainBlue!: THREE.MeshPhysicalMaterial;
+  public glassShardInner!: THREE.MeshStandardMaterial;
+  public bankTellerGlass!: THREE.MeshPhysicalMaterial;
+  public solarPanel!: THREE.MeshStandardMaterial;
+  public treeBarkPainted!: THREE.MeshStandardMaterial;
+  public foliageCanopy!: THREE.MeshStandardMaterial;
+  public hedgeLeaf!: THREE.MeshStandardMaterial;
+  public physicalCampusMapBoard!: THREE.MeshStandardMaterial;
+
+  constructor(renderer: THREE.WebGLRenderer) {
+    this.maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  }
+
+  private loadTex(relPath: string, repeatX: number, repeatY: number, isColor = true): THREE.Texture {
+    const tex = this.loader.load(assetUrl(relPath));
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.anisotropy = this.maxAniso;
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /**
+   * Injects dual-scale rotated world-UV sampling + multi-octave macro variation
+   * so large lawns NEVER exhibit horizontal tiling bands/stripes!
+   */
+  private applyAntiTilingGroundShader(
+    mat: THREE.MeshStandardMaterial,
+    scaleFine: number,
+    scaleCoarse: number,
+    dryTintHex: number,
+    lushStrength: number
+  ): void {
+    const dryCol = new THREE.Color(dryTintHex);
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uScaleFine = { value: scaleFine };
+      shader.uniforms.uScaleCoarse = { value: scaleCoarse };
+      shader.uniforms.uDryTint = { value: new THREE.Vector3(dryCol.r, dryCol.g, dryCol.b) };
+      shader.uniforms.uLush = { value: lushStrength };
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>\nvarying vec3 vWorldPosGround;`
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>\n  vWorldPosGround = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vWorldPosGround;
+          uniform float uScaleFine;
+          uniform float uScaleCoarse;
+          uniform vec3 uDryTint;
+          uniform float uLush;`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#ifdef USE_MAP
+            vec2 wp = vWorldPosGround.xz;
+            // Rotated secondary coordinate (37 deg) breaks all grid/row repetition stripes!
+            mat2 rot37 = mat2(0.7986, -0.6018, 0.6018, 0.7986);
+            vec4 texA = texture2D(map, wp * uScaleFine);
+            vec4 texB = texture2D(map, (rot37 * wp) * uScaleCoarse);
+            float macro = 0.5 + 0.25 * sin(wp.x * 0.043 + sin(wp.y * 0.031))
+                              + 0.25 * cos(wp.y * 0.051 - cos(wp.x * 0.027));
+            vec4 blended = mix(texA, texB, 0.45);
+            blended.rgb = mix(blended.rgb * uDryTint, blended.rgb * vec3(0.92, 1.06, 0.86), clamp(macro * uLush, 0.0, 1.0));
+            diffuseColor *= blended;
+          #endif`
+        );
+    };
+  }
+
+  public init(): void {
+    // 1. Anti-Tiled Natural Grass Lawn (Zero Moiré Striping!)
+    const grassDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
+    const grassNor = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_nor_gl_1k.jpg', 1, 1, false);
+    this.grassLawn = new THREE.MeshStandardMaterial({
+      map: grassDiff,
+      normalMap: grassNor,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      color: 0x8ea477,
+      roughness: 0.94,
+      metalness: 0.0
+    });
+    this.applyAntiTilingGroundShader(this.grassLawn, 0.16, 0.041, 0xa89b7c, 0.95);
+
+    // Watered Lush University Sports Ground Pitch (B01)
+    const pitchDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
+    this.grassSportsPitch = new THREE.MeshStandardMaterial({
+      map: pitchDiff,
+      color: 0x7da368,
+      roughness: 0.9,
+      metalness: 0.0
+    });
+    this.applyAntiTilingGroundShader(this.grassSportsPitch, 0.19, 0.052, 0x8fa876, 1.15);
+
+    // Natural North-Indian Haryana Sandy-Loam Open Compound Soil (matching photo 24!)
+    const soilDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
+    this.sandyEarthCompound = new THREE.MeshStandardMaterial({
+      map: soilDiff,
+      color: 0xc2ab88,
+      roughness: 0.96,
+      metalness: 0.0
+    });
+    this.applyAntiTilingGroundShader(this.sandyEarthCompound, 0.14, 0.037, 0xb89d78, 0.32);
+
+    // 2. Interlocking Concrete Zig-Zag Pavers (Poly Haven brick_pavement_02)
+    this.zigZagPaver = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/brick_pavement_02_diff_1k.jpg', 5, 5, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_nor_gl_1k.jpg', 5, 5, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_rough_1k.jpg', 5, 5, false),
+      color: 0xc7c2bc,
+      roughness: 0.86
+    });
+
+    // Pink/Terracotta Checkered Sidewalk & Library Ramp Tiles (matching photo 04 & 23!)
+    this.pinkCheckeredTile = this.makePinkCheckeredTileMaterial();
+
+    // 3. Weathered Dark-Grey Asphalt Road with Subtle Tire Wear
+    this.roadAsphalt = this.makeAsphaltMaterial();
+
+    // 4. Lal Chowk Glossy Grey Concrete Grid-Strip Courtyard (matching photo 06 & 17!)
+    this.lalChowkGrid = this.makeLalChowkGridMaterial();
+    this.curbBlackWhite = this.makeCurbMaterial();
+    this.basketballCourt = this.makeBasketballCourtMaterial();
+
+    // 5. Authentic 1969 YMCA Kiln-Fired Terracotta Red Brick (matching photo 04, 05, 01!)
+    this.redBrick = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_diff_1k.jpg', 3, 2, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_nor_gl_1k.jpg', 3, 2, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_rough_1k.jpg', 3, 2, false),
+      color: 0xb84a3e,
+      roughness: 0.87
+    });
+
+    // Plasters & Architectural Cladding (Photo-matched colors!)
+    const plasterNor = this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 4, false);
+    this.creamPlaster = new THREE.MeshStandardMaterial({
+      normalMap: plasterNor,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      color: 0xefe7d6,
+      roughness: 0.85
+    });
+
+    this.whitePlaster = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/white_plaster_02_white_plaster_02_diff_1k.jpg', 4, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/white_plaster_02_white_plaster_02_nor_gl_1k.jpg', 4, 3, false),
+      normalScale: new THREE.Vector2(0.22, 0.22),
+      color: 0xf7f6f2,
+      roughness: 0.8
+    });
+
+    this.sandstoneGate = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 3, 2, true),
+      normalMap: plasterNor,
+      color: 0xcab396,
+      roughness: 0.8
+    });
+
+    // Photo 13 & 14: C.V. Raman's muted dusty mauve-plum pilasters (NOT bright blood red!)
+    this.cvRamanPlum = new THREE.MeshStandardMaterial({ color: 0x69505a, roughness: 0.74 });
+    // Photo 09: A. Lalitha 6F Hostel warm taupe-brown vertical piers
+    this.lalithaTaupe = new THREE.MeshStandardMaterial({ color: 0x8a7264, roughness: 0.78 });
+    // Photo 24 & 01_50: Shri Krishna Cafeteria warm taupe-peach plaster
+    this.cafeteriaPeach = new THREE.MeshStandardMaterial({ color: 0xc29b84, roughness: 0.8 });
+    // Photo 23: Champagne-gold ACP storefront cladding
+    this.champagneAcp = new THREE.MeshStandardMaterial({
+      color: 0xc4ae86,
+      roughness: 0.36,
+      metalness: 0.28
+    });
+    // Photo 13: Ground-floor stacked stone dado tile
+    this.stoneDadoTile = this.makeStackedStoneMaterial();
+    // Photo 16 & 19_10: Dark walnut/brown trim & window box chajja frame
+    this.darkBrownTrim = new THREE.MeshStandardMaterial({ color: 0x4b3832, roughness: 0.76 });
+
+    // Photo 04: Central Library Royal-Blue ACP Portal
+    this.royalBlueAcp = new THREE.MeshStandardMaterial({
+      color: 0x1e56b8,
+      roughness: 0.34,
+      metalness: 0.2
+    });
+    // Photo 16_34: Indian Overseas Bank Navy-Royal Blue
+    this.iobBlue = new THREE.MeshStandardMaterial({
+      color: 0x164187,
+      roughness: 0.38,
+      metalness: 0.15
+    });
+
+    this.workshopBlueSheet = new THREE.MeshStandardMaterial({
+      color: 0x2c5e8a,
+      roughness: 0.5,
+      metalness: 0.32
+    });
+    // Aerial Photo campus-4.png: Terracotta-red corrugated metal arch roof on Shakuntalam & Library top
+    this.terracottaRoofSheet = new THREE.MeshStandardMaterial({
+      color: 0xa63e34,
+      roughness: 0.54,
+      metalness: 0.26
+    });
+
+    this.concrete = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/concrete_floor_02_diff_1k.jpg', 4, 4, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_nor_gl_1k.jpg', 4, 4, false),
+      color: 0xc4c1ba,
+      roughness: 0.88
+    });
+
+    this.darkGranite = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 3, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 3, 3, false),
+      color: 0x5c6067,
+      roughness: 0.34,
+      metalness: 0.14
+    });
+    this.blackGranitePolished = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 3, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 3, 3, false),
+      color: 0x2b2f33,
+      roughness: 0.16,
+      metalness: 0.24
+    });
+
+    this.interiorFloorTile = this.makeInteriorFloorMaterial();
+    this.walnutWood = new THREE.MeshStandardMaterial({ color: 0x4a3123, roughness: 0.58 });
+    this.cvRamanRingWall = this.make3DRingWallMaterial();
+    this.einsteinMural = this.makeEinsteinMuralMaterial();
+    this.recruitersWall = this.makeRecruitersWallMaterial();
+
+    // Metals & Realistic Dark-Smoked Mullioned Windows (Goodbye Cyan Sticker Windows!)
+    this.darkSteel = new THREE.MeshStandardMaterial({
+      color: 0x242930,
+      roughness: 0.42,
+      metalness: 0.8
+    });
+    this.chromeMetal = new THREE.MeshStandardMaterial({
+      color: 0xd8dee6,
+      roughness: 0.22,
+      metalness: 0.88
+    });
+    this.paintedPipeWhite = new THREE.MeshStandardMaterial({
+      color: 0xeef2f6,
+      roughness: 0.45,
+      metalness: 0.35
+    });
+    this.fireHydrantRed = new THREE.MeshStandardMaterial({
+      color: 0xb91c1c,
+      roughness: 0.38,
+      metalness: 0.45
+    });
+
+    this.mullionedWindowDark = this.makeMullionedWindowMaterial();
+
+    this.glassWindow = new THREE.MeshPhysicalMaterial({
+      color: 0x22303c,
+      roughness: 0.12,
+      metalness: 0.15,
+      transmission: 0.38,
+      transparent: true,
+      opacity: 0.82
+    });
+
+    this.glassCurtainBlue = new THREE.MeshPhysicalMaterial({
+      color: 0x25425c,
+      roughness: 0.1,
+      metalness: 0.28,
+      transparent: true,
+      opacity: 0.86
+    });
+
+    this.bankTellerGlass = new THREE.MeshPhysicalMaterial({
+      color: 0xd8f0f8,
+      roughness: 0.08,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.42
+    });
+
+    this.glassShardInner = new THREE.MeshStandardMaterial({
+      color: 0x94b8c8,
+      roughness: 0.15,
+      metalness: 0.2
+    });
+
+    this.solarPanel = this.makeSolarPanelMaterial();
+
+    // Authentic Indian Campus Painted Tree Trunk (White + Red-Oxide Base Band!)
+    this.treeBarkPainted = this.makePaintedIndianBarkMaterial();
+    this.foliageCanopy = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.86,
+      metalness: 0.0
+    });
+    this.hedgeLeaf = new THREE.MeshStandardMaterial({
+      color: 0x3b6e2c,
+      roughness: 0.88
+    });
+
+    const mapBoardTex = this.loader.load(
+      assetUrl('reference-images/01_gates_and_300m_outside/02_official_physical_campus_map_board.jpg')
+    );
+    mapBoardTex.colorSpace = THREE.SRGBColorSpace;
+    mapBoardTex.anisotropy = this.maxAniso;
+    this.physicalCampusMapBoard = new THREE.MeshStandardMaterial({
+      map: mapBoardTex,
+      roughness: 0.42,
+      metalness: 0.08
+    });
+  }
+
+  public makeTiledBrick(widthM: number, heightM: number): THREE.MeshStandardMaterial {
+    const rx = Math.max(1, widthM / 2.6);
+    const ry = Math.max(1, heightM / 2.2);
+    const m = this.redBrick.clone();
+    m.map = this.getTiledTexture('game-assets/textures_hdri/red_brick_red_brick_diff_1k.jpg', rx, ry, true);
+    m.normalMap = this.getTiledTexture('game-assets/textures_hdri/red_brick_red_brick_nor_gl_1k.jpg', rx, ry, false);
+    m.roughnessMap = this.getTiledTexture(
+      'game-assets/textures_hdri/red_brick_red_brick_rough_1k.jpg',
+      rx,
+      ry,
+      false
+    );
+    return m;
+  }
+
+  public makeTiledPaver(widthM: number, lengthM: number): THREE.MeshStandardMaterial {
+    const rx = Math.max(1, widthM / 2.2);
+    const ry = Math.max(1, lengthM / 2.2);
+    const m = this.zigZagPaver.clone();
+    m.map = this.getTiledTexture('game-assets/textures_hdri/brick_pavement_02_diff_1k.jpg', rx, ry, true);
+    m.normalMap = this.getTiledTexture('game-assets/textures_hdri/brick_pavement_02_nor_gl_1k.jpg', rx, ry, false);
+    m.roughnessMap = this.getTiledTexture(
+      'game-assets/textures_hdri/brick_pavement_02_rough_1k.jpg',
+      rx,
+      ry,
+      false
+    );
+    return m;
+  }
+
+  private makeMullionedWindowMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+
+    // Deep realistic smoked charcoal-slate glass interior (never bright cyan!)
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#18222c');
+    grad.addColorStop(0.45, '#243342');
+    grad.addColorStop(1, '#141c24');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle interior horizontal blinds / ceiling reflection hint
+    ctx.fillStyle = 'rgba(215, 225, 235, 0.08)';
+    ctx.fillRect(14, 18, 228, 68);
+    ctx.strokeStyle = 'rgba(180, 195, 210, 0.09)';
+    ctx.lineWidth = 2;
+    for (let y = 24; y < 110; y += 10) {
+      ctx.beginPath();
+      ctx.moveTo(14, y);
+      ctx.lineTo(242, y);
+      ctx.stroke();
+    }
+
+    // Security iron grille bars behind glass
+    ctx.strokeStyle = 'rgba(20, 24, 28, 0.65)';
+    ctx.lineWidth = 3;
+    for (let x = 32; x < 256; x += 32) {
+      ctx.beginPath();
+      ctx.moveTo(x, 10);
+      ctx.lineTo(x, 246);
+      ctx.stroke();
+    }
+
+    // Crisp outer & 3-pane casement aluminum/painted frame mullions
+    ctx.strokeStyle = '#d8d5ce';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 246, 246);
+    ctx.lineWidth = 7;
+    for (const x of [86, 170]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 6);
+      ctx.lineTo(x, 250);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(6, 76);
+    ctx.lineTo(250, 76);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.maxAniso;
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.18,
+      metalness: 0.25
+    });
+  }
+
+  private makePinkCheckeredTileMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#c47b72';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#c88076' : '#ba7168';
+        ctx.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+        ctx.strokeStyle = '#8e5149';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x * 64 + 10, y * 64 + 10, 44, 44);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 4);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82 });
+  }
+
+  private makeAsphaltMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#3d4147';
+    ctx.fillRect(0, 0, 512, 512);
+    // Fine aggregate speckle
+    for (let i = 0; i < 9000; i++) {
+      const x = (i * 73) % 512;
+      const y = (i * 137) % 512;
+      const v = 50 + (i % 34);
+      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 36);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      normalMap: this.loadTex('game-assets/textures_hdri/asphalt_02_nor_gl_1k.jpg', 6, 36, false),
+      normalScale: new THREE.Vector2(0.34, 0.34),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/asphalt_02_rough_1k.jpg', 6, 36, false),
+      roughness: 0.92
+    });
+  }
+
+  private makeStackedStoneMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#9c8876';
+    ctx.fillRect(0, 0, 256, 256);
+    const tones = ['#a8927e', '#8c7664', '#b5a08c', '#7d6958'];
+    for (let row = 0; row < 16; row++) {
+      const y = row * 16;
+      let x = (row % 2) * -24;
+      while (x < 256) {
+        const w = 36 + ((row * 17 + x) % 28);
+        ctx.fillStyle = tones[(row + Math.abs(x)) % tones.length];
+        ctx.fillRect(x + 1, y + 1, w - 2, 14);
+        x += w;
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+  }
+
+  private makeInteriorFloorMaterial(): THREE.MeshStandardMaterial {
+    const tiled = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/floor_tiles_06_floor_tiles_06_diff_1k.jpg', 8, 8, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/floor_tiles_06_floor_tiles_06_nor_gl_1k.jpg', 8, 8, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/floor_tiles_06_floor_tiles_06_rough_1k.jpg', 8, 8, false),
+      color: 0xf2eee6,
+      roughness: 0.32,
+      metalness: 0.04
+    });
+    return tiled;
+  }
+
+  private makeUnusedInteriorFloorCanvas(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#e7e2d6';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#cfc8b8';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 256; i += 64) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i, 256);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i);
+      ctx.lineTo(256, i);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.34, metalness: 0.05 });
+  }
+
+  private make3DRingWallMaterial(): THREE.MeshStandardMaterial {
+    // Photo 12: C. V. Raman Ground Lobby 3D white circular-ring decorative wall!
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#f2efe9';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 32; y < 256; y += 64) {
+      for (let x = 32; x < 256; x += 64) {
+        ctx.strokeStyle = '#d4cfc6';
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(x + 2, y + 3, 24, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(x, y, 24, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 });
+  }
+
+  private makeEinsteinMuralMaterial(): THREE.MeshStandardMaterial {
+    // Photo 17: Einstein black-and-white mural on Lal Chowk sloped brick bridge!
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 384;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#f5f3ef';
+    ctx.fillRect(0, 0, 512, 384);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(8, 8, 496, 368);
+
+    ctx.fillStyle = '#111827';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('LEARNING IS A', 26, 86);
+    ctx.fillText('CONTINUOUS', 26, 122);
+    ctx.fillText('PROCESS', 26, 158);
+    ctx.font = '18px serif';
+    ctx.fillStyle = '#334155';
+    ctx.fillText('E = mc²   •   JCBUST YMCA', 26, 214);
+
+    // Stylized charcoal portrait silhouette on right
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.arc(365, 185, 118, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.arc(365, 195, 76, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(340, 182, 12, 0, Math.PI * 2);
+    ctx.arc(390, 182, 12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(336, 224, 58, 14);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 });
+  }
+
+  private makeRecruitersWallMaterial(): THREE.MeshStandardMaterial {
+    // Photo 16: Placement Cell "OUR RECRUITERS" company grid board!
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 512;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 1024, 512);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, 1010, 498);
+
+    ctx.fillStyle = '#b91c1c';
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('OUR RECRUITERS — J.C. BOSE UNIVERSITY (YMCA)', 512, 52);
+
+    const companies = [
+      ['AMAZON', '#ea580c'], ['ADOBE', '#dc2626'], ['SAMSUNG', '#1d4ed8'], ['WALMART', '#0284c7'], ['FLIPKART', '#eab308'], ['MARUTI', '#1e40af'],
+      ['GOLDMAN SACHS', '#0f172a'], ['YAMAHA', '#dc2626'], ['HCL TECH', '#0369a1'], ['UBER', '#111827'], ['CAPGEMINI', '#0284c7'], ['ESCORTS', '#b91c1c'],
+      ['TATA', '#1d4ed8'], ['BOSCH', '#dc2626'], ['KPMG', '#1e3a8a'], ['THALES', '#312e81'], ['DENSO', '#b91c1c'], ['JIO', '#dc2626']
+    ];
+    for (let r = 0; r < 3; r++) {
+      for (let col = 0; col < 6; col++) {
+        const [name, hex] = companies[r * 6 + col];
+        const bx = 36 + col * 160;
+        const by = 82 + r * 132;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(bx, by, 144, 110);
+        ctx.fillStyle = hex;
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(name, bx + 72, by + 62);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
+  }
+
+  private makePaintedIndianBarkMaterial(): THREE.MeshStandardMaterial {
+    // Photo 15 & 16: Real Indian campus tree bark painted terracotta-red & white at base!
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    // Upper natural brown bark
+    ctx.fillStyle = '#4e3b2c';
+    ctx.fillRect(0, 0, 128, 175);
+    for (let i = 0; i < 120; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#3d2d20' : '#5e4938';
+      ctx.fillRect((i * 19) % 128, (i * 23) % 170, 4, 18);
+    }
+    // White lime band
+    ctx.fillStyle = '#ebe8e1';
+    ctx.fillRect(0, 175, 128, 42);
+    // Red-oxide base band
+    ctx.fillStyle = '#9e382e';
+    ctx.fillRect(0, 217, 128, 39);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });
+  }
+
+  private makeLalChowkGridMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#8b9094';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#858b90' : '#7e8489';
+        ctx.fillRect(x * 128 + 7, y * 128 + 7, 114, 114);
+      }
+    }
+    // Crisp light-grey concrete divider grid bands with dark corner squares (Photo 06 & 17!)
+    ctx.fillStyle = '#cfd4d8';
+    for (let i = 0; i <= 512; i += 128) {
+      ctx.fillRect(i - 6, 0, 12, 512);
+      ctx.fillRect(0, i - 6, 512, 12);
+    }
+    ctx.fillStyle = '#33383d';
+    for (let y = 0; y <= 512; y += 128) {
+      for (let x = 0; x <= 512; x += 128) {
+        ctx.fillRect(x - 6, y - 6, 12, 12);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.maxAniso;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62 });
+  }
+
+  private makeCurbMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 64;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = '#1e242b';
+    ctx.fillRect(128, 0, 128, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(28, 1);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78 });
+  }
+
+  private makeBasketballCourtMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 1024;
+    const ctx = c.getContext('2d')!;
+    // Photo 07: Weathered concrete apron + light-blue & warm-ochre center circle/keys!
+    ctx.fillStyle = '#c4beb2';
+    ctx.fillRect(0, 0, 512, 1024);
+    ctx.fillStyle = '#6da4cc';
+    ctx.fillRect(36, 36, 440, 952);
+    ctx.fillStyle = '#d9be6c';
+    ctx.fillRect(176, 36, 160, 190);
+    ctx.fillRect(176, 798, 160, 190);
+    ctx.beginPath();
+    ctx.arc(256, 512, 82, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(36, 36, 440, 952);
+    ctx.beginPath();
+    ctx.moveTo(36, 512);
+    ctx.lineTo(476, 512);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(256, 512, 82, 0, Math.PI * 2);
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.maxAniso;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+  }
+
+  private makeSolarPanelMaterial(): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#102544';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 250, 250);
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1.5;
+    for (let i = 32; i < 256; i += 32) {
+      ctx.beginPath();
+      ctx.moveTo(i, 6);
+      ctx.lineTo(i, 250);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(6, i);
+      ctx.lineTo(250, i);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22, metalness: 0.65 });
+  }
+
+  public makeSignBoardMaterial(
+    title: string,
+    subtitle = '',
+    bgHex = '#1e4ea8',
+    fgHex = '#ffffff',
+    accentHex = '#fbbf24',
+    withLogoCrest = false
+  ): THREE.MeshStandardMaterial {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 220;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 6;
+    ctx.strokeRect(5, 5, c.width - 10, c.height - 10);
+
+    let textCenterX = c.width / 2;
+    if (withLogoCrest) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(88, c.height / 2, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('JCBUST', 88, c.height / 2 + 7);
+      textCenterX = c.width / 2 + 42;
+    }
+
+    ctx.fillStyle = fgHex;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = title.length > 38 ? 31 : title.length > 26 ? 39 : 46;
+    ctx.font = `bold ${fontSize}px "Segoe UI", Arial, sans-serif`;
+    ctx.fillText(title, textCenterX, subtitle ? 82 : 110);
+
+    if (subtitle) {
+      ctx.fillStyle = accentHex;
+      ctx.font = 'bold 23px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(subtitle, textCenterX, 152);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = this.maxAniso;
+    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.36, metalness: 0.1 });
+  }
+}
