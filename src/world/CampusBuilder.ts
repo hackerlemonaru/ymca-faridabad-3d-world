@@ -357,34 +357,271 @@ export class CampusBuilder {
   private buildNorthSportsLalChowkAndSlopedBridge(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    // B01: University Sports Ground (-156..-10, -110..-38)
-    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(146, 72), mats.grassSportsPitch);
+    // ------------------------------------------------------------------
+    // B01: UNIVERSITY SPORTS GROUND (-156..-10, -110..-38)
+    // Rebuilt as a real athletic ground: a red-cinder 400 m track of six lanes
+    // around a turf infield carrying football markings and a clay cricket
+    // strip, ringed by a chain-link fence on concrete posts with floodlights.
+    // ------------------------------------------------------------------
+    const GROUND_CX = -88;
+    const GROUND_CZ = -74;
+    const trackL = 66;   // straight length
+    const trackR = 31;   // outer radius
+    const laneW = 1.25;
+
+    // Turf infield
+    const pitch = new THREE.Mesh(new THREE.PlaneGeometry(128, 68), mats.grassSportsPitch);
     pitch.rotation.x = -Math.PI * 0.5;
-    pitch.position.set(-83, 0.012, -74);
+    pitch.position.set(GROUND_CX, 0.012, GROUND_CZ);
     pitch.receiveShadow = true;
     root.add(pitch);
 
-    for (const gz of [-104, -44]) {
-      const sl = new THREE.Mesh(new THREE.PlaneGeometry(128, 0.2), mats.whitePlaster);
-      sl.rotation.x = -Math.PI * 0.5;
-      sl.position.set(-83, 0.024, gz);
-      root.add(sl);
+    // Stadium-shaped path helper (straights along X, semicircular ends)
+    const stadiumPath = (target: THREE.Path | THREE.Shape, halfStraight: number, radius: number) => {
+      target.moveTo(-halfStraight, -radius);
+      target.lineTo(halfStraight, -radius);
+      target.absarc(halfStraight, 0, radius, -Math.PI * 0.5, Math.PI * 0.5, false);
+      target.lineTo(-halfStraight, radius);
+      target.absarc(-halfStraight, 0, radius, Math.PI * 0.5, Math.PI * 1.5, false);
+      return target;
+    };
+
+    // Red cinder track ring
+    const trackShape = stadiumPath(new THREE.Shape(), trackL * 0.5, trackR) as THREE.Shape;
+    const trackHole = stadiumPath(
+      new THREE.Path(),
+      trackL * 0.5,
+      trackR - laneW * 6
+    ) as THREE.Path;
+    trackShape.holes.push(trackHole);
+    const cinder = new THREE.MeshStandardMaterial({ color: 0x9c4a30, roughness: 0.96, metalness: 0.0 });
+    const track = new THREE.Mesh(new THREE.ShapeGeometry(trackShape, 24), cinder);
+    track.rotation.x = -Math.PI * 0.5;
+    track.position.set(GROUND_CX, 0.02, GROUND_CZ);
+    track.receiveShadow = true;
+    root.add(track);
+
+    // Six painted lane arcs + the inner/outer boundary lines
+    for (let lane = 0; lane <= 6; lane++) {
+      const r = trackR - laneW * lane;
+      if (r <= 0) continue;
+      const ringShape = stadiumPath(new THREE.Shape(), trackL * 0.5, r) as THREE.Shape;
+      const holeR = r - 0.09;
+      ringShape.holes.push(stadiumPath(new THREE.Path(), trackL * 0.5, holeR) as THREE.Path);
+      const line = new THREE.Mesh(new THREE.ShapeGeometry(ringShape, 24), mats.roadPaintWhite);
+      line.rotation.x = -Math.PI * 0.5;
+      line.position.set(GROUND_CX, 0.028, GROUND_CZ);
+      root.add(line);
     }
-    for (const gx of [-147, -19]) {
-      const el = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 60), mats.whitePlaster);
-      el.rotation.x = -Math.PI * 0.5;
-      el.position.set(gx, 0.024, -74);
-      root.add(el);
-      for (const pz of [-3.6, 3.6]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.44, 8), mats.whitePlaster);
-        post.position.set(gx, 1.22, -74 + pz);
+
+    // Football markings on the infield turf
+    const infieldHalfW = trackL * 0.5 + (trackR - laneW * 6) * 0.55;
+    const infieldHalfD = (trackR - laneW * 6) * 0.78;
+    const mark = (
+      w: number,
+      d: number,
+      x: number,
+      z: number,
+      rot = 0,
+      mat: THREE.Material = mats.roadPaintWhite
+    ) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI * 0.5;
+      m.rotation.z = rot;
+      m.position.set(GROUND_CX + x, 0.026, GROUND_CZ + z);
+      root.add(m);
+    };
+    // touchlines
+    mark(infieldHalfW * 2, 0.14, 0, -infieldHalfD);
+    mark(infieldHalfW * 2, 0.14, 0, infieldHalfD);
+    mark(0.14, infieldHalfD * 2, -infieldHalfW, 0);
+    mark(0.14, infieldHalfD * 2, infieldHalfW, 0);
+    // halfway line + centre circle
+    mark(0.14, infieldHalfD * 2, 0, 0);
+    const centreCircle = new THREE.Mesh(
+      new THREE.RingGeometry(8.9, 9.05, 48),
+      mats.roadPaintWhite
+    );
+    centreCircle.rotation.x = -Math.PI * 0.5;
+    centreCircle.position.set(GROUND_CX, 0.026, GROUND_CZ);
+    root.add(centreCircle);
+    // penalty areas
+    for (const side of [-1, 1]) {
+      mark(0.14, 22.0, side * (infieldHalfW - 15.0), 0);
+      mark(15.0, 0.14, side * (infieldHalfW - 7.5), -11.0);
+      mark(15.0, 0.14, side * (infieldHalfW - 7.5), 11.0);
+      mark(0.14, 8.0, side * (infieldHalfW - 5.6), 0);
+    }
+
+    // Clay cricket strip across the middle with stumps at both ends
+    const clay = new THREE.MeshStandardMaterial({ color: 0xb59168, roughness: 0.97 });
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(20.0, 2.9), clay);
+    strip.rotation.x = -Math.PI * 0.5;
+    strip.position.set(GROUND_CX, 0.03, GROUND_CZ);
+    strip.receiveShadow = true;
+    root.add(strip);
+    for (const sx of [-9.4, 9.4]) {
+      for (const dz of [-0.12, 0, 0.12]) {
+        const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.72, 6), mats.whitePlaster);
+        stump.position.set(GROUND_CX + sx, 0.36, GROUND_CZ + dz);
+        root.add(stump);
+      }
+    }
+
+    // Goal frames at both ends of the infield
+    for (const side of [-1, 1]) {
+      const gx = GROUND_CX + side * (infieldHalfW - 0.6);
+      for (const pz of [-3.66, 3.66]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 2.44, 10), mats.whitePlaster);
+        post.position.set(gx, 1.22, GROUND_CZ + pz);
+        post.castShadow = true;
         root.add(post);
       }
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 7.32, 8), mats.whitePlaster);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 7.32, 10), mats.whitePlaster);
       bar.rotation.x = Math.PI * 0.5;
-      bar.position.set(gx, 2.44, -74);
+      bar.position.set(gx, 2.44, GROUND_CZ);
       root.add(bar);
+      // net
+      const net = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 2.2, 7.2),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, transparent: true, opacity: 0.28 })
+      );
+      net.position.set(gx + side * 0.8, 1.1, GROUND_CZ);
+      root.add(net);
     }
+
+    // Long-jump pit + runway along the north straight
+    const pit = new THREE.Mesh(new THREE.PlaneGeometry(8.0, 2.8), new THREE.MeshStandardMaterial({ color: 0xd9c39a, roughness: 1 }));
+    pit.rotation.x = -Math.PI * 0.5;
+    pit.position.set(GROUND_CX + 34, 0.032, GROUND_CZ - 34.5);
+    root.add(pit);
+    const runway = new THREE.Mesh(new THREE.PlaneGeometry(30.0, 1.25), cinder);
+    runway.rotation.x = -Math.PI * 0.5;
+    runway.position.set(GROUND_CX + 20, 0.031, GROUND_CZ - 34.5);
+    root.add(runway);
+
+    // Chain-link boundary fence on concrete posts, with a gate on the south side
+    const fenceX0 = -156;
+    const fenceX1 = -24;
+    const fenceZ0 = -110;
+    const fenceZ1 = -38;
+    const fenceMat = new THREE.MeshStandardMaterial({
+      color: 0x7f8a94,
+      roughness: 0.6,
+      metalness: 0.35,
+      transparent: true,
+      opacity: 0.42,
+      side: THREE.DoubleSide
+    });
+    const fenceRun = (
+      x0: number,
+      z0: number,
+      x1: number,
+      z1: number,
+      skip?: [number, number]
+    ) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      if (len < 1) return;
+      const ang = -Math.atan2(z1 - z0, x1 - x0);
+      const cx = (x0 + x1) * 0.5;
+      const cz = (z0 + z1) * 0.5;
+
+      if (!skip) {
+        const panel = new THREE.Mesh(new THREE.PlaneGeometry(len, 1.9), fenceMat);
+        panel.position.set(cx, 0.95, cz);
+        panel.rotation.y = ang;
+        root.add(panel);
+      } else {
+        // leave an opening for the entrance gate
+        const [s0, s1] = skip;
+        const seg = (a: number, b: number) => {
+          if (b - a < 0.5) return;
+          const p0 = [x0 + (x1 - x0) * a, z0 + (z1 - z0) * a];
+          const p1 = [x0 + (x1 - x0) * b, z0 + (z1 - z0) * b];
+          const panel = new THREE.Mesh(new THREE.PlaneGeometry(len * (b - a), 1.9), fenceMat);
+          panel.position.set((p0[0] + p1[0]) * 0.5, 0.95, (p0[1] + p1[1]) * 0.5);
+          panel.rotation.y = ang;
+          root.add(panel);
+        };
+        seg(0, s0);
+        seg(s1, 1);
+      }
+
+      // concrete posts + top rail
+      const posts = Math.max(2, Math.round(len / 6));
+      for (let i = 0; i <= posts; i++) {
+        const t = i / posts;
+        const px = x0 + (x1 - x0) * t;
+        const pz = z0 + (z1 - z0) * t;
+        if (skip) {
+          const tt = t;
+          if (tt > skip[0] && tt < skip[1]) continue;
+        }
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.1, 0.16), mats.concrete);
+        post.position.set(px, 1.05, pz);
+        post.castShadow = true;
+        root.add(post);
+      }
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.07), mats.darkSteel);
+      rail.position.set(cx, 1.95, cz);
+      rail.rotation.y = ang;
+      root.add(rail);
+
+      this.kit.physics.addWallCenterSize(new THREE.Vector3(cx, 1.0, cz), new THREE.Vector3(
+        Math.abs(x1 - x0) + 0.2,
+        2.0,
+        Math.abs(z1 - z0) + 0.2
+      ));
+    };
+    fenceRun(fenceX0, fenceZ0, fenceX1, fenceZ0);            // north
+    fenceRun(fenceX0, fenceZ0, fenceX0, fenceZ1);            // west
+    fenceRun(fenceX1, fenceZ0, fenceX1, fenceZ1);            // east
+    fenceRun(fenceX0, fenceZ1, fenceX1, fenceZ1, [0.46, 0.54]); // south, with entry gate
+
+    // Cantilever floodlight masts at the four corners
+    for (const [fx, fz] of [
+      [fenceX0 + 5, fenceZ0 + 5],
+      [fenceX1 - 5, fenceZ0 + 5],
+      [fenceX0 + 5, fenceZ1 - 5],
+      [fenceX1 - 5, fenceZ1 - 5]
+    ] as [number, number][]) {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 13.5, 10), mats.darkSteel);
+      mast.position.set(fx, 6.75, fz);
+      mast.castShadow = true;
+      root.add(mast);
+
+      const headDir = new THREE.Vector3(GROUND_CX - fx, 0, GROUND_CZ - fz).normalize();
+      const head = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.72, 0.3), mats.darkSteel);
+      head.position.set(fx + headDir.x * 1.1, 13.4, fz + headDir.z * 1.1);
+      head.rotation.y = -Math.atan2(headDir.z, headDir.x) + Math.PI * 0.5;
+      head.rotation.x = 0.42;
+      root.add(head);
+      for (let i = -1; i <= 1; i++) {
+        const lamp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.44, 0.36, 0.1),
+          new THREE.MeshStandardMaterial({
+            color: 0xdfe7ee,
+            emissive: 0xfff3cf,
+            emissiveIntensity: 0.35,
+            roughness: 0.3
+          })
+        );
+        lamp.position.set(fx + headDir.x * 1.28 + i * 0.55 * -headDir.z, 13.32, fz + headDir.z * 1.28 + i * 0.55 * headDir.x);
+        root.add(lamp);
+      }
+    }
+
+    // Sports store / scorer's room, tucked inside the SW corner of the ground
+    const store = new THREE.Mesh(new THREE.BoxGeometry(7.0, 3.0, 4.0), mats.makeTiledBrick(7.0, 3.0));
+    store.position.set(-140, 1.5, -40.2);
+    store.castShadow = true;
+    store.receiveShadow = true;
+    root.add(store);
+    this.kit.physics.addWallCenterSize(store.position, new THREE.Vector3(7.0, 3.0, 4.0));
+    const storeRoof = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.18, 4.6), mats.terracottaRoofSheet);
+    storeRoof.position.set(-140, 3.09, -40.2);
+    storeRoof.castShadow = true;
+    root.add(storeRoof);
 
     // B02: Outdoor Blue-and-Ochre Basketball Court (-22..-3, -70..-40 — Photo 07!)
     const bball = new THREE.Mesh(new THREE.PlaneGeometry(19, 30), mats.basketballCourt);
