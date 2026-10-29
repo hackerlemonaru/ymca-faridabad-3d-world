@@ -9,3 +9,7 @@ dist/
 .audit.cjs
 .conn.cjs
 .dump.cjs
+.count.cjs
+.count2.cjs
+shot_test.mjs
+verify/

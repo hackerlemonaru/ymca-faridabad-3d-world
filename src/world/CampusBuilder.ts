@@ -5,6 +5,7 @@ import { PropLibrary } from './PropLibrary';
 import { RoadNetwork } from './RoadNetwork';
 import { VegetationLibrary } from './VegetationLibrary';
 import { buildCampusPlanting } from './campusPlanting';
+import { optimizeStaticScene } from './SceneOptimizer';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 
 export class CampusBuilder {
@@ -35,6 +36,13 @@ export class CampusBuilder {
     this.buildEastCourtyardLabsAndGirlsHostels(root);
     this.build300mSurroundingFaridabadContext(root);
     this.buildNaturalMultiCrownTreesAndCampusProps(root);
+
+    // Collapse ~16k static meshes into one draw call per material.
+    const opt = optimizeStaticScene(root);
+    console.info(
+      `[optimizer] ${opt.before} meshes -> ${opt.after} batches ` +
+        `(${opt.mergedMeshes} merged, ${opt.skipped} kept live)`
+    );
 
     return root;
   }

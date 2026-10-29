@@ -91,6 +91,8 @@ export class PropLibrary {
     clone.scale.set(scale[0], scale[1], scale[2]);
     parent.add(clone);
     if (id === 'ceiling_fan') {
+      // animated, so the static-batch optimiser must leave it alone
+      clone.traverse((o) => { o.userData.noMerge = true; });
       this.spinningFans.push(clone);
     }
     return clone;
