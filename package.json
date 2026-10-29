@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc && vite build",
-    "preview": "vite preview --host 0.0.0.0 --port 4173"
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "audit": "rolldown tools/audit.ts --format cjs --file .audit.cjs --platform node --log-level silent && node .audit.cjs",
+    "check": "tsc --noEmit"
   },
   "dependencies": {
     "@dgreenheck/three-pinata": "^2.0.1",

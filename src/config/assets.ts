@@ -1,4 +1,7 @@
-export const ASSET_BASE_URL = (import.meta.env.VITE_ASSET_BASE_URL as string | undefined) || '';
+// Optional chaining + fallback so this module can also be bundled and run under
+// plain Node (the repo's audit tools do exactly that).
+const env = ((import.meta as unknown as { env?: Record<string, string> }).env ?? {}) as Record<string, string>;
+export const ASSET_BASE_URL: string = env.VITE_ASSET_BASE_URL || '';
 
 export function assetUrl(relativePath: string): string {
   const clean = relativePath.replace(/^\/+/, '');

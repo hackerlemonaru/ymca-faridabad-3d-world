@@ -1366,76 +1366,48 @@ export class CampusBuilder {
     forecourtPaver.receiveShadow = true;
     root.add(forecourtPaver);
 
-    this.props.furnishCafeteria(cafe.group, -149, -131, -9, 23, cafe.floorY, cafe.ceilY);
-
     // ------------------------------------------------------------------
-    // B24 — RED-BRICK CANTEEN (the picnic-bench canteen, a separate block)
-    // The second cafeteria on campus: red brick, a curved stepped approach
-    // and an open terrace carrying the red X-leg picnic benches and the
-    // white powder-coated metal chairs from the reference stills.
+    // CANTEEN — GROUND FLOOR OF SHRI KRISHNA BHAWAN
+    // The canteen is not a separate block: it occupies the ground floor here,
+    // with the open terrace, red X-leg picnic benches and white metal chairs
+    // sitting on the forecourt directly outside the east entrance.
     // ------------------------------------------------------------------
-    const canteen = this.kit.buildEnterableBuilding(root, {
-      rect: [-124, -4, -100, 20],
-      floors: 2,
-      plinthH: 0.34,
-      style: 'ymca_1969_brick',
-      label: 'Campus Canteen',
-      entranceSide: 'east',
-      doorWidth: 5.2
-    });
-    const canCX = -100;
-    const canCZ = 8.0;
-    const canPlinth = 0.34;
+    const canPlinth = 0.36;
 
-    // Curved stepped approach — four concentric half-disc treads
-    for (let i = 0; i < 4; i++) {
-      const r = 8.2 - i * 1.2;
-      const h = canPlinth * ((4 - i) / 4);
-      const half = new THREE.Mesh(
-        new THREE.CylinderGeometry(r, r, h, 40, 1, false, -Math.PI * 0.5, Math.PI),
-        i === 0 ? mats.stoneDadoTile : mats.blackGranitePolished
-      );
-      half.rotation.y = Math.PI * 0.5;
-      half.position.set(canCX, h * 0.5, canCZ);
-      half.castShadow = true;
-      half.receiveShadow = true;
-      root.add(half);
-    }
-    this.kit.physics.addFlatSlab(canCX, canCZ - 5.2, canCX + 4.0, canCZ + 5.2, canPlinth * 0.5);
-    this.kit.physics.addFlatSlab(canCX, canCZ - 2.8, canCX + 2.2, canCZ + 2.8, canPlinth);
-
-    // Terrace slab + red picnic benches + white metal chairs
+    // Covered terrace slab on the forecourt, in front of the entrance
     const canTerrace = new THREE.Mesh(
-      new THREE.BoxGeometry(7.4, canPlinth * 0.5, 20.0),
-      mats.makeTiledPinkPaver(7.4, 20.0)
+      new THREE.BoxGeometry(6.4, 0.06, 18.0),
+      mats.makeTiledPinkPaver(6.4, 18.0)
     );
-    canTerrace.position.set(canCX + 5.2, canPlinth * 0.25, canCZ);
+    canTerrace.position.set(cafeCX + 4.2, 0.04, cafeCZ);
     canTerrace.receiveShadow = true;
     root.add(canTerrace);
-    this.kit.physics.addFlatSlab(canCX + 1.5, canCZ - 10.0, canCX + 8.9, canCZ + 10.0, canPlinth * 0.5);
 
-    for (const bz of [-7.0, -2.8, 1.4, 5.6, 9.8]) {
-      this.props.redPicnicBench(root, canCX + 5.4, canCZ + bz, Math.PI * 0.5, canPlinth * 0.5);
+    // Red slatted picnic benches with X-cross legs — the canteen seating
+    for (const bz of [-6.4, -2.2, 2.0, 6.2]) {
+      this.props.redPicnicBench(root, cafeCX + 4.4, cafeCZ + bz, Math.PI * 0.5, 0.05);
     }
-    for (const cz of [-9.0, -5.2, 5.2, 9.0]) {
-      this.props.whiteMetalChair(root, canCX + 2.6, canCZ + cz, -Math.PI * 0.5, canPlinth);
+    // White powder-coated metal chairs along the storefront
+    for (const cz of [-8.2, -4.4, 4.4, 8.2]) {
+      this.props.whiteMetalChair(root, cafeCX + 1.9, cafeCZ + cz, -Math.PI * 0.5, 0.0);
     }
 
-    // Wide terracotta canopy over the terrace on slim posts
+    // Slim terracotta canopy over the terrace, carried on steel posts
     const canCanopy = new THREE.Mesh(
-      new THREE.BoxGeometry(8.6, 0.16, 21.0),
+      new THREE.BoxGeometry(6.8, 0.14, 18.4),
       mats.terracottaRoofSheet
     );
-    canCanopy.position.set(canCX + 4.6, 3.55, canCZ);
+    canCanopy.position.set(cafeCX + 3.6, 3.42, cafeCZ);
     canCanopy.castShadow = true;
     root.add(canCanopy);
-    for (const cz of [-9.4, -4.7, 0, 4.7, 9.4]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.4, 8), mats.darkSteel);
-      post.position.set(canCX + 8.7, 1.7 + canPlinth * 0.5, canCZ + cz);
+    for (const cz of [-8.6, -4.3, 0, 4.3, 8.6]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 3.3, 8), mats.darkSteel);
+      post.position.set(cafeCX + 6.9, 1.65, cafeCZ + cz);
       post.castShadow = true;
       root.add(post);
     }
-    this.props.furnishCafeteria(canteen.group, -123, -101, -3, 19, canteen.floorY, canteen.ceilY);
+
+    this.props.furnishCafeteria(cafe.group, -149, -131, -9, 23, cafe.floorY, cafe.ceilY);
 
     // --- B13: INDIAN OVERSEAS BANK + 24x7 ATM & ACADEMIC BRANCH (-150..-118, +66..+81 — Photo 16_34!) ---
     const bankBldg = this.kit.buildEnterableBuilding(root, {

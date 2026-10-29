@@ -247,13 +247,4 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     heightM: 14.6,
     style: 'lalitha_hostel'
   },
-  {
-    id: 'B24',
-    shortLabel: 'Campus Canteen',
-    name: 'Red-Brick Campus Canteen (picnic-bench terrace)',
-    rect: [-124, -4, -100, 20],
-    floors: 2,
-    heightM: 7.0,
-    style: 'ymca_1969_brick'
-  },
 ];
