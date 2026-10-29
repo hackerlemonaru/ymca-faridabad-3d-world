@@ -518,6 +518,152 @@ export class PropLibrary {
    * 5. Shri Krishna Bhawan — New AC Cafeteria (Photos 08 & 11!)
    * Dark-brown tiled square columns + dark-brown dado + black-granite service counter + colorful chairs!
    */
+  // ====================================================================
+  // CANTEEN / CAFETERIA FURNITURE — replicated from the walkthrough footage
+  // ====================================================================
+
+  private picnicBenchGeo: THREE.BufferGeometry | null = null;
+  private picnicBenchMat: THREE.MeshStandardMaterial | null = null;
+
+  /**
+   * Red slatted picnic bench with X-cross legs, exactly the type standing on the
+   * canteen terrace: one top plank set, two side seats, red powder-coated frame.
+   */
+  private buildPicnicBenchGeometry(): THREE.BufferGeometry {
+    const parts: THREE.BufferGeometry[] = [];
+    const L = 1.86;    // length
+    const tableW = 0.78;
+    const seatW = 0.30;
+    const seatGap = 0.30;
+
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      g.translate(x, y, z);
+      return g;
+    };
+
+    // Table top: 4 red slats running along the length
+    for (let i = 0; i < 4; i++) {
+      const z = -tableW * 0.5 + 0.1 + i * 0.195;
+      parts.push(box(L, 0.045, 0.155, 0, 0.75, z));
+    }
+    // Table apron rails under the top
+    for (const z of [-tableW * 0.5 + 0.06, tableW * 0.5 - 0.06]) {
+      parts.push(box(L - 0.1, 0.07, 0.045, 0, 0.685, z));
+    }
+
+    // Two seat benches, 2 slats each
+    for (const side of [-1, 1]) {
+      const zc = side * (tableW * 0.5 + seatGap);
+      for (let i = 0; i < 2; i++) {
+        parts.push(box(L, 0.045, 0.13, 0, 0.45, zc + (i - 0.5) * 0.145));
+      }
+      parts.push(box(L - 0.12, 0.06, 0.04, 0, 0.4, zc + side * -0.11));
+    }
+
+    // X-cross legs at both ends (the giveaway detail of this bench)
+    for (const endX of [-L * 0.5 + 0.28, L * 0.5 - 0.28]) {
+      const span = seatGap * 2 + tableW;      // full width across both seats
+      const legLen = Math.hypot(span * 0.92, 1.0);
+      const angle = Math.atan2(1.0, span * 0.92);
+      for (const dir of [1, -1]) {
+        const leg = new THREE.BoxGeometry(0.055, legLen, 0.075);
+        leg.rotateX(dir * (Math.PI * 0.5 - angle) * 1.0);
+        leg.translate(endX, 0.36, 0);
+        parts.push(leg);
+      }
+      // Foot stretcher + seat supports
+      parts.push(box(0.075, 0.05, span * 0.98, endX, 0.045, 0));
+      parts.push(box(0.07, 0.05, span * 1.0, endX, 0.42, 0));
+    }
+
+    // Merge into a single geometry
+    let vTotal = 0;
+    let iTotal = 0;
+    for (const g of parts) {
+      vTotal += g.attributes.position.count;
+      iTotal += g.index ? g.index.count : g.attributes.position.count;
+    }
+    const position = new Float32Array(vTotal * 3);
+    const normal = new Float32Array(vTotal * 3);
+    const uv = new Float32Array(vTotal * 2);
+    const index = new Uint32Array(iTotal);
+    let vOff = 0;
+    let iOff = 0;
+    for (const g of parts) {
+      position.set(g.attributes.position.array as Float32Array, vOff * 3);
+      normal.set(g.attributes.normal.array as Float32Array, vOff * 3);
+      if (g.attributes.uv) uv.set(g.attributes.uv.array as Float32Array, vOff * 2);
+      if (g.index) {
+        for (let i = 0; i < g.index.count; i++) index[iOff + i] = g.index.getX(i) + vOff;
+        iOff += g.index.count;
+      } else {
+        for (let i = 0; i < g.attributes.position.count; i++) index[iOff + i] = vOff + i;
+        iOff += g.attributes.position.count;
+      }
+      vOff += g.attributes.position.count;
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(position, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+    out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    out.setIndex(new THREE.BufferAttribute(index, 1));
+    out.computeVertexNormals();
+    return out;
+  }
+
+  /** Places one red picnic bench. Rotation is in radians about Y. */
+  public redPicnicBench(parent: THREE.Object3D, x: number, z: number, rotY: number, floorY = 0): void {
+    if (!this.picnicBenchGeo) this.picnicBenchGeo = this.buildPicnicBenchGeometry();
+    if (!this.picnicBenchMat) {
+      this.picnicBenchMat = new THREE.MeshStandardMaterial({
+        color: 0xb02e28,
+        roughness: 0.52,
+        metalness: 0.06
+      });
+    }
+    const m = new THREE.Mesh(this.picnicBenchGeo, this.picnicBenchMat);
+    m.position.set(x, floorY, z);
+    m.rotation.y = rotY;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    parent.add(m);
+
+    this.physics.addWallCenterSize(
+      new THREE.Vector3(x, floorY + 0.4, z),
+      new THREE.Vector3(1.9, 0.8, 1.8)
+    );
+  }
+
+  /** White powder-coated metal canteen chair/stool on a thin frame. */
+  public whiteMetalChair(parent: THREE.Object3D, x: number, z: number, rotY: number, floorY = 0): void {
+    if (!this.whiteChairMat) {
+      this.whiteChairMat = new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.34, metalness: 0.42 });
+    }
+    const g = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), this.whiteChairMat);
+    seat.position.y = 0.45;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.035), this.whiteChairMat);
+    back.position.set(0, 0.68, -0.19);
+    g.add(seat, back);
+    for (const [lx, lz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.45, 6), this.whiteChairMat);
+      leg.position.set(lx, 0.225, lz);
+      g.add(leg);
+    }
+    g.position.set(x, floorY, z);
+    g.rotation.y = rotY;
+    g.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+    parent.add(g);
+  }
+
+  private whiteChairMat: THREE.MeshStandardMaterial | null = null;
+
   public furnishCafeteria(
     parent: THREE.Object3D,
     minX: number,
@@ -580,14 +726,11 @@ export class PropLibrary {
           parent.add(leg);
         }
 
-        const c1 = chairPalette[idx++ % chairPalette.length];
-        const c2 = chairPalette[idx++ % chairPalette.length];
-        const c3 = chairPalette[idx++ % chairPalette.length];
-        const c4 = chairPalette[idx++ % chairPalette.length];
-        this.spawnProp(parent, 'GreenChair_01', tx - 0.42, floorY, tz - 0.68, 0, [1, 1, 1], c1);
-        this.spawnProp(parent, 'GreenChair_01', tx + 0.42, floorY, tz - 0.68, 0, [1, 1, 1], c2);
-        this.spawnProp(parent, 'GreenChair_01', tx - 0.42, floorY, tz + 0.68, Math.PI, [1, 1, 1], c3);
-        this.spawnProp(parent, 'GreenChair_01', tx + 0.42, floorY, tz + 0.68, Math.PI, [1, 1, 1], c4);
+        // White powder-coated metal canteen chairs (matches the real cafeteria)
+        this.whiteMetalChair(parent, tx - 0.42, tz - 0.68, 0, floorY);
+        this.whiteMetalChair(parent, tx + 0.42, tz - 0.68, 0, floorY);
+        this.whiteMetalChair(parent, tx - 0.42, tz + 0.68, Math.PI, floorY);
+        this.whiteMetalChair(parent, tx + 0.42, tz + 0.68, Math.PI, floorY);
       }
     }
 
