@@ -466,6 +466,24 @@ export class MaterialLibrary {
   }
 
   private pinkPaverCache = new Map<string, THREE.MeshStandardMaterial>();
+  private kerbCache = new Map<number, THREE.MeshStandardMaterial>();
+
+  /** Black-and-white painted kerb stone, re-tiled to the actual run length (1.4 m blocks). */
+  public makeTiledKerb(lengthM: number): THREE.MeshStandardMaterial {
+    const reps = THREE.MathUtils.clamp(Math.round(lengthM / 1.4), 1, 160);
+    const hit = this.kerbCache.get(reps);
+    if (hit) return hit;
+    const m = this.paintedKerbStone.clone();
+    if (m.map) {
+      m.map = m.map.clone();
+      m.map.wrapS = THREE.RepeatWrapping;
+      m.map.wrapT = THREE.RepeatWrapping;
+      m.map.repeat.set(reps, 1);
+      m.map.needsUpdate = true;
+    }
+    this.kerbCache.set(reps, m);
+    return m;
+  }
 
   /** Pink-brown interlocking paver band used on the Main Avenue footpath. */
   public makeTiledPinkPaver(widthM: number, lengthM: number): THREE.MeshStandardMaterial {

@@ -6,3 +6,6 @@ dist/
 # local scratch bundles
 .rntest.cjs
 /var/tmp
+.audit.cjs
+.conn.cjs
+.dump.cjs

@@ -66,7 +66,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'gate2_drive',
     name: 'Gate 2 Exit Driveway (Bank · Mechanics · Exit)',
-    rect: [-176, 81.6, -84, 87.4],
+    rect: [-176, 81.6, -90, 87.4],
     surface: 'asphalt',
     kerbs: ['north'],
     footpathW: 1.8,
@@ -104,7 +104,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'hostel_spur',
     name: "Girls' Hostel Approach Road",
-    rect: [86, 52.2, 160, 58.8],
+    rect: [86, 52.2, 161.6, 58.8],
     surface: 'paver',
     kerbs: ['north', 'south'],
     footpathW: 1.5,
@@ -123,12 +123,23 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'north_service_ew',
     name: 'Staff Quarters Service Road',
-    rect: [60.5, -86, 160, -80],
+    rect: [60.5, -86, 161.6, -80],
     surface: 'paver',
     kerbs: ['north', 'south'],
     footpathW: 1.4,
     planters: ['north'],
     speedBreakers: [0.3, 0.65]
+  },
+  {
+    id: 'library_link',
+    name: 'Library · Shakuntalam Link Road',
+    rect: [-58, 15.2, 92.5, 21.8],
+    surface: 'paver',
+    centreLine: true,
+    kerbs: ['north', 'south'],
+    footpathW: 1.6,
+    planters: ['north'],
+    speedBreakers: [0.22, 0.55, 0.86]
   },
   {
     id: 'shakuntalam_road',
@@ -144,7 +155,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'central_spine',
     name: 'Workshop · C.V. Raman Central Spine',
-    rect: [33, 18, 39.5, 103],
+    rect: [33, 18, 39.5, 104.6],
     surface: 'paver',
     kerbs: ['west', 'east'],
     footpathW: 1.6,
@@ -207,6 +218,7 @@ export class RoadNetwork {
     for (const spec of VERIFIED_ROADS_2026) {
       this.buildRoad(root, spec, lampFn);
     }
+    this.buildTurningCircle(root, -96.4, 84.5, 6.4);
     this.buildDrainJunctions(root);
   }
 
@@ -367,7 +379,7 @@ export class RoadNetwork {
         // Kerb stone sits right at the carriageway edge
         const kerb = new THREE.Mesh(
           new THREE.BoxGeometry(isNS ? alongLen : 0.3, kerbH, isNS ? 0.3 : alongLen),
-          this.mats.paintedKerbStone
+          this.mats.makeTiledKerb(alongLen)
         );
         if (isNS) kerb.position.set(alongCentre, kerbH * 0.5, edgeCoord + outward * 0.15);
         else kerb.position.set(edgeCoord + outward * 0.15, kerbH * 0.5, alongCentre);
@@ -498,6 +510,48 @@ export class RoadNetwork {
         }
       }
     }
+  }
+
+  /** Paved turning circle so the Gate 2 service drive ends in a believable cul-de-sac. */
+  private buildTurningCircle(root: THREE.Group, cx: number, cz: number, r: number): void {
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(r, r, 0.035, 40),
+      this.mats.makeTiledPaver(r * 2, r * 2)
+    );
+    disc.position.set(cx, 0.017, cz);
+    disc.receiveShadow = true;
+    root.add(disc);
+
+    const guide = new THREE.Mesh(
+      new THREE.RingGeometry(r - 0.28, r - 0.06, 44),
+      this.mats.roadPaintWhite
+    );
+    guide.rotation.x = -Math.PI * 0.5;
+    guide.position.set(cx, 0.028, cz);
+    root.add(guide);
+
+    // Low planted island in the middle of the circle
+    const island = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 0.42, r * 0.42, 0.34, 28),
+      this.mats.makeTiledBrick(r * 0.9, 0.34)
+    );
+    island.position.set(cx, 0.17, cz);
+    island.castShadow = true;
+    island.receiveShadow = true;
+    root.add(island);
+    const cap = new THREE.Mesh(
+      new THREE.CylinderGeometry(r * 0.42, r * 0.42, 0.06, 28),
+      this.mats.whitePlaster
+    );
+    cap.position.set(cx, 0.37, cz);
+    root.add(cap);
+    const shrub = new THREE.Mesh(
+      new THREE.SphereGeometry(r * 0.34, 14, 10),
+      this.mats.hedgeLeaf
+    );
+    shrub.position.set(cx, 0.34 + r * 0.28, cz);
+    shrub.castShadow = true;
+    root.add(shrub);
   }
 
   /** Pre-cast concrete drainage junction boxes where the channels meet. */

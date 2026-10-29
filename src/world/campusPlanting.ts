@@ -1,20 +1,11 @@
 import { TreePlacement, TreeSpecies } from './VegetationLibrary';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
+import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 
-/** [minX, minZ, maxX, maxZ] corridors a tree must never stand in. */
-const ROAD_CORRIDORS: [number, number, number, number, string][] = [
-  [-182, -28.1, 166, -19.9, 'Main Avenue'],
-  [-165.5, -20, -158, 110.5, 'West Exit Road'],
-  [-176, 81.6, -84, 87.4, 'Gate 2 Driveway'],
-  [-165.5, 103, 167.5, 110.5, 'South Perimeter Road'],
-  [160, -120, 167.5, 110.5, 'East Perimeter Road'],
-  [86, -20, 92.5, 110.5, 'Hostel East Connector'],
-  [86, 52.2, 160, 58.8, "Girls Hostel Court"],
-  [60.5, -83, 66.5, -24, 'North Service Lane'],
-  [60.5, -86, 160, -80, 'Quarters Service Road'],
-  [-58, 16, -51, 78, 'Shakuntalam Road'],
-  [33, 18, 39.5, 103, 'Central Spine']
-];
+/** Every carriageway a tree must never stand in, taken from the one road table. */
+const ROAD_CORRIDORS: [number, number, number, number, string][] = VERIFIED_ROADS_2026.map(
+  (r) => [r.rect[0], r.rect[1], r.rect[2], r.rect[3], r.name] as [number, number, number, number, string]
+);
 
 /** Footprints of the two paving aprons built with the library and canteen. */
 const APRON_CORRIDORS: [number, number, number, number, string][] = [
@@ -117,7 +108,7 @@ export function buildCampusPlanting(): TreePlacement[] {
   );
   // 8) Columnar ashoka lining the internal service lanes
   avenueZ(-78, -30, 69.6, 10.5, ['ashoka', 'ashoka', 'neem'], 907);
-  avenueZ(20, 100, 41.6, 11.0, ['ashoka', 'neem', 'ashoka'], 1009);
+  avenueZ(24, 100, 41.6, 11.0, ['ashoka', 'neem', 'ashoka'], 1009);
   // 9) Girls' hostel approach road — clipped topiary, the formal hostel look
   avenue(98, 152, 60.6, 9.5, ['ficus_topiary', 'neem', 'ficus_topiary'], 1103, 0.5);
   // 10) South boundary verge (outside the south exit road, Z = 112.4)
