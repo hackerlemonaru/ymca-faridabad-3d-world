@@ -90,6 +90,9 @@ export class WeaponSystem {
   private recoilVYaw = 0;
 
   // Sway / bob
+  /** Live-tunable screen nudge for the whole view model. */
+  private rigBaseOffset = new THREE.Vector3(0, 0, 0);
+
   private swayX = 0;
   private swayY = 0;
   private bobPhase = 0;
@@ -597,7 +600,8 @@ export class WeaponSystem {
 
     // ---- Hip ↔ ADS blend ---------------------------------------------
     const targetPos = this.aiming ? ADS_POS : HIP_POS;
-    this.rig.position.lerp(targetPos, 1 - Math.pow(0.0016, dt));
+    const base = targetPos.clone().add(this.rigBaseOffset);
+    this.rig.position.lerp(base, 1 - Math.pow(0.0016, dt));
 
     // Reload dips the weapon out of frame
     let reloadDip = 0;
@@ -693,7 +697,23 @@ export class WeaponSystem {
   // Live tuning — used to nudge grip/arm alignment against a real screenshot
   // ---------------------------------------------------------------------------
 
-  public tune(slot: number, tweak: { gripRearT?: number; gripForeT?: number; dropYScale?: number; armRotZ?: number }): void {
+  public tune(
+    slot: number,
+    tweak: {
+      gripRearT?: number;
+      gripForeT?: number;
+      dropYScale?: number;
+      armRotZ?: number;
+      /** Rotate the MODEL inside the weapon group — fixes a gun that loads facing the wrong way. */
+      modelYaw?: number;
+      modelPitch?: number;
+      modelRoll?: number;
+      /** Nudge the whole view model on screen (metres, camera space). */
+      screenX?: number;
+      screenY?: number;
+      screenZ?: number;
+    }
+  ): void {
     const w = this.cache.get(slot);
     if (!w) return;
     const spec = w.spec;
@@ -706,6 +726,16 @@ export class WeaponSystem {
       spec.lengthM * drop * 0.7,
       0
     );
+    // Model-space orientation fix (the GLBs are assumed +X = forward, +Y = up)
+    const model = w.root.children[0];
+    if (model) {
+      if (tweak.modelYaw !== undefined) model.rotation.y = tweak.modelYaw;
+      if (tweak.modelPitch !== undefined) model.rotation.x = tweak.modelPitch;
+      if (tweak.modelRoll !== undefined) model.rotation.z = tweak.modelRoll;
+    }
+    if (tweak.screenX !== undefined) this.rigBaseOffset.x = tweak.screenX;
+    if (tweak.screenY !== undefined) this.rigBaseOffset.y = tweak.screenY;
+    if (tweak.screenZ !== undefined) this.rigBaseOffset.z = tweak.screenZ;
     if (tweak.armRotZ !== undefined) this.arms.right.root.rotation.z = tweak.armRotZ;
     if (this.current.slot === slot) this.arms.poseOnWeapon(w.gripRear, w.gripFore, spec);
   }
