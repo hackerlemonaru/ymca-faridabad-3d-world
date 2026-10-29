@@ -76,6 +76,16 @@ export class MaterialLibrary {
   public hedgeLeaf!: THREE.MeshStandardMaterial;
   public physicalCampusMapBoard!: THREE.MeshStandardMaterial;
 
+  // Road Markings, Kerbs, Drainage & Landscape Detailing
+  public roadPaintWhite!: THREE.MeshStandardMaterial;
+  public roadPaintYellow!: THREE.MeshStandardMaterial;
+  public speedHumpPaint!: THREE.MeshStandardMaterial;
+  public drainGrate!: THREE.MeshStandardMaterial;
+  public parkingBaySlab!: THREE.MeshStandardMaterial;
+  public concreteRoadSlab!: THREE.MeshStandardMaterial;
+  public flowerBedSoil!: THREE.MeshStandardMaterial;
+  public paintedKerbStone!: THREE.MeshStandardMaterial;
+
   constructor(renderer: THREE.WebGLRenderer) {
     this.maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
   }
@@ -382,6 +392,98 @@ export class MaterialLibrary {
       roughness: 0.42,
       metalness: 0.08
     });
+
+    // --- Road markings, kerbs, drainage, parking, landscape soils ---
+    this.roadPaintWhite = new THREE.MeshStandardMaterial({
+      color: 0xf2f2ee,
+      roughness: 0.62,
+      metalness: 0.0,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+    this.roadPaintYellow = new THREE.MeshStandardMaterial({
+      color: 0xe8b53a,
+      roughness: 0.66,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2
+    });
+
+    // Yellow/black chevroned speed hump face
+    this.speedHumpPaint = (() => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 32;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#e8b53a';
+      ctx.fillRect(0, 0, 256, 32);
+      ctx.fillStyle = '#16181c';
+      for (let i = 0; i < 8; i++) ctx.fillRect(i * 32, 0, 16, 32);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 1);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72 });
+    })();
+
+    // Pre-cast concrete storm-drain grating
+    this.drainGrate = (() => {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#7c8087';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#22262b';
+      for (let i = 0; i < 8; i++) ctx.fillRect(10, 8 + i * 15, 108, 8);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(24, 1);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, metalness: 0.18 });
+    })();
+
+    this.parkingBaySlab = new THREE.MeshStandardMaterial({
+      color: 0x4a4d52,
+      roughness: 0.94
+    });
+
+    this.concreteRoadSlab = new THREE.MeshStandardMaterial({
+      color: 0x9a978f,
+      roughness: 0.9
+    });
+
+    this.flowerBedSoil = new THREE.MeshStandardMaterial({
+      color: 0x4a3527,
+      roughness: 1.0
+    });
+
+    // Painted black-and-white kerb stone (cached, so all roads share one texture)
+    this.paintedKerbStone = this.makeCurbMaterial();
+  }
+
+  private pinkPaverCache = new Map<string, THREE.MeshStandardMaterial>();
+
+  /** Pink-brown interlocking paver band used on the Main Avenue footpath. */
+  public makeTiledPinkPaver(widthM: number, lengthM: number): THREE.MeshStandardMaterial {
+    const rx = THREE.MathUtils.clamp(Math.round(widthM / 1.1), 1, 12);
+    const ry = THREE.MathUtils.clamp(Math.round(lengthM / 1.1), 1, 60);
+    const key = `${rx}|${ry}`;
+    const hit = this.pinkPaverCache.get(key);
+    if (hit) return hit;
+    const m = this.pinkCheckeredTile.clone();
+    if (m.map) {
+      m.map = m.map.clone();
+      m.map.wrapS = THREE.RepeatWrapping;
+      m.map.wrapT = THREE.RepeatWrapping;
+      m.map.repeat.set(rx, ry);
+      m.map.needsUpdate = true;
+    }
+    this.pinkPaverCache.set(key, m);
+    return m;
   }
 
   public makeTiledBrick(widthM: number, heightM: number): THREE.MeshStandardMaterial {
@@ -397,6 +499,10 @@ export class MaterialLibrary {
       false
     );
     return m;
+  }
+
+  public makeTiledPaverFor(widthM: number, lengthM: number, style: 'paver' | 'pink'): THREE.MeshStandardMaterial {
+    return style === 'pink' ? this.makeTiledPinkPaver(widthM, lengthM) : this.makeTiledPaver(widthM, lengthM);
   }
 
   public makeTiledPaver(widthM: number, lengthM: number): THREE.MeshStandardMaterial {

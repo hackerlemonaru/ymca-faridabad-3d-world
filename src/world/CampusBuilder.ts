@@ -2,14 +2,21 @@ import * as THREE from 'three';
 import { DestructibleMesh } from '@dgreenheck/three-pinata';
 import { BuildingKit } from './BuildingKit';
 import { PropLibrary } from './PropLibrary';
+import { RoadNetwork } from './RoadNetwork';
+import { VegetationLibrary, TreePlacement, TreeSpecies } from './VegetationLibrary';
+import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 
 export class CampusBuilder {
   private kit: BuildingKit;
   private props: PropLibrary;
+  private roads: RoadNetwork;
+  private veg: VegetationLibrary;
 
   constructor(kit: BuildingKit, props: PropLibrary) {
     this.kit = kit;
     this.props = props;
+    this.roads = new RoadNetwork(kit.mats, kit.physics);
+    this.veg = new VegetationLibrary(kit.mats);
   }
 
   public build(scene: THREE.Scene): THREE.Group {
@@ -51,99 +58,35 @@ export class CampusBuilder {
     sandyPatch.receiveShadow = true;
     root.add(sandyPatch);
 
-    // Helper for curbed interlocking concrete paver roads
-    const buildCurbedPaverRoad = (
-      x0: number,
-      z0: number,
-      x1: number,
-      z1: number,
-      y = 0.014,
-      curbsOn: ('north' | 'south' | 'east' | 'west')[] = []
-    ) => {
-      const w = x1 - x0;
-      const d = z1 - z0;
-      const cx = (x0 + x1) * 0.5;
-      const cz = (z0 + z1) * 0.5;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mats.makeTiledPaver(w, d));
-      m.rotation.x = -Math.PI * 0.5;
-      m.position.set(cx, y, cz);
-      m.receiveShadow = true;
-      root.add(m);
+    // C. ------------------------------------------------------------------
+    // ROAD NETWORK — every carriageway is generated from VERIFIED_ROADS_2026 and
+    // clipped against solid building footprints so no road can ever be drawn
+    // through a wall. Each road carries a real cross-section: kerb stone,
+    // footpath, storm-drain channel, red-brick planter + hedge and avenue lamps.
+    // ---------------------------------------------------------------------
+    this.roads.setObstacles(
+      VERIFIED_BUILDINGS_2026.filter((b) => b.floors > 0 && b.style !== 'open_ground').map(
+        (b) => b.rect as [number, number, number, number]
+      )
+    );
+    this.roads.build(root, (parent, lx, lz, dir) => this.buildCampusStreetLamp(parent, lx, lz, dir));
 
-      for (const side of curbsOn) {
-        if (side === 'north' || side === 'south') {
-          const cb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.13, 0.24), mats.curbBlackWhite);
-          cb.position.set(cx, 0.065, side === 'north' ? z0 : z1);
-          root.add(cb);
-        } else {
-          const cb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, d), mats.curbBlackWhite);
-          cb.position.set(side === 'west' ? x0 : x1, 0.065, cz);
-          root.add(cb);
-        }
-      }
-    };
+    // Standpipe main running along the Shakuntalam road (the red fire main in the video)
+    const firePipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.075, 58, 8),
+      mats.fireHydrantRed
+    );
+    firePipe.rotation.x = Math.PI * 0.5;
+    firePipe.position.set(-58.45, 0.28, 46);
+    root.add(firePipe);
 
-    // C. MAIN CAMPUS ENTRANCE AVENUE (Asphalt, Z = -24, X = -182 -> +166, 8.2m wide — Photo 05!)
-    const mainLen = 348;
-    const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(mainLen, 8.2), mats.roadAsphalt);
-    mainRoad.rotation.x = -Math.PI * 0.5;
-    mainRoad.position.set(-8, 0.02, -24);
-    mainRoad.receiveShadow = true;
-    root.add(mainRoad);
-
-    // Center white dashed traffic divider line + Zebra Crossings (Photo 05 & 01_28!)
-    for (let x = -174; x < 160; x += 7.0) {
-      const dash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.16), mats.whitePlaster);
-      dash.rotation.x = -Math.PI * 0.5;
-      dash.position.set(x, 0.028, -24);
-      root.add(dash);
-    }
-    for (const zx of [-152, -38]) {
-      for (let z = -27.2; z <= -20.8; z += 0.9) {
-        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.44), mats.whitePlaster);
-        stripe.rotation.x = -Math.PI * 0.5;
-        stripe.position.set(zx, 0.03, z);
-        root.add(stripe);
-      }
-    }
-
-    // Pink-checkered pedestrian sidewalk along South side of Main Avenue (-152..+20, Z = -19.8..-17.6, Photo 05!)
-    const southWalk = new THREE.Mesh(new THREE.PlaneGeometry(172, 2.2), mats.pinkCheckeredTile);
-    southWalk.rotation.x = -Math.PI * 0.5;
-    southWalk.position.set(-66, 0.03, -18.7);
-    southWalk.receiveShadow = true;
-    root.add(southWalk);
-
-    // Segmented 3D Black-and-White Curbs on Main Avenue (leaving clean openings at Right-Side Exit Road, Library Ramp, Lal Chowk & LBS Admin!)
-    const addMainCurbSeg = (x0: number, x1: number, z: number) => {
-      if (x1 - x0 < 0.5) return;
-      const cb = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.14, 0.26), mats.curbBlackWhite);
-      cb.position.set((x0 + x1) * 0.5, 0.07, z);
-      root.add(cb);
-    };
-    // North Curb (open at Lal Chowk X=2..21 and Central Rd X=32..41)
-    addMainCurbSeg(-172, 2, -28.2);
-    addMainCurbSeg(21, 32, -28.2);
-    addMainCurbSeg(41, 160, -28.2);
-    // South Curb (OPEN at X=-166..-156 for Immediate Right-Hand Exit Road!, OPEN at X=-72..-66 for Library Ramp!, OPEN at X=-58..-51 for Shakuntalam Rd!, OPEN at X=21..42 for LBS Admin!)
-    addMainCurbSeg(-172, -166, -19.8);
-    addMainCurbSeg(-156, -72.5, -19.8);
-    addMainCurbSeg(-65.5, -58, -19.8);
-    addMainCurbSeg(-51, 21, -19.8);
-    addMainCurbSeg(42, 160, -19.8);
-
-    // Low Red-Brick Boundary Wall + Trimmed Green Hedge along North edge of Main Avenue (Photo 01_28 & 05!)
-    for (const [bx0, bx1] of [[-168, -2], [42, 158]]) {
-      const len = bx1 - bx0;
-      const bw = new THREE.Mesh(new THREE.BoxGeometry(len, 0.52, 0.28), mats.makeTiledBrick(len, 0.55));
-      bw.position.set((bx0 + bx1) * 0.5, 0.26, -28.6);
-      const hg = new THREE.Mesh(new THREE.BoxGeometry(len - 1, 0.58, 0.55), mats.hedgeLeaf);
-      hg.position.set((bx0 + bx1) * 0.5, 0.55, -29.2);
-      root.add(bw, hg);
-    }
-
-    // D. Landscaped Garden Strip + Low Brick Planter + White Steel Pipe Railing in front of 1969 Spine (Photo 05 & 04!)
-    for (const [gx0, gx1] of [[-86, -72.5], [-65.5, -58], [-50, 20]]) {
+    // D. Landscaped garden strip + low brick planter + white steel railing in
+    //    front of the 1969 red-brick academic spine (Photo 05 & 04).
+    for (const [gx0, gx1] of [
+      [-86, -72.5],
+      [-65.5, -58],
+      [-50, 20]
+    ]) {
       const gl = gx1 - gx0;
       const gc = (gx0 + gx1) * 0.5;
       const lowBrick = new THREE.Mesh(new THREE.BoxGeometry(gl, 0.24, 0.24), mats.redBrick);
@@ -158,9 +101,10 @@ export class CampusBuilder {
         post.position.set(px, 0.34, -17.5);
         root.add(post);
       }
+      this.veg.hedge(root, gx0 + 0.4, -16.2, gx1 - 0.4, -16.2, 0.55, 0.8);
     }
 
-    // Iconic Vertical Blue "WELCOME TO YMCA UNIVERSITY OF SCIENCE AND TECHNOLOGY FARIDABAD" Totem (Photo 05 left!)
+    // Iconic vertical blue "WELCOME TO YMCA" totem inside Gate 1 (Photo 05 left)
     const totem = new THREE.Mesh(
       new THREE.BoxGeometry(0.75, 2.55, 0.14),
       mats.makeSignBoardMaterial(
@@ -174,53 +118,6 @@ export class CampusBuilder {
     totem.rotation.y = -Math.PI * 0.35;
     totem.position.set(-14, 1.35, -17.1);
     root.add(totem);
-
-    // E. IMMEDIATE RIGHT-SIDE WEST EXIT ROAD (X = -165..-157, Z = -20 -> +110.5 — Direct Gate 1 -> Gate 2 Exit Road!)
-    // Matches Photo 01_28, 16_02 & Satellite: turn RIGHT immediately inside Gate 1 and go straight to Exit Gate 2!
-    buildCurbedPaverRoad(-165, -20, -157, 82, 0.016, ['west', 'east']);
-    buildCurbedPaverRoad(-165, 90, -157, 110.5, 0.016, ['west']);
-    // Cafeteria front apron connecting West Exit Road to Shri Krishna Cafeteria
-    buildCurbedPaverRoad(-157, -12, -121, 26, 0.015, []);
-
-    // F. GATE NO. 2 EXIT DRIVEWAY & IOB BANK / MECH / CV RAMAN CONNECTOR (Z = 82..90, X = -176 -> +36)
-    buildCurbedPaverRoad(-176, 82, -84, 89.5, 0.017, ['north']);
-    buildCurbedPaverRoad(-84, 71, 34, 78, 0.016, ['north']);
-
-    // G. CONTINUOUS SOUTH PERIMETER EXIT ROAD (Z = 103..110.5, X = -165 -> +167.5!)
-    // Runs right between South buildings (T&P, CCSD, Mech, CV Raman, Hostels) and South Boundary Wall -> straight to Exit Gate 2!
-    buildCurbedPaverRoad(-165, 103, 167.5, 110.5, 0.017, ['north', 'south']);
-
-    // H. CENTRAL NORTH-SOUTH SPINE ROADS
-    // 1) Shakuntalam West Road (X = -58..-51, Z = -20 -> +78 — Photo 16 with red fire-hydrant pipe!)
-    buildCurbedPaverRoad(-58, -20, -51, 78, 0.016, ['west', 'east']);
-    const firePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 84, 8), mats.fireHydrantRed);
-    firePipe.rotation.x = Math.PI * 0.5;
-    firePipe.position.set(-58.4, 0.28, 26);
-    root.add(firePipe);
-
-    // 2) LBS Overpass / Central Workshop / C.V. Raman East Road (X = 33..40.5, Z = -82 -> +103)
-    buildCurbedPaverRoad(33, -82, 40.5, -28, 0.015, ['west', 'east']);
-    buildCurbedPaverRoad(33, -20, 40.5, 103, 0.016, ['west', 'east']);
-
-    // 3) Girls' Hostel Internal Spur (Z = 52..59, X = 40.5 -> +160)
-    buildCurbedPaverRoad(40.5, 52, 160, 59, 0.015, ['north', 'south']);
-
-    // I. EAST PERIMETER EXIT ROAD (X = +160..+167.5, Z = -126 -> +110.5 -> Straight out NE Exit Gate G3!)
-    buildCurbedPaverRoad(160, -126, 167.5, 110.5, 0.017, ['west', 'east']);
-    // Staff Quarters North-East Access Lane
-    buildCurbedPaverRoad(40.5, -83, 160, -77, 0.015, ['south']);
-
-    // Campus Avenue Streetlamps (destructible warm LED fixtures!)
-    const lampCoords: [number, number, number][] = [
-      [-150, -28.4, 1], [-120, -28.4, 1], [-90, -28.4, 1], [-60, -28.4, 1],
-      [-30, -28.4, 1], [0, -28.4, 1], [68, -28.4, 1], [105, -28.4, 1], [142, -28.4, 1],
-      [-165.4, 5, 0], [-165.4, 38, 0], [-165.4, 70, 0],
-      [-115, 110.8, -1], [-55, 110.8, -1], [8, 110.8, -1], [72, 110.8, -1], [132, 110.8, -1],
-      [167.8, -90, 0], [167.8, -45, 0], [167.8, 10, 0], [167.8, 65, 0]
-    ];
-    for (const [lx, lz, dirZ] of lampCoords) {
-      this.buildCampusStreetLamp(root, lx, lz, dirZ);
-    }
   }
 
   private buildCampusStreetLamp(parent: THREE.Object3D, x: number, z: number, armDirZ: number): void {
@@ -1637,121 +1534,122 @@ export class CampusBuilder {
   private buildNaturalMultiCrownTreesAndCampusProps(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    // Build a realistic 6-subcrown billowy organic Neem/Peepal tree geometry with smooth normals & rich sunlit-to-shaded vertex colors!
-    const crownParts: THREE.BufferGeometry[] = [];
-    const offsets: [number, number, number, number, number][] = [
-      [0.0, 4.9, 0.0, 2.55, 1.55],
-      [-1.35, 4.45, 0.85, 1.85, 1.3],
-      [1.4, 4.5, -0.75, 1.9, 1.32],
-      [0.65, 4.35, 1.35, 1.75, 1.25],
-      [-0.85, 4.4, -1.25, 1.8, 1.25],
-      [0.15, 5.65, -0.15, 1.85, 1.2]
-    ];
-
-    for (const [ox, oy, oz, rx, ry] of offsets) {
-      const sph = new THREE.SphereGeometry(1, 12, 10);
-      const pos = sph.attributes.position;
-      const colors = new Float32Array(pos.count * 3);
-      const col = new THREE.Color();
-      for (let i = 0; i < pos.count; i++) {
-        let vx = pos.getX(i);
-        let vy = pos.getY(i);
-        let vz = pos.getZ(i);
-        const ripple = 1.0 + 0.14 * Math.sin(vx * 4.1 + oz) * Math.cos(vz * 3.7 + ox);
-        vx = vx * rx * ripple + ox;
-        vy = vy * ry * ripple + oy;
-        vz = vz * rx * ripple + oz;
-        pos.setXYZ(i, vx, vy, vz);
-
-        const sunFactor = THREE.MathUtils.clamp((vy - 3.2) / 3.4, 0, 1);
-        col.setHSL(
-          0.27 + (ox * 0.012),
-          0.44 - sunFactor * 0.06,
-          0.18 + sunFactor * 0.18
-        );
-        colors[i * 3] = col.r;
-        colors[i * 3 + 1] = col.g;
-        colors[i * 3 + 2] = col.b;
-      }
-      sph.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      sph.computeVertexNormals();
-      crownParts.push(sph);
-    }
-
-    const mergedCanopy = this.mergeGeometriesSimple(crownParts);
-
-    // Trunk + 3 forked main boughs with Indian painted white-and-terracotta base bark!
-    const trunkParts: THREE.BufferGeometry[] = [];
-    const mainTrunk = new THREE.CylinderGeometry(0.19, 0.34, 3.6, 8);
-    mainTrunk.translate(0, 1.8, 0);
-    trunkParts.push(mainTrunk);
-    for (const [bx, bz, rz, rx] of [
-      [-0.45, 0.25, 0.38, -0.18],
-      [0.48, -0.22, -0.4, 0.16],
-      [0.08, 0.42, -0.08, 0.36]
-    ]) {
-      const bough = new THREE.CylinderGeometry(0.1, 0.17, 1.6, 6);
-      bough.rotateZ(rz);
-      bough.rotateX(rx);
-      bough.translate(bx, 3.65, bz);
-      trunkParts.push(bough);
-    }
-    const mergedTrunk = this.mergeGeometriesSimple(trunkParts);
-
-    // Organic campus tree placements (clustered naturally along avenues, courtyards, lawns & compounds — ZERO soldier lines on roads!)
-    const treePositions: [number, number][] = [];
-    const pushJittered = (x: number, z: number, seed: number) => {
-      const jx = Math.sin(seed * 12.7) * 1.1;
-      const jz = Math.cos(seed * 7.3) * 1.1;
-      treePositions.push([x + jx, z + jz]);
+    // ------------------------------------------------------------------
+    // VARIED CAMPUS VEGETATION
+    // Six real species with different trunk heights, crown silhouettes, leaf
+    // hues, blossom colour and scale — no two avenue trees repeat. Species are
+    // assigned by location the way the campus actually reads on the ground:
+    // peepal/neem shade on the lawns, columnar ashoka along the internal lanes,
+    // gulmohar (flamboyant) accents, royal palms at the canteen and library,
+    // and clipped ficus topiary in the formal library garden.
+    // ------------------------------------------------------------------
+    const placements: TreePlacement[] = [];
+    const rnd = (i: number) => {
+      const v = Math.sin(i * 91.73 + 4.19) * 21841.13;
+      return v - Math.floor(v);
     };
 
-    let s = 1;
-    // Shady Neem trees along North edge of Main Avenue & around Sports Ground (Photo 01_28 & 05!)
-    for (let x = -164; x <= -12; x += 10.5) pushJittered(x, -32.2, s++);
-    for (let x = -158; x <= -16; x += 13.5) pushJittered(x, -114.2, s++);
-    for (let z = -106; z <= -40; z += 11.5) pushJittered(-168.2, z, s++);
-    // Lush Garden Strip in front of Library, CSE, Electrical & ECE (Photo 04 & 05!)
-    for (const gx of [-80, -74, -63, -46, -32, -16, -5, 11]) {
-      pushJittered(gx, -15.6, s++);
-    }
-    // Shady Open Compound where old Boys' Hostel stood + around Mother Dairy (Photos 21 & 24!)
-    for (const [tx, tz] of [
-      [-118, 30], [-104, 26], [-90, 35], [-74, 28], [-112, 48],
-      [-95, 52], [-100, 76], [-88, 76], [-60, 44], [-59.8, 28], [-59.8, 52]
-    ]) {
-      pushJittered(tx, tz, s++);
-    }
-    // East Courtyard & Staff Quarters Green Belt
-    for (const [tx, tz] of [
-      [68, 36], [76, 44], [64, 58], [78, 30], [88, -52], [112, -56], [136, -48],
-      [62, -74], [95, -74], [130, -74], [156, 34], [156, 78]
-    ]) {
-      pushJittered(tx, tz, s++);
-    }
-    // Natural irregular trees along South boundary verge (Z = 112.4 — cleanly OUTSIDE the Z=103..110.5 South Exit Road!)
-    for (const sx of [-152, -126, -96, -72, -38, -6, 26, 62, 104, 142]) {
-      pushJittered(sx, 112.4, s++);
-    }
+    // Deterministic species rotation so adjacent trees always differ
+    const rotate = (i: number, pool: TreeSpecies[]): TreeSpecies => pool[i % pool.length];
 
-    const trunkInst = new THREE.InstancedMesh(mergedTrunk, mats.treeBarkPainted, treePositions.length);
-    const canopyInst = new THREE.InstancedMesh(mergedCanopy, mats.foliageCanopy, treePositions.length);
-    trunkInst.castShadow = true;
-    canopyInst.castShadow = true;
-    canopyInst.receiveShadow = true;
+    const avenue = (x0: number, x1: number, z: number, step: number, pool: TreeSpecies[], seedBase: number, jitter = 1.3) => {
+      let i = 0;
+      for (let x = x0; x <= x1; x += step, i++) {
+        const jx = (rnd(seedBase + i * 3.1) - 0.5) * jitter * 2;
+        const jz = (rnd(seedBase + i * 5.7) - 0.5) * jitter * 2;
+        placements.push({
+          x: x + jx,
+          z: z + jz,
+          species: rotate(i, pool),
+          scale: 0.82 + rnd(seedBase + i * 7.9) * 0.55,
+          rotation: rnd(seedBase + i * 11.3) * Math.PI * 2
+        });
+      }
+    };
 
-    const dummy = new THREE.Object3D();
-    treePositions.forEach(([tx, tz], i) => {
-      const sc = 0.86 + ((i * 19) % 7) * 0.065;
-      const scY = 0.9 + ((i * 11) % 5) * 0.07;
-      dummy.position.set(tx, 0, tz);
-      dummy.rotation.set(0, (i * 2.17) % (Math.PI * 2), 0);
-      dummy.scale.set(sc, scY, sc);
-      dummy.updateMatrix();
-      trunkInst.setMatrixAt(i, dummy.matrix);
-      canopyInst.setMatrixAt(i, dummy.matrix);
-    });
-    root.add(trunkInst, canopyInst);
+    const avenueZ = (z0: number, z1: number, x: number, step: number, pool: TreeSpecies[], seedBase: number, jitter = 1.3) => {
+      let i = 0;
+      for (let z = z0; z <= z1; z += step, i++) {
+        const jx = (rnd(seedBase + i * 3.7) - 0.5) * jitter * 2;
+        const jz = (rnd(seedBase + i * 6.1) - 0.5) * jitter * 2;
+        placements.push({
+          x: x + jx,
+          z: z + jz,
+          species: rotate(i, pool),
+          scale: 0.82 + rnd(seedBase + i * 8.3) * 0.55,
+          rotation: rnd(seedBase + i * 12.7) * Math.PI * 2
+        });
+      }
+    };
+
+    const cluster = (spots: [number, number][], pool: TreeSpecies[], seedBase: number) => {
+      spots.forEach(([x, z], i) => {
+        placements.push({
+          x,
+          z,
+          species: rotate(i, pool),
+          scale: 0.8 + rnd(seedBase + i * 4.4) * 0.6,
+          rotation: rnd(seedBase + i * 9.1) * Math.PI * 2
+        });
+      });
+    };
+
+    // 1) North verge of Main Avenue — the shady mixed avenue in the walkthrough
+    avenue(-166, -14, -33.4, 11.5, ['neem', 'peepal', 'gulmohar', 'neem'], 101);
+    // 2) South side of Main Avenue, in front of the library / 1969 spine garden
+    avenue(-84, 18, -15.0, 12.5, ['ficus_topiary', 'neem', 'ficus_topiary', 'gulmohar'], 211, 0.7);
+    // 3) East half of the avenue, in front of A. Lalitha hostel
+    avenue(96, 150, -15.6, 13.0, ['ashoka', 'neem', 'gulmohar', 'peepal'], 307, 1.0);
+    // 4) Sports ground perimeter (west + north edges)
+    avenueZ(-108, -42, -168.5, 12.0, ['peepal', 'neem', 'peepal'], 401);
+    avenue(-156, -12, -114.4, 13.0, ['peepal', 'neem', 'gulmohar'], 503);
+    // 5) Demolished boys'-hostel compound / Mother Dairy lawn (loose natural cluster)
+    cluster(
+      [
+        [-118, 30], [-104, 26], [-90, 35], [-74, 28], [-112, 48],
+        [-95, 52], [-100, 76], [-88, 76], [-60, 44], [-62, 28], [-62, 52]
+      ],
+      ['gulmohar', 'neem', 'peepal', 'palm'],
+      607
+    );
+    // 6) Canteen terrace edge — palms + neem, matching the video's shaded court
+    cluster(
+      [[-146, 27], [-134, 28], [-127, 12], [-126, -6], [-146, -12], [-121, 3]],
+      ['palm', 'neem', 'palm', 'gulmohar'],
+      709
+    );
+    // 7) East courtyard + staff quarters belt
+    cluster(
+      [
+        [70, 34], [78, 46], [66, 60], [80, 30], [88, -52], [112, -56], [136, -48],
+        [62, -74], [95, -74], [130, -74], [156, 40], [156, 80], [70, 96], [100, 100]
+      ],
+      ['neem', 'gulmohar', 'peepal', 'ashoka', 'neem'],
+      811
+    );
+    // 8) Columnar ashoka lining the internal service lanes
+    avenueZ(-78, -30, 67.6, 10.5, ['ashoka', 'ashoka', 'neem'], 907);
+    avenueZ(20, 100, 41.6, 11.0, ['ashoka', 'neem', 'ashoka'], 1009);
+    // 9) Girls' hostel approach road — clipped topiary, the formal hostel look
+    avenue(98, 152, 60.6, 9.5, ['ficus_topiary', 'neem', 'ficus_topiary'], 1103, 0.5);
+    // 10) South boundary verge (outside the south exit road, Z = 112.4)
+    avenue(-152, 142, 112.4, 24.0, ['peepal', 'neem', 'gulmohar', 'peepal'], 1207, 2.2);
+    // 11) Library front garden symmetry
+    cluster(
+      [[-80, -14.6], [-72, -14.6], [-64, -14.6], [-46, -14.6], [-38, -14.6], [-30, -14.6]],
+      ['ficus_topiary'],
+      1301
+    );
+    cluster([[-82, 8], [-78, 2], [-70, 10], [-60, 6]], ['palm', 'gulmohar', 'palm'], 1409);
+
+    const planted = this.veg.plant(root, placements);
+    console.info(`[vegetation] ${planted.count} trees · ${planted.species} species`);
+
+    // Flowering beds at the entrance, library garden and canteen court
+    this.veg.flowerBed(root, [-90, -17.2, -70, -15.6], 3);
+    this.veg.flowerBed(root, [-62, -17.2, -46, -15.6], 7);
+    this.veg.flowerBed(root, [-24, -17.2, -6, -15.6], 11);
+    this.veg.flowerBed(root, [-148, 28.5, -128, 31.5], 17);
 
     // Red-Slatted Concrete Campus Park Benches at Lal Chowk & Main Avenue (Photos 04, 05, 06!)
     const benchSpots: [number, number, number][] = [
