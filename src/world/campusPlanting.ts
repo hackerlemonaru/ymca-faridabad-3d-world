@@ -93,7 +93,7 @@ export function buildCampusPlanting(): TreePlacement[] {
   );
   // 6) Canteen terrace edge — palms + neem, matching the video's shaded court
   cluster(
-    [[-146, 27.5], [-134, 28.5], [-117.5, 12], [-117.5, -6], [-146, -12.5], [-118, 3]],
+    [[-146, 27.5], [-134, 28.5], [-87, 12], [-87, -6], [-146, -12.5], [-87, 3]],
     ['palm', 'neem', 'palm', 'gulmohar'],
     709
   );
