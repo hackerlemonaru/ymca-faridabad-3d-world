@@ -199,16 +199,11 @@ async function bootstrap() {
   };
   document.getElementById('btn-tp')!.addEventListener('click', toggleTp);
 
-  const mcSlots = Array.from(document.querySelectorAll<HTMLElement>('.mc-slot'));
+  // No hotbar in Part 1: weapon slots are added with the Part 2 weapon system,
+  // so there is nothing to select here and no dead digit-key handling.
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyT') cycleTod();
     if (e.code === 'KeyM') toggleTp();
-    if (e.code.startsWith('Digit')) {
-      const n = Number(e.code.replace('Digit', ''));
-      if (n >= 1 && n <= 9) {
-        mcSlots.forEach((el, idx) => el.classList.toggle('active', idx === n - 1));
-      }
-    }
   });
 
   clickBanner.addEventListener('click', () => {

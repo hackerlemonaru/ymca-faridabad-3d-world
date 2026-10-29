@@ -126,47 +126,21 @@
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
       z-index: 15; pointer-events: none; width: 16px; height: 16px;
     }
+    /* Bottom-centre status pill. Sits clear of the minimap (bottom-right). */
+    #part-note {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 18; pointer-events: none; white-space: nowrap;
+      font-family: ui-monospace, monospace; font-size: 10.5px; color: #cbd5e1;
+      background: rgba(10, 14, 22, 0.72); border: 1px solid rgba(255,255,255,0.12);
+      padding: 4px 12px; border-radius: 99px;
+      max-width: calc(100vw - 260px); overflow: hidden; text-overflow: ellipsis;
+    }
     .ch-dot {
       position: absolute; width: 4px; height: 4px; left: 6px; top: 6px;
       border-radius: 50%; background: rgba(255, 255, 255, 0.9);
       box-shadow: 0 0 4px rgba(0, 0, 0, 0.9);
     }
 
-    /* Minecraft-Style 9-Box Bottom Hotbar (Slots 1–9) */
-    #mc-hotbar-wrap {
-      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
-      z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 5px;
-    }
-    #part-badge {
-      font-size: 10.5px; color: #cbd5e1; background: rgba(10, 14, 22, 0.74);
-      border: 1px solid rgba(255,255,255,0.12); padding: 3px 11px; border-radius: 99px;
-      font-family: monospace;
-    }
-    #mc-hotbar {
-      display: flex; gap: 4px; padding: 5px;
-      background: rgba(16, 18, 24, 0.85);
-      border: 2px solid rgba(148, 163, 184, 0.45);
-      border-radius: 6px;
-      box-shadow: inset 0 2px 6px rgba(0,0,0,0.7), 0 8px 24px rgba(0,0,0,0.5);
-    }
-    .mc-slot {
-      width: 52px; height: 52px;
-      background: rgba(38, 43, 54, 0.82);
-      border: 2px solid rgba(100, 116, 139, 0.55);
-      border-radius: 3px; position: relative;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      color: #94a3b8; font-size: 9px; text-align: center; padding: 2px;
-    }
-    .mc-slot .slot-num {
-      position: absolute; top: 2px; left: 4px;
-      font-family: monospace; font-size: 10px; font-weight: 700; color: #cbd5e1;
-    }
-    .mc-slot .slot-lbl { margin-top: 10px; line-height: 1.15; font-weight: 600; color: #cbd5e1; }
-    .mc-slot.active {
-      border-color: #ffffff;
-      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.75);
-      background: rgba(56, 65, 82, 0.95);
-    }
   </style>
 </head>
 <body>
@@ -220,21 +194,7 @@
 
   <div id="crosshair"><div class="ch-dot"></div></div>
 
-  <!-- 9-Slot Minecraft Hotbar (1–9) — Armed with Rigged 3D Hands & Grenade Blast in Part 2 -->
-  <div id="mc-hotbar-wrap">
-    <div id="part-badge">Part 1: Photo-Vetted Campus, Exit Roads, Library &amp; IOB Bank • Rigged Hands + 9 Weapons in Part 2</div>
-    <div id="mc-hotbar">
-      <div class="mc-slot active"><span class="slot-num">1</span><span class="slot-lbl">9mm<br/>Pistol</span></div>
-      <div class="mc-slot"><span class="slot-num">2</span><span class="slot-lbl">.44<br/>Revolver</span></div>
-      <div class="mc-slot"><span class="slot-num">3</span><span class="slot-lbl">MP5<br/>SMG</span></div>
-      <div class="mc-slot"><span class="slot-num">4</span><span class="slot-lbl">Pump<br/>Shotgun</span></div>
-      <div class="mc-slot"><span class="slot-num">5</span><span class="slot-lbl">AK-47<br/>Rifle</span></div>
-      <div class="mc-slot"><span class="slot-num">6</span><span class="slot-lbl">M4A1<br/>Carbine</span></div>
-      <div class="mc-slot"><span class="slot-num">7</span><span class="slot-lbl">Bolt<br/>Sniper</span></div>
-      <div class="mc-slot"><span class="slot-num">8</span><span class="slot-lbl">AUG<br/>Bullpup</span></div>
-      <div class="mc-slot"><span class="slot-num">9</span><span class="slot-lbl">Frag<br/>Grenade</span></div>
-    </div>
-  </div>
+  <div id="part-note">Part 1 &mdash; exploration build. Weapons, hands &amp; destruction arrive in Part 2.</div>
 
   <script type="module" src="/src/main.ts"></script>
 </body>

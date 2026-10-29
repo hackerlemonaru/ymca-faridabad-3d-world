@@ -79,7 +79,7 @@ export const CAMPUS_LANDMARKS: LandmarkBookmark[] = [
   {
     id: 'shakuntalam_hall',
     name: '9. Shakuntalam Auditorium & Badminton Courts',
-    zone: 'Stepped Cream-Stone Hall, 3 Blue Badminton Courts & Robot Statue',
+    zone: 'Stepped cream-stone hall and badminton courts',
     pos: [-56, 1.72, 43],
     lookAt: [-34, 2.4, 43]
   },
