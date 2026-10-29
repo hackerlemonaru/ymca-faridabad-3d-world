@@ -25,12 +25,16 @@ export const GROUND_ZONES: GroundZone[] = [
   { kind: 'earth', rect: [34, 66, 92, 98], label: 'east of workshops' },
   { kind: 'earth', rect: [-96, 60, -60, 76], label: 'north-west compound' },
   { kind: 'earth', rect: [152, -60, 172, 40], label: 'eastern boundary strip' },
+  // Girls' hostel compound is bare compacted earth, as in the walkthrough: it is a
+  // separate walled enclosure, not lawn. The lane and hostels are drawn on top.
+  { kind: 'earth', rect: [94.4, -17.1, 157.6, 99.1], label: "girls' hostel compound" },
 
   // ---- Terracotta block paving (pedestrian frontages, measured rgb(136,103,92))
   { kind: 'paver', rect: [-86, -18.4, -24, -11.2], label: 'library + CSE frontage' },
   { kind: 'paver', rect: [-24, -18.4, 21, -12.2], label: 'Electrical / ECE frontage' },
   { kind: 'paver', rect: [21, -18.4, 66, -12.2], label: 'LBS Admin / Vivekanand frontage' },
   { kind: 'paver', rect: [96, -18.4, 150, -14.2], label: 'A. Lalitha frontage' },
+  { kind: 'paver', rect: [96, 24, 152, 30], label: "girls' hostel internal footpath" },
   { kind: 'paver', rect: [-52, 22, -18, 66], label: 'Shakuntalam forecourt' },
   { kind: 'paver', rect: [-14, 76, 30, 99], label: 'C.V. Raman forecourt' },
 
