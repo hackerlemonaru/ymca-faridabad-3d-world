@@ -45,19 +45,62 @@ export class CampusBuilder {
   private buildCrispGroundAndVerifiedRoads(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    // A. Anti-Tiled Dual-Scale Natural Grass Ground (Zero horizontal striping!)
-    const baseGrass = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), mats.grassLawn);
-    baseGrass.rotation.x = -Math.PI * 0.5;
-    baseGrass.position.y = -0.02;
-    baseGrass.receiveShadow = true;
-    root.add(baseGrass);
+    // ==================================================================
+    // A. ZONED CAMPUS GROUND
+    // The real campus is NOT one flat green field. Measured from the
+    // reference stills, the surfaces are:
+    //   lawn        rgb(69,85,46)    olive-green, only fields/verges
+    //   earth       rgb(135,106,83)  compacted red-brown soil
+    //   brick paver rgb(136,103,92)  terracotta block paving
+    //   concrete    rgb(142,139,138) light grey slabs
+    // Each zone is an explicit rectangle, so no random grass blocks appear.
+    // ==================================================================
+    const lawnBase = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), mats.grassLawn);
+    lawnBase.rotation.x = -Math.PI * 0.5;
+    lawnBase.position.y = -0.03;
+    lawnBase.receiveShadow = true;
+    root.add(lawnBase);
 
-    // B. Natural Haryana Sandy-Loam Open Compound where old Boys' Hostel was demolished (Photo 24!)
-    const sandyPatch = new THREE.Mesh(new THREE.PlaneGeometry(72, 48), mats.sandyEarthCompound);
-    sandyPatch.rotation.x = -Math.PI * 0.5;
-    sandyPatch.position.set(-94, -0.005, 40);
-    sandyPatch.receiveShadow = true;
-    root.add(sandyPatch);
+    const zone = (
+      [x0, z0, x1, z1]: [number, number, number, number],
+      material: THREE.Material,
+      y: number
+    ) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), material);
+      m.rotation.x = -Math.PI * 0.5;
+      m.position.set((x0 + x1) * 0.5, y, (z0 + z1) * 0.5);
+      m.receiveShadow = true;
+      root.add(m);
+    };
+    const paverZone = (r: [number, number, number, number]) =>
+      zone(r, mats.makeTiledPaver(r[2] - r[0], r[3] - r[1]), 0.002);
+    const earthZone = (r: [number, number, number, number]) => zone(r, mats.sandyEarthCompound, 0.001);
+    const concreteZone = (r: [number, number, number, number]) => zone(r, mats.concreteRoadSlab, 0.003);
+
+    // Compacted earth compounds
+    earthZone([-122, 22, -90, 62]);
+    earthZone([-124, -6, -96, 20]);
+    earthZone([-58, 80, -16, 100]);
+    earthZone([34, 66, 92, 98]);
+    earthZone([-96, 60, -60, 76]);
+    earthZone([152, -60, 172, 40]);
+
+    // Terracotta block paving in front of the academic spine and hostels
+    paverZone([-86, -18.4, -24, -11.2]);
+    paverZone([-24, -18.4, 21, -12.2]);
+    paverZone([21, -18.4, 66, -12.2]);
+    paverZone([96, -18.4, 150, -14.2]);
+    paverZone([-130, -18.4, -84, -12.4]);
+    paverZone([-52, 22, -18, 66]);
+    paverZone([-14, 76, 30, 99]);
+    paverZone([-150, 22.5, -118, 30]);
+
+    // Grey concrete aprons and the Gate 1 plaza
+    concreteZone([-186, -34, -160, -14]);
+    concreteZone([-152, -6, -128, 24]);
+    concreteZone([-150, 62, -86, 100]);
+    concreteZone([34, -20, 92, 20]);
+    concreteZone([-72, 76, 34, 82]);
 
     // C. ------------------------------------------------------------------
     // ROAD NETWORK — every carriageway is generated from VERIFIED_ROADS_2026 and
@@ -104,21 +147,6 @@ export class CampusBuilder {
       }
       this.veg.hedge(root, gx0 + 0.4, -16.2, gx1 - 0.4, -16.2, 0.55, 0.8);
     }
-
-    // Iconic vertical blue "WELCOME TO YMCA" totem inside Gate 1 (Photo 05 left)
-    const totem = new THREE.Mesh(
-      new THREE.BoxGeometry(0.75, 2.55, 0.14),
-      mats.makeSignBoardMaterial(
-        'WELCOME TO YMCA',
-        'J.C. BOSE UST • FARIDABAD',
-        '#1e3a8a',
-        '#ffffff',
-        '#fbbf24'
-      )
-    );
-    totem.rotation.y = -Math.PI * 0.35;
-    totem.position.set(-14, 1.35, -17.1);
-    root.add(totem);
   }
 
   private buildCampusStreetLamp(parent: THREE.Object3D, x: number, z: number, armDirZ: number): void {
@@ -970,15 +998,6 @@ export class CampusBuilder {
       root.add(post);
     }
 
-    // Stencilled white lettering band on the brick face above the portal
-    const stencil = new THREE.Mesh(
-      new THREE.PlaneGeometry(10.5, 0.62),
-      mats.makeSignBoardMaterial('READ • REFER • RESEARCH', 'ESTD. 1969', '#7f1d1d', '#ffffff', '#fde68a')
-    );
-    stencil.position.set(libCX, 0.42 + pierH + 2.45, -18.56);
-    stencil.rotation.y = Math.PI;
-    root.add(stencil);
-
     // Furnish Central Library Interior (Bookstack Aisles + Sky-Blue Study Chairs + Issue Counter!)
     this.props.furnishLibrary(lib.group, -83, -55, -10, 13, lib.floorY, lib.ceilY);
 
@@ -1349,7 +1368,7 @@ export class CampusBuilder {
 
     const smallCafeSign = new THREE.Mesh(
       new THREE.PlaneGeometry(4.4, 0.82),
-      mats.makeSignBoardMaterial('CAFETERIA', 'SHRI KRISHNA BHAWAN', '#1e4ea8', '#ffffff', '#e2e8f0')
+      mats.makeSignBoardMaterial('\u0936\u094D\u0930\u0940 \u0915\u0943\u0937\u094D\u0923\u093E \u092D\u0935\u0928', 'SHRI KRISHNA BHAWAN', '#1e4ea8', '#ffffff', '#e2e8f0')
     );
     smallCafeSign.rotation.y = Math.PI * 0.5;
     smallCafeSign.position.set(-129.5, 5.55, 15.5);
@@ -1377,71 +1396,7 @@ export class CampusBuilder {
       this.props.whiteMetalChair(root, -122.0, cz3 + 1.1, Math.PI * 0.5, plinth * 0.5);
     }
 
-    // Kiosk / menu boards standing on the terrace (the notice boards in the video)
-    for (const [kx, kz, rot] of [
-      [-121.2, -4.0, -Math.PI * 0.5],
-      [-121.2, 16.6, -Math.PI * 0.5]
-    ] as [number, number, number][]) {
-      const legGrp = new THREE.Group();
-      for (const lx of [-0.42, 0.42]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.5, 8), mats.darkSteel);
-        leg.position.set(lx, 0.75, 0);
-        legGrp.add(leg);
-      }
-      const board = new THREE.Mesh(
-        new THREE.BoxGeometry(1.0, 0.72, 0.05),
-        mats.makeSignBoardMaterial('MENU', 'SNACKS • BEVERAGES', '#0f172a', '#fbbf24', '#f8fafc')
-      );
-      board.position.y = 1.18;
-      legGrp.add(board);
-      legGrp.position.set(kx, plinth * 0.5, kz);
-      legGrp.rotation.y = rot;
-      root.add(legGrp);
-    }
-
     // ------------------------------------------------------------------
-    // LAST OUTLET / SHOP UNIT at the north end of the terrace
-    // ------------------------------------------------------------------
-    const shopW = 5.6;
-    const shopD = 5.0;
-    const shopX = -126.4;
-    const shopZ = 22.2;
-    const shopBody = new THREE.Mesh(
-      new THREE.BoxGeometry(shopW, 3.1, shopD),
-      mats.cafeteriaPeach
-    );
-    shopBody.position.set(shopX, 1.55 + plinth, shopZ);
-    shopBody.castShadow = true;
-    shopBody.receiveShadow = true;
-    root.add(shopBody);
-    this.kit.physics.addWallCenterSize(shopBody.position, new THREE.Vector3(shopW, 3.1, shopD));
-
-    // Roll-up shutter (half open) + service counter
-    const shutter = new THREE.Mesh(
-      new THREE.BoxGeometry(shopW - 0.6, 1.05, 0.08),
-      new THREE.MeshStandardMaterial({ color: 0xb9c0c8, roughness: 0.42, metalness: 0.65 })
-    );
-    shutter.position.set(shopX, 2.6 + plinth, shopZ - shopD * 0.5 - 0.02);
-    root.add(shutter);
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(shopW - 0.8, 0.95, 0.55), mats.blackGranitePolished);
-    counter.position.set(shopX, 0.48 + plinth, shopZ - shopD * 0.5 - 0.3);
-    counter.castShadow = true;
-    root.add(counter);
-    this.kit.physics.addWallCenterSize(counter.position, new THREE.Vector3(shopW - 0.8, 0.95, 0.6));
-
-    const shopSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(shopW - 0.9, 0.72),
-      mats.makeSignBoardMaterial('CAFETERIA OUTLET', 'MOTHER DAIRY • COLD DRINKS • SNACKS', '#0e7490', '#ffffff', '#fde047')
-    );
-    shopSign.position.set(shopX, 3.05 + plinth, shopZ - shopD * 0.5 - 0.06);
-    root.add(shopSign);
-
-    // Shop canopy + a strip of ACP cladding above it
-    const shopCanopy = new THREE.Mesh(new THREE.BoxGeometry(shopW + 0.4, 0.16, 1.5), mats.champagneAcp);
-    shopCanopy.position.set(shopX, 3.34 + plinth, shopZ - shopD * 0.5 - 0.7);
-    shopCanopy.castShadow = true;
-    root.add(shopCanopy);
-
     this.props.furnishCafeteria(cafe.group, -149, -131, -9, 23, cafe.floorY, cafe.ceilY);
 
     // --- B13: INDIAN OVERSEAS BANK + 24x7 ATM & ACADEMIC BRANCH (-150..-118, +66..+81 — Photo 16_34!) ---

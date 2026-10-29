@@ -699,8 +699,8 @@ export class PropLibrary {
     const menuBoard = new THREE.Mesh(
       new THREE.PlaneGeometry(5.5, 1.1),
       this.mats.makeSignBoardMaterial(
-        'SHRI KRISHNA AC CAFETERIA MENU',
-        'DOSA • CHOLE BHATURE • PANEER PATTIES • COLD COFFEE • THALI',
+        '\u092Eदर डेयरी  •  MOTHER DAIRY',
+        'MILK • CURD • LASSI • ICE CREAM',
         '#1d4ed8',
         '#ffffff',
         '#fde047'

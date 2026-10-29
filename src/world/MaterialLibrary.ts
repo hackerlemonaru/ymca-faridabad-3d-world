@@ -164,31 +164,33 @@ export class MaterialLibrary {
       map: grassDiff,
       normalMap: grassNor,
       normalScale: new THREE.Vector2(0.45, 0.45),
-      color: 0x8ea477,
+      // measured lawn tone from the walkthrough stills: H85 S0.44 V0.31
+      color: 0x5f7040,
       roughness: 0.94,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassLawn, 0.16, 0.041, 0xa89b7c, 0.95);
+    this.applyAntiTilingGroundShader(this.grassLawn, 0.16, 0.041, 0x7d7350, 0.42);
 
     // Watered Lush University Sports Ground Pitch (B01)
     const pitchDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
     this.grassSportsPitch = new THREE.MeshStandardMaterial({
       map: pitchDiff,
-      color: 0x7da368,
+      color: 0x6b8248,
       roughness: 0.9,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassSportsPitch, 0.19, 0.052, 0x8fa876, 1.15);
+    this.applyAntiTilingGroundShader(this.grassSportsPitch, 0.19, 0.052, 0x768c56, 0.75);
 
     // Natural North-Indian Haryana Sandy-Loam Open Compound Soil (matching photo 24!)
     const soilDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
     this.sandyEarthCompound = new THREE.MeshStandardMaterial({
       map: soilDiff,
-      color: 0xc2ab88,
-      roughness: 0.96,
+      // measured compacted earth: rgb(135,106,83)
+      color: 0xa88a6e,
+      roughness: 0.97,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.sandyEarthCompound, 0.14, 0.037, 0xb89d78, 0.32);
+    this.applyAntiTilingGroundShader(this.sandyEarthCompound, 0.14, 0.037, 0x8d7256, 0.18);
 
     // 2. Interlocking Concrete Zig-Zag Pavers (Poly Haven brick_pavement_02)
     this.zigZagPaver = new THREE.MeshStandardMaterial({
@@ -215,7 +217,8 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_diff_1k.jpg', 3, 2, true),
       normalMap: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_nor_gl_1k.jpg', 3, 2, false),
       roughnessMap: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_rough_1k.jpg', 3, 2, false),
-      color: 0xb84a3e,
+      // measured brick: rgb(168,80,64) H9.2 S0.62 V0.66
+      color: 0xb05a48,
       roughness: 0.87
     });
 
@@ -224,7 +227,7 @@ export class MaterialLibrary {
     this.creamPlaster = new THREE.MeshStandardMaterial({
       normalMap: plasterNor,
       normalScale: new THREE.Vector2(0.28, 0.28),
-      color: 0xefe7d6,
+      color: 0xd8d2c4,
       roughness: 0.85
     });
 
