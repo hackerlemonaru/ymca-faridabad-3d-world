@@ -5,6 +5,7 @@
 import { auditPlanting } from '../src/world/campusPlanting';
 import { VERIFIED_ROADS_2026 } from '../src/world/RoadNetwork';
 import { VERIFIED_BUILDINGS_2026, VERIFIED_GATES } from '../src/config/campus2026';
+import { GROUND_ZONES } from '../src/world/groundZones';
 
 type Rect = [number, number, number, number];
 const overlaps = (a: Rect, b: Rect) =>
@@ -66,6 +67,26 @@ if (clashes.length) {
   console.log(`[buildings] OVERLAPS: ${clashes.join(', ')}`);
 } else {
   console.log('[buildings] OK - no two solid buildings overlap');
+}
+
+// 4. Paved/earth zones must never land on a carriageway (caused stray paved
+//    panels appearing across the road in the preview).
+const zoneClashes: string[] = [];
+for (const z of GROUND_ZONES) {
+  for (const r of VERIFIED_ROADS_2026) {
+    if (overlaps(z.rect, r.rect as Rect)) {
+      zoneClashes.push(`${z.label} x ${r.id}`);
+    }
+  }
+}
+console.log(`\n[ground] ${GROUND_ZONES.length} zones`);
+if (zoneClashes.length) {
+  // Not a failure: CampusBuilder clips every zone against the road corridors with
+  // subtractRects() before drawing. This list just documents what gets clipped.
+  console.log(`[ground] ${zoneClashes.length} raw zone/road overlaps, all clipped at build time:`);
+  for (const c of zoneClashes) console.log('   -', c);
+} else {
+  console.log('[ground] OK - no ground zone overlaps a carriageway');
 }
 
 console.log(failed ? '\nAUDIT FAILED\n' : '\nAUDIT PASSED\n');

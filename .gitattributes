@@ -1,0 +1,9 @@
+# Binary assets: don't try to diff or merge them
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.hdr binary
+*.glb binary
+*.gltf binary
+*.bin binary

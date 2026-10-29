@@ -14,7 +14,22 @@ import path from 'node:path';
  */
 function sharedAssetDirs(): Plugin {
   const shared = ['game-assets', 'map-data', 'reference-images'];
-  const parentDir = path.resolve(import.meta.dirname, '..');
+  const projectDir = import.meta.dirname;
+  const parentDir = path.resolve(projectDir, '..');
+
+  /**
+   * Assets resolve against the project folder first (so the repo is fully
+   * self-contained and can be cloned and run anywhere), then fall back to the
+   * sibling folder used by the authoring workspace.
+   */
+  const roots = [projectDir, parentDir];
+  const resolveAsset = (rel: string): string | null => {
+    for (const root of roots) {
+      const p = path.join(root, rel);
+      if (p.startsWith(root) && fs.existsSync(p) && fs.statSync(p).isFile()) return p;
+    }
+    return null;
+  };
 
   return {
     name: 'ymca-shared-asset-dirs',
@@ -25,8 +40,8 @@ function sharedAssetDirs(): Plugin {
         if (!shared.includes(top)) return next();
 
         const rel = decodeURIComponent(url.slice(1));
-        const filePath = path.join(parentDir, rel);
-        if (!filePath.startsWith(parentDir) || !fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+        const filePath = resolveAsset(rel);
+        if (!filePath) {
           res.statusCode = 404;
           res.end('Not found');
           return;
@@ -54,10 +69,13 @@ function sharedAssetDirs(): Plugin {
       // Mirror the shared folders into dist/ so `vite preview` works standalone too.
       const outRoot = path.resolve(import.meta.dirname, 'dist');
       for (const dir of shared) {
-        const from = path.join(parentDir, dir);
         const to = path.join(outRoot, dir);
-        if (!fs.existsSync(from)) continue;
-        fs.cpSync(from, to, { recursive: true, force: true, dereference: true });
+        for (const root of roots) {
+          const from = path.join(root, dir);
+          if (!fs.existsSync(from)) continue;
+          fs.cpSync(from, to, { recursive: true, force: true, dereference: true });
+          break;
+        }
       }
     }
   };
@@ -70,7 +88,7 @@ export default defineConfig({
     port: 5173,
     allowedHosts: true,
     fs: {
-      allow: ['/home/user']
+      allow: [import.meta.dirname, path.resolve(import.meta.dirname, '..')]
     }
   },
   preview: {

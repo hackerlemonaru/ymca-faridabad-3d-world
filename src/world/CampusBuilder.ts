@@ -6,6 +6,9 @@ import { RoadNetwork } from './RoadNetwork';
 import { VegetationLibrary } from './VegetationLibrary';
 import { buildCampusPlanting } from './campusPlanting';
 import { optimizeStaticScene } from './SceneOptimizer';
+import { GROUND_ZONES } from './groundZones';
+import { subtractRects, Rect } from './rectMath';
+import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 
 export class CampusBuilder {
@@ -85,30 +88,19 @@ export class CampusBuilder {
     const earthZone = (r: [number, number, number, number]) => zone(r, mats.sandyEarthCompound, 0.001);
     const concreteZone = (r: [number, number, number, number]) => zone(r, mats.concreteRoadSlab, 0.003);
 
-    // Compacted earth compounds
-    earthZone([-122, 22, -90, 62]);
-    earthZone([-124, -6, -96, 20]);
-    earthZone([-58, 80, -16, 100]);
-    earthZone([34, 66, 92, 98]);
-    earthZone([-96, 60, -60, 76]);
-    earthZone([152, -60, 172, 40]);
-
-    // Terracotta block paving in front of the academic spine and hostels
-    paverZone([-86, -18.4, -24, -11.2]);
-    paverZone([-24, -18.4, 21, -12.2]);
-    paverZone([21, -18.4, 66, -12.2]);
-    paverZone([96, -18.4, 150, -14.2]);
-    paverZone([-130, -18.4, -84, -12.4]);
-    paverZone([-52, 22, -18, 66]);
-    paverZone([-14, 76, 30, 99]);
-    paverZone([-150, 22.5, -118, 30]);
-
-    // Grey concrete aprons and the Gate 1 plaza
-    concreteZone([-186, -34, -160, -14]);
-    concreteZone([-152, -6, -128, 24]);
-    concreteZone([-150, 62, -86, 100]);
-    concreteZone([34, -20, 92, 20]);
-    concreteZone([-72, 76, 34, 82]);
+    // Zones come from groundZones.ts so `npm run audit` can prove none of them
+    // lands on a carriageway (that produced stray paved panels across the road).
+    // Each zone is clipped against every road corridor first, otherwise a paved
+    // panel would be drawn straight across the carriageway (the stray flat panels
+    // that showed up on the road in the preview).
+    const roadRects: Rect[] = VERIFIED_ROADS_2026.map((r) => r.rect as Rect);
+    for (const z of GROUND_ZONES) {
+      for (const piece of subtractRects(z.rect, roadRects)) {
+        if (z.kind === 'earth') earthZone(piece);
+        else if (z.kind === 'paver') paverZone(piece);
+        else concreteZone(piece);
+      }
+    }
 
     // C. ------------------------------------------------------------------
     // ROAD NETWORK — every carriageway is generated from VERIFIED_ROADS_2026 and
@@ -121,6 +113,7 @@ export class CampusBuilder {
         (b) => b.rect as [number, number, number, number]
       )
     );
+    this.roads.setVegetation(this.veg);
     this.roads.build(root, (parent, lx, lz, dir) => this.buildCampusStreetLamp(parent, lx, lz, dir));
 
     // Standpipe main running along the Shakuntalam road (the red fire main in the video)
@@ -1586,8 +1579,6 @@ export class CampusBuilder {
 
     this.props.furnishShakuntalamBadmintonHall(shak.group, -49, -19, 23, 63, shak.floorY, 7.3);
 
-    // Famous Student Scrap-Metal Rifle-Robot Sculpture in Garden West of Shakuntalam (-53.5, 62)!
-    this.buildScrapRobotSculpture(root, -53.5, 62.5);
 
     // --- B17: DEPT. OF MANAGEMENT STUDIES (MBA, Photo 15!) & ROYAL ENFIELD COE (-84..-58, +58..+71) ---
     const mba = this.kit.buildEnterableBuilding(root, {
@@ -1753,35 +1744,6 @@ export class CampusBuilder {
     );
   }
 
-  private buildScrapRobotSculpture(parent: THREE.Object3D, x: number, z: number): void {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.15, 0.65, 12), this.kit.mats.redBrick);
-    ped.position.y = 0.325;
-    const metal = this.kit.mats.darkSteel;
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.85, 8), metal);
-    torso.position.y = 1.65;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), this.kit.mats.chromeMetal);
-    head.position.y = 2.25;
-    for (const lx of [-0.16, 0.16]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.8, 8), metal);
-      leg.position.set(lx, 1.0, 0);
-      g.add(leg);
-    }
-    const rifle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.35, 8), metal);
-    rifle.rotation.x = Math.PI * 0.42;
-    rifle.position.set(0.16, 1.72, -0.45);
-    g.add(ped, torso, head, rifle);
-    parent.add(g);
-    this.kit.physics.addWallCenterSize(new THREE.Vector3(x, 1.1, z), new THREE.Vector3(1.8, 2.4, 1.8));
-  }
-
-  /**
-   * 8. East Campus Zone:
-   *    - B21: L-Shaped 1969 Red-Brick Civil/Multimedia Labs Courtyard (NOT a solid beige box!)
-   *    - B22: A. Lalitha Bhawan 6-Story Girls' Hostel Courtyard Block (Exact White & Taupe Portico, Photo 09!)
-   *    - B23: H-Shaped Old Girls' Hostel Complex (Kasturba, Sarojini & Mother Teresa Halls) + Elevated Water Tower!
-   */
   private buildEastCourtyardLabsAndGirlsHostels(root: THREE.Group): void {
     const mats = this.kit.mats;
 
@@ -1806,6 +1768,80 @@ export class CampusBuilder {
       entranceSide: 'north',
       hasInteriorStairs: false
     });
+
+    // ------------------------------------------------------------------
+    // GIRLS' HOSTEL COMPOUND — a separate walled enclosure
+    // The two girls' hostels (B22 A. Lalitha and B23 Kasturba/Sarojini) sit
+    // inside their own boundary wall, entered only through G4. The serving
+    // road passes through that gate and stays inside; it does not run out to
+    // the perimeter road, which is what made the earlier layout wrong.
+    // ------------------------------------------------------------------
+    const HOSTEL_X0 = 94;
+    const HOSTEL_X1 = 158;
+    const HOSTEL_Z0 = -17.5;
+    const HOSTEL_Z1 = 99.5;
+    const hWallH = 2.4;
+
+    const hostelWall = (x0: number, z0: number, x1: number, z1: number) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      if (len < 0.5) return;
+      const w = new THREE.Mesh(new THREE.BoxGeometry(len, hWallH, 0.32), mats.makeTiledBrick(len, hWallH));
+      w.position.set((x0 + x1) * 0.5, hWallH * 0.5, (z0 + z1) * 0.5);
+      w.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+      w.castShadow = true;
+      w.receiveShadow = true;
+      root.add(w);
+
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.06, 0.1, 0.42), mats.sandstoneGate);
+      cap.position.set(w.position.x, hWallH + 0.05, w.position.z);
+      cap.rotation.y = w.rotation.y;
+      root.add(cap);
+
+      const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+      this.kit.physics.addWallCenterSize(
+        w.position,
+        new THREE.Vector3(horiz ? len : 0.34, hWallH, horiz ? 0.34 : len)
+      );
+    };
+
+    // West wall, split around the G4 gate opening (Z 51.5..60.5)
+    hostelWall(HOSTEL_X0, HOSTEL_Z0, HOSTEL_X0, 51.5);
+    hostelWall(HOSTEL_X0, 60.5, HOSTEL_X0, HOSTEL_Z1);
+    // North, east and south walls
+    hostelWall(HOSTEL_X0, HOSTEL_Z0, HOSTEL_X1, HOSTEL_Z0);
+    hostelWall(HOSTEL_X1, HOSTEL_Z0, HOSTEL_X1, HOSTEL_Z1);
+    hostelWall(HOSTEL_X0, HOSTEL_Z1, HOSTEL_X1, HOSTEL_Z1);
+
+    // G4 gate piers + steel gate leaves, set in the west wall opening
+    for (const gz of [51.5, 60.5]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.9, 0.72), mats.makeTiledBrick(0.72, 2.9));
+      pier.position.set(HOSTEL_X0, 1.45, gz);
+      pier.castShadow = true;
+      root.add(pier);
+      const pc = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.86), mats.sandstoneGate);
+      pc.position.set(HOSTEL_X0, 2.97, gz);
+      root.add(pc);
+    }
+    // Gate leaves swung open against the inner face
+    for (const lz of [52.3, 59.7]) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.1, 3.4), mats.darkSteel);
+      leaf.position.set(HOSTEL_X0 + 1.75, 1.05, lz + (lz < 56 ? 1.6 : -1.6));
+      leaf.castShadow = true;
+      root.add(leaf);
+    }
+    const g4Board = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.56, 3.6),
+      mats.makeSignBoardMaterial('GIRLS HOSTEL', 'ENTRY', '#1e56b8', '#ffffff', '#e2e8f0')
+    );
+    g4Board.rotation.y = Math.PI * 0.5;
+    g4Board.position.set(HOSTEL_X0 - 0.24, 2.4, 56);
+    root.add(g4Board);
+
+    // Internal compound lane between the two hostels, plus its kerbs
+    const lane = new THREE.Mesh(new THREE.BoxGeometry(60, 0.06, 7.0), mats.makeTiledPaver(60, 7.0));
+    lane.position.set(126, 0.03, 56);
+    lane.receiveShadow = true;
+    root.add(lane);
 
     // B22: A. LALITHA BHAWAN — 6-STORY NEW GIRLS HOSTEL COURTYARD BLOCK (+96..+150, -20..+22 — Photo 09!)
     const lalitha = this.kit.buildEnterableBuilding(root, {

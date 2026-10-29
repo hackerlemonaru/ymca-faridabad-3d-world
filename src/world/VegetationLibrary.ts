@@ -24,33 +24,33 @@ const PROFILES: Record<TreeSpecies, SpeciesProfile> = {
   // Broad leafy canopy, mid-dark green — the dominant campus tree
   neem: {
     trunkH: 3.4, trunkR: 0.3, crownLobes: 7, spread: 2.5, height: 2.1,
-    hue: 0.27, sat: 0.42, light: 0.2, variance: 0.05, barkHue: 0.08, painted: true
+    hue: 0.29, sat: 0.55, light: 0.15, variance: 0.05, barkHue: 0.08, painted: true
   },
   // Very large banyan-like crown, darker and wider
   peepal: {
     trunkH: 3.9, trunkR: 0.42, crownLobes: 9, spread: 3.3, height: 2.4,
-    hue: 0.29, sat: 0.36, light: 0.16, variance: 0.045, barkHue: 0.07, painted: true
+    hue: 0.31, sat: 0.50, light: 0.12, variance: 0.045, barkHue: 0.07, painted: true
   },
   // Flamboyant tree: lighter feathery crown + orange-red blossom patches
   gulmohar: {
     trunkH: 3.1, trunkR: 0.26, crownLobes: 8, spread: 3.0, height: 1.9,
-    hue: 0.24, sat: 0.4, light: 0.24, variance: 0.06, barkHue: 0.05, painted: true,
+    hue: 0.26, sat: 0.50, light: 0.18, variance: 0.06, barkHue: 0.05, painted: true,
     flowerColor: 0xd9481f
   },
   // Tall narrow columnar roadside tree, deep green
   ashoka: {
     trunkH: 3.0, trunkR: 0.2, crownLobes: 5, spread: 1.35, height: 3.6,
-    hue: 0.31, sat: 0.46, light: 0.15, variance: 0.04, barkHue: 0.06, painted: true
+    hue: 0.33, sat: 0.58, light: 0.12, variance: 0.04, barkHue: 0.06, painted: true
   },
   // Coconut / royal palm — bare ringed trunk, fronds on top
   palm: {
     trunkH: 6.2, trunkR: 0.19, crownLobes: 9, spread: 1.9, height: 0.55,
-    hue: 0.25, sat: 0.44, light: 0.24, variance: 0.04, barkHue: 0.09, painted: false
+    hue: 0.27, sat: 0.52, light: 0.17, variance: 0.04, barkHue: 0.09, painted: false
   },
   // Manicured ficus topiary balls — used along the library garden & forecourts
   ficus_topiary: {
     trunkH: 1.6, trunkR: 0.14, crownLobes: 4, spread: 1.05, height: 1.0,
-    hue: 0.28, sat: 0.44, light: 0.19, variance: 0.03, barkHue: 0.07, painted: false
+    hue: 0.30, sat: 0.52, light: 0.14, variance: 0.03, barkHue: 0.07, painted: false
   }
 };
 
@@ -100,7 +100,7 @@ export class VegetationLibrary {
       const rx = profile.spread * (0.52 + 0.34 * this.rand(i * 11 + variant));
       const ry = rx * (0.62 + 0.45 * this.rand(i * 17 + variant));
 
-      const sph = new THREE.SphereGeometry(1, 10, 8);
+      const sph = new THREE.SphereGeometry(1, 14, 11);
       const pos = sph.attributes.position;
       const colors = new Float32Array(pos.count * 3);
       const col = new THREE.Color();
@@ -124,7 +124,7 @@ export class VegetationLibrary {
         col.setHSL(
           profile.hue + hueVar,
           profile.sat - sun * 0.05,
-          profile.light + sun * 0.19
+          profile.light + sun * 0.11
         );
         colors[v * 3] = col.r;
         colors[v * 3 + 1] = col.g;
@@ -269,11 +269,112 @@ export class VegetationLibrary {
 
   // ------------------------------------------------------------------ shrubs
 
-  /** Low clipped hedges along a line (already used by roads, exposed for gardens). */
+  // ---------------------------------------------------------------- hedges
+
+  private hedgeMatCache: THREE.MeshStandardMaterial | null = null;
+
+  /**
+   * Procedural clipped-hedge material: a mottled leaf canvas (used as both
+   * colour and bump) so hedges read as vegetation instead of a painted green
+   * slab. Generated once and shared, so it still batches to one draw call.
+   */
+  public getHedgeMaterial(): THREE.MeshStandardMaterial {
+    if (this.hedgeMatCache) return this.hedgeMatCache;
+
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext('2d')!;
+
+    // Base: deep shaded green
+    g.fillStyle = '#1f3d18';
+    g.fillRect(0, 0, 256, 256);
+
+    // Leaf litter: many small ellipses in a spread of greens, denser at the top
+    const rnd = (n: number) => {
+      const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let i = 0; i < 2600; i++) {
+      const x = rnd(i * 1.7) * 256;
+      const y = rnd(i * 2.3) * 256;
+      const shade = rnd(i * 3.1);
+      const r = 30 + shade * 55;
+      const gg = 70 + shade * 95;
+      const b = 18 + shade * 40;
+      g.fillStyle = `rgba(${r | 0},${gg | 0},${b | 0},${0.45 + rnd(i * 5.9) * 0.5})`;
+      g.beginPath();
+      g.ellipse(x, y, 1.6 + rnd(i * 7.3) * 3.4, 1.0 + rnd(i * 9.1) * 2.2, rnd(i * 11.3) * Math.PI, 0, Math.PI * 2);
+      g.fill();
+    }
+    // A few darker gaps for depth
+    for (let i = 0; i < 260; i++) {
+      g.fillStyle = `rgba(10,22,8,${0.3 + rnd(i * 13) * 0.4})`;
+      g.beginPath();
+      g.arc(rnd(i * 17.1) * 256, rnd(i * 19.3) * 256, 1.5 + rnd(i * 23) * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+
+    this.hedgeMatCache = new THREE.MeshStandardMaterial({
+      map: tex,
+      bumpMap: tex,
+      bumpScale: 0.35,
+      color: 0x8fae72,
+      roughness: 0.94,
+      metalness: 0.0
+    });
+    return this.hedgeMatCache;
+  }
+
+  /**
+   * Builds one hedge run geometry in local space along +X, centred on the origin.
+   * Vertices are noise-displaced and swept inward at the top so the silhouette
+   * looks clipped by hand rather than extruded.
+   */
+  public makeHedgeGeometry(len: number, h: number, w: number): THREE.BufferGeometry {
+    const segX = Math.max(2, Math.min(48, Math.round(len / 0.5)));
+    const geo = new THREE.BoxGeometry(len, h, w, segX, 2, 2);
+    const pos = geo.attributes.position;
+    const halfW = w * 0.5;
+    const halfH = h * 0.5;
+
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i);
+      let y = pos.getY(i);
+      let z = pos.getZ(i);
+
+      const t = (y + halfH) / h;                  // 0 at base, 1 at top
+      const grain = Math.sin(x * 2.7) * 0.5 + Math.sin(x * 6.1 + z * 3.3) * 0.5;
+      const noise = Math.sin(x * 3.9 + y * 5.1) * Math.cos(z * 4.7 + x * 1.3);
+
+      // Taper toward the top so the hedge is wider at its base
+      const taper = 1.0 - 0.22 * t;
+      z *= taper;
+
+      // Only push outward on the side walls; keep top/bottom clean
+      const outward = Math.abs(z) > halfW * taper * 0.75 ? 1 : 0;
+      if (outward) z += Math.sign(z) * noise * 0.045;
+
+      // Slightly uneven height along the run
+      if (t > 0.5) y += grain * 0.035;
+
+      pos.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /** Low clipped hedge along a line, from (x0,z0) to (x1,z1). */
   public hedge(root: THREE.Group, x0: number, z0: number, x1: number, z1: number, h = 0.75, w = 0.9): void {
     const len = Math.hypot(x1 - x0, z1 - z0);
     if (len < 0.4) return;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), this.mats.hedgeLeaf);
+    const m = new THREE.Mesh(this.makeHedgeGeometry(len, h, w), this.getHedgeMaterial());
     m.position.set((x0 + x1) * 0.5, h * 0.5, (z0 + z1) * 0.5);
     m.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
     m.castShadow = true;

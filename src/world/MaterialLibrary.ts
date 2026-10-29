@@ -835,28 +835,50 @@ export class MaterialLibrary {
   }
 
   private makePaintedIndianBarkMaterial(): THREE.MeshStandardMaterial {
-    // Photo 15 & 16: Real Indian campus tree bark painted terracotta-red & white at base!
+    // Real campus trunks are grey-brown bark with a short white lime-washed band
+    // only at the very base. An earlier version painted red/white stripes up the
+    // whole trunk, which read as candy-striping at distance.
     const c = document.createElement('canvas');
     c.width = 128;
-    c.height = 256;
+    c.height = 512;
     const ctx = c.getContext('2d')!;
-    // Upper natural brown bark
-    ctx.fillStyle = '#4e3b2c';
-    ctx.fillRect(0, 0, 128, 175);
-    for (let i = 0; i < 120; i++) {
-      ctx.fillStyle = i % 2 === 0 ? '#3d2d20' : '#5e4938';
-      ctx.fillRect((i * 19) % 128, (i * 23) % 170, 4, 18);
+
+    // Bark
+    ctx.fillStyle = '#5b5044';
+    ctx.fillRect(0, 0, 128, 512);
+    for (let i = 0; i < 900; i++) {
+      const x = Math.random() * 128;
+      const y = Math.random() * 512;
+      const v = Math.random();
+      const r = 58 + v * 46;
+      const g = 50 + v * 40;
+      const b = 42 + v * 34;
+      ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${0.25 + Math.random() * 0.45})`;
+      ctx.fillRect(x, y, 1 + Math.random() * 2.5, 5 + Math.random() * 26);
     }
-    // White lime band
-    ctx.fillStyle = '#ebe8e1';
-    ctx.fillRect(0, 175, 128, 42);
-    // Red-oxide base band
-    ctx.fillStyle = '#9e382e';
-    ctx.fillRect(0, 217, 128, 39);
+
+    // Lime-washed base: the lower ~12% only
+    const baseH = 512 * 0.88;
+    ctx.fillStyle = '#e8e4d8';
+    ctx.fillRect(0, baseH, 128, 512 - baseH);
+    ctx.fillStyle = 'rgba(200,196,182,0.55)';
+    for (let i = 0; i < 60; i++) {
+      ctx.fillRect(Math.random() * 128, baseH + Math.random() * 60, 2, 3 + Math.random() * 10);
+    }
 
     const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 });
+    tex.anisotropy = this.maxAniso;
+
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      bumpMap: tex,
+      bumpScale: 0.5,
+      roughness: 0.95,
+      metalness: 0.0
+    });
   }
 
   private makeLalChowkGridMaterial(): THREE.MeshStandardMaterial {

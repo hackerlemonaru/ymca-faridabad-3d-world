@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { MaterialLibrary } from './MaterialLibrary';
 import { WalkableWorldPhysics } from './WalkableWorldPhysics';
+import { VegetationLibrary } from './VegetationLibrary';
+import { Rect, rectsOverlap, subtractRects } from './rectMath';
 
 export type RoadSurface = 'asphalt' | 'paver' | 'concrete';
 
@@ -103,8 +105,8 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   },
   {
     id: 'hostel_spur',
-    name: "Girls' Hostel Approach Road",
-    rect: [86, 52.2, 161.6, 58.8],
+    name: "Girls' Hostel Compound Lane (through G4)",
+    rect: [86, 52.2, 156, 58.8],
     surface: 'paver',
     kerbs: ['north', 'south'],
     footpathW: 1.5,
@@ -164,44 +166,22 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   }
 ];
 
-type Rect = [number, number, number, number];
-
-const EPS = 0.02;
-
-/** Subtract every obstacle rect from `base`, returning the maximal free rectangles. */
-function subtractRects(base: Rect, obstacles: Rect[]): Rect[] {
-  let pieces: Rect[] = [base];
-  for (const ob of obstacles) {
-    const next: Rect[] = [];
-    for (const p of pieces) {
-      const [ax0, az0, ax1, az1] = p;
-      const [bx0, bz0, bx1, bz1] = ob;
-      if (bx0 >= ax1 - EPS || bx1 <= ax0 + EPS || bz0 >= az1 - EPS || bz1 <= az0 + EPS) {
-        next.push(p); // no overlap
-        continue;
-      }
-      // Slice off the four bands around the obstacle that are still free.
-      if (bz0 > az0 + EPS) next.push([ax0, az0, ax1, bz0]);
-      if (bz1 < az1 - EPS) next.push([ax0, bz1, ax1, az1]);
-      const oy0 = Math.max(az0, bz0);
-      const oy1 = Math.min(az1, bz1);
-      if (bx0 > ax0 + EPS) next.push([ax0, oy0, bx0, oy1]);
-      if (bx1 < ax1 - EPS) next.push([bx1, oy0, ax1, oy1]);
-    }
-    pieces = next;
-  }
-  return pieces.filter((p) => p[2] - p[0] > 0.6 && p[3] - p[1] > 0.6);
-}
-
 export class RoadNetwork {
   private mats: MaterialLibrary;
   private physics: WalkableWorldPhysics;
   /** Solid buildings the carriageway must never be drawn through. */
   private obstacles: Rect[] = [];
 
+  private veg: VegetationLibrary | null = null;
+
   constructor(mats: MaterialLibrary, physics: WalkableWorldPhysics) {
     this.mats = mats;
     this.physics = physics;
+  }
+
+  /** Share the vegetation library so planter hedges use the same foliage material. */
+  public setVegetation(veg: VegetationLibrary): void {
+    this.veg = veg;
   }
 
   /** Pass every solid (floors > 0) footprint; open grounds/courtyards are NOT obstacles. */
@@ -445,13 +425,22 @@ export class RoadNetwork {
           else cap.position.set(pCentre + outward * 0.5, ph + 0.03, alongCentre);
           root.add(cap);
 
-          const hedge = new THREE.Mesh(
-            new THREE.BoxGeometry(isNS ? wallLen : 0.95, 0.78, isNS ? 0.95 : wallLen),
-            this.mats.hedgeLeaf
-          );
-          if (isNS) hedge.position.set(alongCentre, ph + 0.39, pCentre + outward * 1.0);
-          else hedge.position.set(pCentre + outward * 1.0, ph + 0.39, alongCentre);
+          // Hedgerow: shorter and narrower than the planter wall so the brick and
+          // white cap still read, and built from foliage geometry rather than a
+          // painted box (a flat green slab was being read as a solid green bar).
+          const hedgeH = 0.62;
+          const hedgeW = 0.78;
+          const hedgeLen = Math.max(wallLen - 0.35, 0.4);
+          const hedgeGeo = this.veg
+            ? this.veg.makeHedgeGeometry(hedgeLen, hedgeH, hedgeW)
+            : new THREE.BoxGeometry(hedgeLen, hedgeH, hedgeW);
+          const hedgeMat = this.veg ? this.veg.getHedgeMaterial() : this.mats.hedgeLeaf;
+          const hedge = new THREE.Mesh(hedgeGeo, hedgeMat);
+          if (isNS) hedge.position.set(alongCentre, ph + hedgeH * 0.5, pCentre + outward * 0.62);
+          else hedge.position.set(pCentre + outward * 0.62, ph + hedgeH * 0.5, alongCentre);
+          if (!isNS) hedge.rotation.y = Math.PI * 0.5;
           hedge.castShadow = true;
+          hedge.receiveShadow = true;
           root.add(hedge);
 
           this.physics.addWallCenterSize(
