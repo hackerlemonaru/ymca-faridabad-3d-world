@@ -108,7 +108,7 @@ These came from explicit corrections. Each one wasted a review cycle.
 ```
 ymca-3d-world/
 ├── index.html                     loading overlay + HUD
-├── vite.config.ts                 serves ../game-assets, ../map-data, ../reference-images
+├── vite.config.ts                 serves ./game-assets, ./map-data, ./reference-images
 ├── tools/audit.ts                 geometry validator (`npm run audit`)
 └── src/
     ├── main.ts                    bootstrap: renderer, lights, HDR env, build, player, presets
@@ -191,9 +191,9 @@ Optimiser skips: meshes with `userData.destructibleId` (destructibles), `userDat
 |---|---|
 | `../reference-screenshots/` | **33 stills from the user's own walkthrough** — the colour ground truth |
 | `../docs/palette_from_reference.png` | measured colour swatches + the tint used in code |
-| `../reference-images/` | photo pack, grouped by exteriors/interiors/gates |
-| `../map-data/` | OSM + Esri satellite ortho, labelled plan |
-| `../game-assets/` | 33 in-use CC0 PBR textures + GLTF props (Poly Haven) |
+| `reference-images/` | photo pack, grouped by exteriors/interiors/gates |
+| `map-data/` | OSM + Esri satellite ortho, labelled plan |
+| `game-assets/` | 33 in-use CC0 PBR textures + GLTF props (Poly Haven) |
 
 Measured values (sample the images yourself before trusting these):
 
