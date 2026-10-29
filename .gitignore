@@ -14,3 +14,7 @@ dist/
 shot_test.mjs
 verify/
 links.txt
+
+# never commit credentials
+.secrets.env
+tools/*.local
