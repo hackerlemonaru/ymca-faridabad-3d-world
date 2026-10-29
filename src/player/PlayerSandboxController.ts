@@ -9,6 +9,9 @@ export class PlayerSandboxController {
 
   public isLocked = false;
   public flyMode = false;
+  /** Read by the weapon system for walk bob. */
+  public isMoving = false;
+  public isSprinting = false;
 
   // Looking due East (+X) through Golden Jubilee Sandstone Gate down Z = -22m Main Boulevard!
   private yaw = -Math.PI * 0.5;
@@ -68,6 +71,16 @@ export class PlayerSandboxController {
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
     });
+  }
+
+  /**
+   * Weapon recoil kick. Applied to the private yaw/pitch rather than camera.rotation,
+   * because update() rebuilds the camera quaternion from those every frame — writing to
+   * camera.rotation directly would be overwritten on the next tick.
+   */
+  public addShotKick(pitchKick: number, yawKick: number): void {
+    this.pitch = THREE.MathUtils.clamp(this.pitch + pitchKick, -Math.PI * 0.47, Math.PI * 0.47);
+    this.yaw += yawKick;
   }
 
   public requestLock(): void {
@@ -175,6 +188,9 @@ export class PlayerSandboxController {
             this.onGround = true;
           }
         }
+
+        this.isMoving = moving;
+        this.isSprinting = sprinting;
 
         // Subtle natural footstep head-bob
         let bobOffset = 0;

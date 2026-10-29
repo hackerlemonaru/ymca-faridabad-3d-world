@@ -10,6 +10,8 @@ import { DestructionSystem } from './systems/DestructionSystem';
 import { BuildingKit } from './world/BuildingKit';
 import { CampusBuilder } from './world/CampusBuilder';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
+import { WeaponSystem } from './systems/WeaponSystem';
+import { WEAPONS } from './systems/weaponData';
 
 type TimePreset = 'afternoon' | 'sunset' | 'night';
 
@@ -110,6 +112,41 @@ async function bootstrap() {
   // 5. Walkable Multi-Floor Player Controller (Zero Floating Gun!)
   setProgress(96, 'Calibrating flush ramps, staircases & walkable 2nd-floor overpass physics...');
   const player = new PlayerSandboxController(camera, scene, renderer.domElement, physics);
+
+  // 6. Part 2 — Weapons, hands and destruction hookup
+  setProgress(98, 'Arming first-person hands & the 9-weapon loadout...');
+  const weapons = new WeaponSystem({
+    scene,
+    camera,
+    player,
+    destruction,
+    sfx,
+    weaponBaseUrl: assetUrl('game-assets/weapons/realistic_guns'),
+    worldRoot: scene,
+    onState: (st) => {
+      const ammoEl = document.getElementById('wpn-ammo');
+      const nameEl = document.getElementById('wpn-name');
+      if (ammoEl) ammoEl.textContent = `${st.ammo} / ${st.magazine}`;
+      if (nameEl) nameEl.textContent = st.name;
+      document.querySelectorAll<HTMLElement>('.mc-slot').forEach((el, i) => {
+        el.classList.toggle('active', i === st.slot - 1);
+      });
+      const wpnBar = document.getElementById('weapon-bar');
+      if (wpnBar) wpnBar.classList.toggle('reloading', st.reloading);
+      const statusEl = document.getElementById('wpn-status');
+      if (statusEl) statusEl.textContent = st.reloading ? 'RELOADING' : st.aiming ? 'AIMING' : '';
+    }
+  });
+  await weapons.loadSlot(1);
+  await weapons.select(1);
+
+  // Track look delta for weapon sway (the controller owns the actual look)
+  let lookPrevX = 0;
+  let lookPrevY = 0;
+  document.addEventListener('mousemove', (e) => {
+    lookPrevX = e.movementX;
+    lookPrevY = e.movementY;
+  });
 
   // Time-of-day presets
   const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
@@ -339,13 +376,31 @@ async function bootstrap() {
     clickBanner.classList.remove('hidden');
   }, 180);
 
+  // Build the 9-slot hotbar from WEAPONS so the HUD can never drift from the data
+  const hotbarEl = document.getElementById('mc-hotbar');
+  if (hotbarEl) {
+    hotbarEl.innerHTML = WEAPONS.map(
+      (w) =>
+        `<div class="mc-slot${w.slot === 1 ? ' active' : ''}" data-slot="${w.slot}">` +
+        `<span class="slot-num">${w.slot}</span>` +
+        `<span class="slot-lbl">${w.short}</span></div>`
+    ).join('');
+    hotbarEl.querySelectorAll<HTMLElement>('.mc-slot').forEach((el) => {
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        void weapons.select(Number(el.dataset.slot));
+      });
+    });
+  }
+
   (window as unknown as Record<string, unknown>).__ymcaWorld = {
     scene,
     camera,
     renderer,
     player,
     physics,
-    props
+    props,
+    weapons
   };
 
   const clock = new THREE.Clock();
@@ -358,6 +413,12 @@ async function bootstrap() {
     player.update(dt);
     props.update(dt);
     destruction.update(dt);
+
+    // Weapon view model: sway uses the frame's mouse delta, bob uses movement input
+    const moveAmt = player.isMoving ? (player.isSprinting ? 1 : 0.6) : 0;
+    weapons.update(dt, moveAmt, { x: lookPrevX, y: lookPrevY });
+    lookPrevX = 0;
+    lookPrevY = 0;
 
     hudAccum += dt;
     if (hudAccum > 0.12) {
@@ -372,6 +433,7 @@ async function bootstrap() {
     }
 
     renderer.render(scene, camera);
+    weapons.renderOverlay(renderer);
   };
   animate();
 }

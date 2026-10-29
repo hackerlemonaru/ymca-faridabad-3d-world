@@ -18,7 +18,7 @@ export class SoundFX {
     return this.ctx;
   }
 
-  playGunshot(kind: 'rifle' | 'shotgun' | 'sniper') {
+  playGunshot(kind: 'rifle' | 'shotgun' | 'sniper' | 'pistol' | 'smg') {
     const ctx = this.ensure();
     if (!ctx || !this.noiseBuf) return;
     const now = ctx.currentTime;
@@ -27,11 +27,11 @@ export class SoundFX {
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
     osc.type = 'triangle';
-    const startFreq = kind === 'shotgun' ? 125 : kind === 'sniper' ? 185 : 155;
-    const dur = kind === 'shotgun' ? 0.34 : kind === 'sniper' ? 0.42 : 0.18;
+    const startFreq = kind === 'shotgun' ? 125 : kind === 'sniper' ? 185 : kind === 'pistol' ? 205 : kind === 'smg' ? 168 : 155;
+    const dur = kind === 'shotgun' ? 0.34 : kind === 'sniper' ? 0.42 : kind === 'pistol' ? 0.15 : 0.16;
     osc.frequency.setValueAtTime(startFreq, now);
     osc.frequency.exponentialRampToValueAtTime(28, now + dur * 0.75);
-    oscGain.gain.setValueAtTime(kind === 'rifle' ? 0.45 : 0.65, now);
+    oscGain.gain.setValueAtTime(kind === 'rifle' || kind === 'smg' ? 0.45 : kind === 'pistol' ? 0.52 : 0.65, now);
     oscGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
     osc.connect(oscGain).connect(ctx.destination);
     osc.start(now);
@@ -42,11 +42,11 @@ export class SoundFX {
     src.buffer = this.noiseBuf;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(kind === 'sniper' ? 1650 : kind === 'shotgun' ? 880 : 1350, now);
+    bp.frequency.setValueAtTime(kind === 'sniper' ? 1650 : kind === 'shotgun' ? 880 : kind === 'pistol' ? 1780 : kind === 'smg' ? 1240 : 1350, now);
     bp.Q.value = 0.75;
 
     const g = ctx.createGain();
-    g.gain.setValueAtTime(kind === 'rifle' ? 0.42 : 0.62, now);
+    g.gain.setValueAtTime(kind === 'rifle' || kind === 'smg' ? 0.42 : kind === 'pistol' ? 0.5 : 0.62, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
     src.connect(bp).connect(g).connect(ctx.destination);
     src.start(now);
