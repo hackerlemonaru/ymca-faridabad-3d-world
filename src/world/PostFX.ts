@@ -99,13 +99,13 @@ export class PostFX {
 
     // ---- Ambient occlusion -------------------------------------------------
     this.ao = new N8AOPostPass(this.scene, this.camera, size.x, size.y);
-    this.ao.config.aoRadius = 1.6;
-    this.ao.config.intensity = 2.4;
-    this.ao.config.distanceFalloff = 1.0;
-    this.ao.config.aoSamples = this.tier === 'high' ? 16 : 8;
-    this.ao.config.denoiseSamples = this.tier === 'high' ? 8 : 4;
-    this.ao.config.denoiseRadius = this.tier === 'high' ? 12 : 8;
-    this.ao.config.halfRes = this.tier !== 'high';
+    this.ao.configuration.aoRadius = 1.6;
+    this.ao.configuration.intensity = 2.4;
+    this.ao.configuration.distanceFalloff = 1.0;
+    this.ao.configuration.aoSamples = this.tier === 'high' ? 16 : 8;
+    this.ao.configuration.denoiseSamples = this.tier === 'high' ? 8 : 4;
+    this.ao.configuration.denoiseRadius = this.tier === 'high' ? 12 : 8;
+    this.ao.configuration.halfRes = this.tier !== 'high';
 
     // ---- Bloom (half resolution) -------------------------------------------
     this.bloom = new BloomEffect({
@@ -164,22 +164,22 @@ export class PostFX {
     };
 
     if (tier === 'high') {
-      this.ao.config.halfRes = false;
-      this.ao.config.aoSamples = 16;
+      this.ao.configuration.halfRes = false;
+      this.ao.configuration.aoSamples = 16;
       this.bloom.intensity = 0.42;
       enabled(this.bloomPass, true);
       enabled(this.vignettePass, true);
       enabled(this.mainPass, true);
     } else if (tier === 'medium') {
-      this.ao.config.halfRes = true;
-      this.ao.config.aoSamples = 8;
+      this.ao.configuration.halfRes = true;
+      this.ao.configuration.aoSamples = 8;
       this.bloom.intensity = 0.3;
       enabled(this.bloomPass, true);
       enabled(this.vignettePass, false);
       enabled(this.mainPass, true);
     } else {
-      this.ao.config.halfRes = true;
-      this.ao.config.aoSamples = 4;
+      this.ao.configuration.halfRes = true;
+      this.ao.configuration.aoSamples = 4;
       enabled(this.bloomPass, false);
       enabled(this.vignettePass, false);
       enabled(this.mainPass, true); // tone mapping must always run
@@ -188,8 +188,8 @@ export class PostFX {
 
   public get settings(): PostFXSettings {
     return {
-      aoIntensity: this.ao.config.intensity,
-      aoRadius: this.ao.config.aoRadius,
+      aoIntensity: this.ao.configuration.intensity,
+      aoRadius: this.ao.configuration.aoRadius,
       bloomIntensity: this.bloom.intensity,
       bloomThreshold: this.bloom.luminanceMaterial.threshold,
       vignette: this.vignette.darkness,
@@ -199,8 +199,8 @@ export class PostFX {
 
   /** Live tuning, same pattern as the weapon system. */
   public tune(s: Partial<PostFXSettings>): PostFXSettings {
-    if (s.aoIntensity !== undefined) this.ao.config.intensity = s.aoIntensity;
-    if (s.aoRadius !== undefined) this.ao.config.aoRadius = s.aoRadius;
+    if (s.aoIntensity !== undefined) this.ao.configuration.intensity = s.aoIntensity;
+    if (s.aoRadius !== undefined) this.ao.configuration.aoRadius = s.aoRadius;
     if (s.bloomIntensity !== undefined) this.bloom.intensity = s.bloomIntensity;
     if (s.bloomThreshold !== undefined) this.bloom.luminanceMaterial.threshold = s.bloomThreshold;
     if (s.vignette !== undefined) this.vignette.darkness = s.vignette;

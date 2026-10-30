@@ -628,31 +628,19 @@ export class MaterialLibrary {
   }
 
   private makeAsphaltMaterial(): THREE.MeshStandardMaterial {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#3d4147';
-    ctx.fillRect(0, 0, 512, 512);
-    // Fine aggregate speckle
-    for (let i = 0; i < 9000; i++) {
-      const x = (i * 73) % 512;
-      const y = (i * 137) % 512;
-      const v = 50 + (i % 34);
-      ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-      ctx.fillRect(x, y, 2, 2);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(6, 36);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    // Real scanned asphalt from the vendored CC0 set (asphalt_02), not a generated
+    // canvas. The canvas version was 512x512 of random speckle, which reads as flat
+    // grey noise at any distance; the scanned set carries real aggregate, cracks and
+    // roughness variation at 1k. `color` is left white on purpose — in three.js
+    // material.color MULTIPLIES the map, so tinting here would darken real pixels
+    // that are already the colour we photographed.
     return new THREE.MeshStandardMaterial({
-      map: tex,
+      map: this.loadTex('game-assets/textures_hdri/asphalt_02_diff_1k.jpg', 6, 36),
       normalMap: this.loadTex('game-assets/textures_hdri/asphalt_02_nor_gl_1k.jpg', 6, 36, false),
       normalScale: new THREE.Vector2(0.34, 0.34),
       roughnessMap: this.loadTex('game-assets/textures_hdri/asphalt_02_rough_1k.jpg', 6, 36, false),
-      roughness: 0.92
+      roughness: 0.92,
+      metalness: 0.0
     });
   }
 
