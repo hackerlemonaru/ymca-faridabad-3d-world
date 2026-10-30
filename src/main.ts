@@ -11,6 +11,7 @@ import { BuildingKit } from './world/BuildingKit';
 import { CampusBuilder } from './world/CampusBuilder';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
 import { WeaponSystem } from './systems/WeaponSystem';
+import { PostFX, type QualityTier } from './world/PostFX';
 import { WEAPONS } from './systems/weaponData';
 
 type TimePreset = 'afternoon' | 'sunset' | 'night';
@@ -148,6 +149,10 @@ async function bootstrap() {
     lookPrevY = e.movementY;
   });
 
+  // 7. Post-processing — baked-quality AO, bloom, vignette, filmic tone mapping
+  const postFx = new PostFX({ renderer, scene, camera, tier: 'high' });
+  postFx.tune({ exposure: 1.03 });
+
   // Time-of-day presets
   const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
   let presetIdx = 0;
@@ -260,6 +265,7 @@ async function bootstrap() {
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    postFx.setSize(window.innerWidth, window.innerHeight);
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
@@ -400,7 +406,8 @@ async function bootstrap() {
     player,
     physics,
     props,
-    weapons
+    weapons,
+    postFx
   };
 
   const clock = new THREE.Clock();
@@ -432,7 +439,8 @@ async function bootstrap() {
       renderMinimap();
     }
 
-    renderer.render(scene, camera);
+    // World through the post stack, then the weapon overlay on top of the result
+    postFx.render(dt);
     weapons.renderOverlay(renderer);
   };
   animate();

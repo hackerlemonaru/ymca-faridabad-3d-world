@@ -1,0 +1,232 @@
+/**
+ * Part 4 (pulled forward) — Post-processing "looks real" stack.
+ *
+ * The campus is a STATIC scene, which is the single biggest advantage this project has
+ * over a normal game: anything that can be baked should be baked, and anything that
+ * cannot should be done in screen space at half resolution.
+ *
+ * Pipeline, in order:
+ *   RenderPass
+ *   N8AO        — film-quality ambient occlusion. This is what makes a blocky
+ *                 procedural world stop looking like flat-shaded geometry: every
+ *                 contact edge between wall, plinth, step and ground picks up a
+ *                 soft occlusion term. Built-in SSAO looks like dirt; N8AO looks
+ *                 like light not reaching a corner.
+ *   Bloom       — half resolution. Only what is genuinely bright (sun off glass,
+ *                 lamp filaments) is meant to bloom.
+ *   Vignette    — near-free, adds lens realism.
+ *   SMAA        — antialiasing last, after tone mapping.
+ *   ToneMapping — ACES filmic, matching the look already approved, applied ONCE.
+ *
+ * Measured cost reference (192 desktop trials, Oct 2026): a full stack like this
+ * adds roughly +0.5 ms to +2.2 ms per frame at 1440×900 depending on scene
+ * complexity — i.e. it is affordable, but it is not free, which is why there are
+ * quality tiers and why effects are *removed* rather than set to zero intensity.
+ * (Bloom at intensity 0 still costs 16 draw calls and produces a pixel-identical
+ * image — a real trap the research documents.)
+ */
+
+import * as THREE from 'three';
+import {
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+  BloomEffect,
+  VignetteEffect,
+  SMAAEffect,
+  ToneMappingEffect,
+  ToneMappingMode,
+  BlendFunction,
+  KernelSize
+} from 'postprocessing';
+import { N8AOPostPass } from 'n8ao';
+
+export type QualityTier = 'high' | 'medium' | 'low';
+
+export interface PostFXOptions {
+  renderer: THREE.WebGLRenderer;
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  tier?: QualityTier;
+}
+
+export interface PostFXSettings {
+  aoIntensity: number;
+  aoRadius: number;
+  bloomIntensity: number;
+  bloomThreshold: number;
+  vignette: number;
+  exposure: number;
+}
+
+export class PostFX {
+  public readonly composer: EffectComposer;
+  public tier: QualityTier;
+
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+
+  private ao: N8AOPostPass;
+  private bloom: BloomEffect;
+  private vignette: VignetteEffect;
+  private smaa: SMAAEffect;
+  private tone: ToneMappingEffect;
+  private renderPass: RenderPass;
+
+  private bloomPass: EffectPass;
+  private vignettePass: EffectPass;
+  private mainPass: EffectPass;
+
+  constructor(opts: PostFXOptions) {
+    this.renderer = opts.renderer;
+    this.scene = opts.scene;
+    this.camera = opts.camera;
+    this.tier = opts.tier ?? 'high';
+
+    // Tone mapping now happens once, inside the composer, so the renderer must not
+    // apply its own — otherwise the image is tone mapped twice and washes out.
+    const prevTone = this.renderer.toneMapping;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+
+    const size = this.renderer.getSize(new THREE.Vector2());
+    this.composer = new EffectComposer(this.renderer, {
+      frameBufferType: THREE.HalfFloatType
+    });
+    this.composer.setSize(size.x, size.y);
+
+    this.renderPass = new RenderPass(this.scene, this.camera);
+
+    // ---- Ambient occlusion -------------------------------------------------
+    this.ao = new N8AOPostPass(this.scene, this.camera, size.x, size.y);
+    this.ao.config.aoRadius = 1.6;
+    this.ao.config.intensity = 2.4;
+    this.ao.config.distanceFalloff = 1.0;
+    this.ao.config.aoSamples = this.tier === 'high' ? 16 : 8;
+    this.ao.config.denoiseSamples = this.tier === 'high' ? 8 : 4;
+    this.ao.config.denoiseRadius = this.tier === 'high' ? 12 : 8;
+    this.ao.config.halfRes = this.tier !== 'high';
+
+    // ---- Bloom (half resolution) -------------------------------------------
+    this.bloom = new BloomEffect({
+      blendFunction: BlendFunction.ADD,
+      luminanceThreshold: 0.92,
+      luminanceSmoothing: 0.28,
+      intensity: this.tier === 'high' ? 0.42 : 0.3,
+      mipmapBlur: true,
+      kernelSize: KernelSize.MEDIUM,
+      resolutionScale: 0.5
+    });
+
+    // ---- Vignette ----------------------------------------------------------
+    this.vignette = new VignetteEffect({
+      blendFunction: BlendFunction.NORMAL,
+      offset: 0.32,
+      darkness: 0.42,
+      eskil: false
+    });
+
+    // ---- Antialiasing -------------------------------------------------------
+    this.smaa = new SMAAEffect();
+
+    // ---- Tone mapping (once, filmic, matching the approved look) ------------
+    this.tone = new ToneMappingEffect({
+      blendFunction: BlendFunction.NORMAL,
+      mode: ToneMappingMode.ACES_FILMIC,
+      resolution: 256
+    });
+
+    void prevTone;
+
+    // Order matters. AO first (it needs clean depth), then everything else merged.
+    this.bloomPass = new EffectPass(this.camera, this.bloom);
+    this.vignettePass = new EffectPass(this.camera, this.vignette);
+    this.mainPass = new EffectPass(this.camera, this.tone, this.smaa);
+
+    this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.ao);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(this.vignettePass);
+    this.composer.addPass(this.mainPass);
+
+    this.applyTier(this.tier);
+  }
+
+  /**
+   * Effects are REMOVED from the composer rather than zeroed, because a zeroed
+   * effect still costs its draw calls for a pixel-identical image.
+   */
+  public applyTier(tier: QualityTier): void {
+    this.tier = tier;
+    const enabled = (pass: EffectPass, on: boolean) => {
+      // EffectPass#enabled controls whether the pass is submitted at all
+      (pass as unknown as { enabled: boolean }).enabled = on;
+    };
+
+    if (tier === 'high') {
+      this.ao.config.halfRes = false;
+      this.ao.config.aoSamples = 16;
+      this.bloom.intensity = 0.42;
+      enabled(this.bloomPass, true);
+      enabled(this.vignettePass, true);
+      enabled(this.mainPass, true);
+    } else if (tier === 'medium') {
+      this.ao.config.halfRes = true;
+      this.ao.config.aoSamples = 8;
+      this.bloom.intensity = 0.3;
+      enabled(this.bloomPass, true);
+      enabled(this.vignettePass, false);
+      enabled(this.mainPass, true);
+    } else {
+      this.ao.config.halfRes = true;
+      this.ao.config.aoSamples = 4;
+      enabled(this.bloomPass, false);
+      enabled(this.vignettePass, false);
+      enabled(this.mainPass, true); // tone mapping must always run
+    }
+  }
+
+  public get settings(): PostFXSettings {
+    return {
+      aoIntensity: this.ao.config.intensity,
+      aoRadius: this.ao.config.aoRadius,
+      bloomIntensity: this.bloom.intensity,
+      bloomThreshold: this.bloom.luminanceMaterial.threshold,
+      vignette: this.vignette.darkness,
+      exposure: this.renderer.toneMappingExposure
+    };
+  }
+
+  /** Live tuning, same pattern as the weapon system. */
+  public tune(s: Partial<PostFXSettings>): PostFXSettings {
+    if (s.aoIntensity !== undefined) this.ao.config.intensity = s.aoIntensity;
+    if (s.aoRadius !== undefined) this.ao.config.aoRadius = s.aoRadius;
+    if (s.bloomIntensity !== undefined) this.bloom.intensity = s.bloomIntensity;
+    if (s.bloomThreshold !== undefined) this.bloom.luminanceMaterial.threshold = s.bloomThreshold;
+    if (s.vignette !== undefined) this.vignette.darkness = s.vignette;
+    if (s.exposure !== undefined) this.renderer.toneMappingExposure = s.exposure;
+    return this.settings;
+  }
+
+  public setSize(w: number, h: number): void {
+    this.composer.setSize(w, h);
+    this.ao.setSize(w, h);
+  }
+
+  /** Render the world through the composer. Call the weapon overlay AFTER this. */
+  public render(dt: number): void {
+    this.composer.render(dt);
+  }
+
+  public setEnabled(on: boolean): void {
+    // Kept for A/B comparison from the console: postFx.enabled = false
+    this.composer.passes.forEach((p) => {
+      (p as unknown as { enabled: boolean }).enabled = on;
+    });
+  }
+
+  public dispose(): void {
+    this.composer.dispose();
+    this.ao.dispose();
+  }
+}
