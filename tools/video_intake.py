@@ -135,27 +135,47 @@ def extract(src: Path, out_dir: Path, every: float, oversample: int, work: Path)
     return rows
 
 
-def contact_sheet(rows: list[dict], frames_dir: Path, dst: Path, cols: int = 6, thumb_w: int = 320) -> None:
+def contact_sheet(rows: list[dict], frames_dir: Path, dst: Path, cols: int = 8, thumb_w: int = 240, per_sheet: int = 48) -> None:
+    """
+    Write one or more contact sheets.
+
+    Chunked on purpose: a 15-minute walk at 0.5 s buckets is ~1800 frames, and loading
+    all of them into one image would need gigabytes of RAM. Sheets of `per_sheet` keep
+    memory flat regardless of how long the video is.
+    """
     if not rows:
         return
-    thumbs = []
-    for r in rows:
-        img = cv2.imread(str(frames_dir / r["file"]))
-        if img is None:
+
+    sheets = [rows[i:i + per_sheet] for i in range(0, len(rows), per_sheet)]
+    stem = dst.with_suffix("")
+
+    for si, chunk in enumerate(sheets):
+        thumbs: list[np.ndarray] = []
+        labels: list[str] = []
+        for r in chunk:
+            img = cv2.imread(str(frames_dir / r["file"]))
+            if img is None:
+                continue
+            h, w = img.shape[:2]
+            scale = thumb_w / w
+            thumbs.append(cv2.resize(img, (thumb_w, int(h * scale)), interpolation=cv2.INTER_AREA))
+            labels.append(str(r["index"]))
+        if not thumbs:
             continue
-        h, w = img.shape[:2]
-        scale = thumb_w / w
-        thumbs.append(cv2.resize(img, (thumb_w, int(h * scale)), interpolation=cv2.INTER_AREA))
-    if not thumbs:
-        return
-    th = max(t.shape[0] for t in thumbs)
-    rows_n = (len(thumbs) + cols - 1) // cols
-    sheet = np.full((rows_n * th, cols * thumb_w, 3), 24, np.uint8)
-    for i, t in enumerate(thumbs):
-        r, c = divmod(i, cols)
-        sheet[r * th : r * th + t.shape[0], c * thumb_w : c * thumb_w + t.shape[1]] = t
-        cv2.putText(sheet, str(i), (c * thumb_w + 6, r * th + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 220, 255), 1, cv2.LINE_AA)
-    cv2.imwrite(str(dst), sheet, [cv2.IMWRITE_JPEG_QUALITY, 82])
+
+        th = max(t.shape[0] for t in thumbs)
+        rows_n = (len(thumbs) + cols - 1) // cols
+        sheet = np.full((rows_n * th, cols * thumb_w, 3), 24, np.uint8)
+
+        for i, t in enumerate(thumbs):
+            r, c = divmod(i, cols)
+            sheet[r * th:r * th + t.shape[0], c * thumb_w:c * thumb_w + t.shape[1]] = t
+            cv2.putText(sheet, labels[i], (c * thumb_w + 5, r * th + 18),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 220, 255), 1, cv2.LINE_AA)
+
+        out_path = dst if len(sheets) == 1 else Path(str(stem) + f"_{si:02d}.jpg")
+        cv2.imwrite(str(out_path), sheet, [cv2.IMWRITE_JPEG_QUALITY, 84])
+        print(f"  contact sheet {out_path}  ({len(thumbs)} frames)")
 
 
 def main() -> None:
