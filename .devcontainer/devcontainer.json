@@ -1,0 +1,20 @@
+{
+  "name": "YMCA 3D World — capture processing",
+  "//": "8 cores / 32 GB is the sweet spot: COLMAP SfM on a few hundred 12MP frames thrashes anything smaller. NOTE: 8-core costs 8 core-hours per hour, so the 120 core-hour free allowance = 15 hours/month.",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "hostRequirements": {
+    "cpus": 8,
+    "memory": "32gb",
+    "storage": "64gb"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/python:1": { "version": "3.12" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" }
+  },
+  "postCreateCommand": "bash tools/setup_capture_env.sh",
+  "postStartCommand": "echo 'Reminder: stop this codespace when done. 8-core burns 8 of your 120 monthly core-hours per hour.'",
+  "customizations": {
+    "vscode": { "extensions": ["ms-python.python", "dbaeumer.vscode-eslint"] }
+  },
+  "remoteUser": "vscode"
+}
