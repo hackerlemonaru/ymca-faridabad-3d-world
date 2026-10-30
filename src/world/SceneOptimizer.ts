@@ -17,6 +17,20 @@ interface Bucket {
 }
 
 /**
+ * Geometry attributes that must survive static batching.
+ *
+ * `uv1` is the second UV set (three r152+; historically `uv2`). Lightmaps and
+ * baked AO read it via `texture.channel = 1`, so it cannot be discarded.
+ */
+const KEEP_ATTRIBUTES = ['position', 'normal', 'uv', 'uv1'];
+
+/** Second-UV channels consumed by a material, if any. */
+function materialUsesUv1(mat: THREE.Material): boolean {
+  const m = mat as THREE.MeshStandardMaterial;
+  return [m.lightMap, m.aoMap].some((t) => !!t && (t.channel ?? 0) === 1);
+}
+
+/**
  * Static-batch optimiser.
  *
  * The campus is authored as tens of thousands of individual `Mesh` objects (one per
@@ -89,8 +103,14 @@ export function optimizeStaticScene(root: THREE.Object3D): OptimizeResult {
     // Bake the world transform so the merged buffer is in world space.
     clone.applyMatrix4(mesh.matrixWorld);
     // Strip anything mergeGeometries would choke on.
+    //
+    // `uv1` MUST survive. It is three.js's SECOND uv channel (renamed from `uv2`
+    // in r152) and it is the only channel `lightMap` / `aoMap` can read when
+    // `texture.channel = 1`. Baked GI ships as a lightmap atlas on that channel,
+    // so stripping it here would leave every baked building with no light on it
+    // and the failure would be a silent black-lighting bug, not a crash.
     for (const name of Object.keys(clone.attributes)) {
-      if (!['position', 'normal', 'uv'].includes(name)) clone.deleteAttribute(name);
+      if (!KEEP_ATTRIBUTES.includes(name)) clone.deleteAttribute(name);
     }
     if (!clone.attributes.normal) clone.computeVertexNormals();
     if (!clone.attributes.uv) {
@@ -120,6 +140,20 @@ export function optimizeStaticScene(root: THREE.Object3D): OptimizeResult {
       batches++;
       mergedMeshes++;
       continue;
+    }
+
+    // `mergeGeometries` requires an identical attribute set across the bucket, so if
+    // the material reads the second UV channel, every geometry needs one before we
+    // merge. Geometry that never got a lightmap UV is filled with zeros and will
+    // sample a single texel — visible as flat lighting, never as a crash.
+    const needsUv1 = materialUsesUv1(bucket.material) || bucket.geometries.some((g) => !!g.attributes.uv1);
+    if (needsUv1) {
+      for (const g of bucket.geometries) {
+        if (g.attributes.uv1) continue;
+        g.setAttribute('uv1', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      }
+    } else {
+      for (const g of bucket.geometries) if (g.attributes.uv1) g.deleteAttribute('uv1');
     }
 
     let merged: THREE.BufferGeometry | null = null;
