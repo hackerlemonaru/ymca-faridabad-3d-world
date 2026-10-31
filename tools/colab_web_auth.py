@@ -672,6 +672,15 @@ def main():
     cfg = read_client_config()
     print("client config:", "present" if cfg else "MISSING")
     print()
+    # Persist the key so it can be read back without scraping stdout (which is /dev/null
+    # under the process runner). 0600, and it only gates this page's own API.
+    try:
+        with open(os.path.expanduser("~/.colab-auth-key"), "w") as fh:
+            fh.write(ACCESS_KEY)
+        os.chmod(os.path.expanduser("~/.colab-auth-key"), 0o600)
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] could not save access key: {e}", file=sys.stderr)
+
     print("=" * 78)
     print(f"  Open:  http://127.0.0.1:{args.port}/?k={ACCESS_KEY}")
     print(f"  key:   {ACCESS_KEY}")

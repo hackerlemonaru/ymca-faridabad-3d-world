@@ -197,3 +197,52 @@ Direct URL form:
 - **Approximate dimensions are acceptable and labelled as such.** Storey counts, arc
   radii and bed widths are read off the footage by eye and cross-checked by arithmetic
   (e.g. the stair/landing/ramp clearance checks), not surveyed.
+
+---
+
+## Entry 4 — the two source .mov files, re-fetched in full (2026-10-31)
+
+Both arrived as direct bucket objects this time, not as frame dumps, so the analysis below
+is from the footage itself rather than from stills someone else chose.
+
+| # | file | link | spec |
+| --- | --- | --- | --- |
+| 4 | `shri-krishna-bhawan-whole-building-360-covered-top-bottom-shown-outer-strcuture-including-how-ground-is` | `https://huggingface.co/buckets/crazylemonade/storage/resolve/shri-krishna-bhawan-whole-building-360-covered-top-bottom-shown-outer-strcuture-including-how-ground-is?download=true` | 3840x2160 H.264, BT.709, 30000/1001 fps, **203.90 s / 6112 frames**, 435 MB |
+| 5 | `main-gate-to-krishnabhawan-entry-gate` | `https://huggingface.co/buckets/crazylemonade/storage/resolve/main-gate-to-krishnabhawan-entry-gate?download=true` | 3840x2160 H.264, BT.709, 30000/1001 fps, **71.32 s / 2138 frames**, 175 MB |
+
+Frames were pulled at `fps=1/4` (51 stills) and `fps=1/2` (36 stills) and laid out as
+contact sheets; keyframes at 720p and 1600 px are kept under `video-analysis/B12-360/`.
+
+### What entry 4 settles, by timestamp
+
+| t | what the camera is on | consequence for the build |
+| --- | --- | --- |
+| 0–20 s | south end wall: canopy, blue board, doors, notice panel, granite steps, **two mirrored ramps** | entrance is on an 18 m END wall; ramps flank the steps |
+| 20 s | pan around the eastern ramp and its tree | ramp skirt is rubble stone, rails are plain SS |
+| 24–44 s | wide brick-paver plaza, tree lines, kerb, boundary wall | plaza is ~34 m across, brick pavers, not pink tile |
+| 48–72 s | east flank: narrow paver path, brick beds with cement coping, rubble plinth | beds are low (0.5 m) with a flat coping |
+| 72–116 s | north end: **bare mud field**, low brick kerb, litter, standing water, green bins, CAFETERIA sign | the field is mud with weed patches, kerbed, not lawn |
+| 120–140 s | **west long face**: five balconies, chocolate fascia, core window column, CAFETERIA board on white backing | balconies are on a 32 m LONG face |
+| 152–176 s | **east long face**: paired boxed windows + the **open external switchback stair** in a bay between two fins | the stair is external, mid-face, ground to roof |
+
+**The correction that mattered:** v2 assumed the entrance face was the long one. The 18 m
+faces are the ends. Both 32 m faces are long elevations — balconies on one, stair on the
+other. Every proportion followed from that.
+
+Measured colour, from these frames (k-means cluster medians, sky excluded):
+
+| surface | t | measured |
+| --- | --- | --- |
+| wall, diffuse | 4 s | `#a2988f` |
+| wall, direct sun | 124 s | `#c9a07d`, `#cfa686` |
+| balcony fascia | 124 s | `#513425` |
+| rubble plinth | 124 s | `#a08070` |
+| brick pavers | 5 s (still) | `#9a817d`, `#8a726e` |
+| bare mud field | 112 s | `#a3885d`, `#7d6d46`, `#c69f75` |
+| granite steps | 4 s | `#3f3e31` |
+| grey paved ground | 172 s | `#777a7b` |
+
+### Entry 5 note
+
+The gate approach was re-pulled but not re-analysed this pass; the gate/avenue geometry
+already in the build came from it in an earlier session and is unchanged by the B12 work.
