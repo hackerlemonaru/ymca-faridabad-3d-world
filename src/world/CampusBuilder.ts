@@ -1323,25 +1323,12 @@ export class CampusBuilder {
     // with the open terrace, red X-leg picnic benches and white metal chairs
     // sitting on the forecourt directly outside the east entrance.
     // ------------------------------------------------------------------
-    const canPlinth = 0.36;
-
-    // Covered terrace slab on the forecourt, in front of the entrance
-    const canTerrace = new THREE.Mesh(
-      new THREE.BoxGeometry(6.4, 0.06, 18.0),
-      mats.makeTiledPinkPaver(6.4, 18.0)
-    );
-    canTerrace.position.set(cafeCX + 4.2, 0.04, cafeCZ);
-    canTerrace.receiveShadow = true;
-    root.add(canTerrace);
-
-    // Red slatted picnic benches with X-cross legs — the canteen seating
-    for (const bz of [-6.4, -2.2, 2.0, 6.2]) {
-      this.props.redPicnicBench(root, cafeCX + 4.4, cafeCZ + bz, Math.PI * 0.5, 0.05);
-    }
-    // White powder-coated metal chairs along the storefront
-    for (const cz of [-8.2, -4.4, 4.4, 8.2]) {
-      this.props.whiteMetalChair(root, cafeCX + 1.9, cafeCZ + cz, -Math.PI * 0.5, 0.0);
-    }
+    // NO OUTDOOR SEATING. The 2026 footage shows the forecourt as brick pavers with
+    // the two arc ramps and their trees, and nothing else. Four red picnic benches and
+    // four white metal chairs were invented here earlier and rendered straight through
+    // the middle of the entrance; they are deleted, along with the pink tiled terrace
+    // slab that was standing in for the real brick paving (the pavers are built by the
+    // B12 module itself, in buildGrounds()).
 
     // NOTE: the terracotta sheet canopy that used to be here is GONE.
     // The 2026 footage shows ONE continuous flat WHITE fascia running the full frontage

@@ -61,6 +61,8 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CLIENT_CONFIG_PATH = os.path.expanduser("~/.colab-cli-oauth-config.json")
+SECRETS_ENV = "/home/user/.secrets.env"
+SECRET_KEY = "COLAB_OAUTH_CLIENT_JSON"
 KEYRING_SERVICE = "google-colab-cli"
 KEYRING_USERNAME = "oauth_token"
 TOKEN_URI = "https://oauth2.googleapis.com/token"
@@ -183,7 +185,56 @@ def write_client_config(raw: str) -> tuple[bool, str]:
         json.dump(obj, fh, indent=2)
     os.chmod(CLIENT_CONFIG_PATH, 0o600)
     kind = "web" if "web" in obj else "installed"
+    persist_to_secrets_env(json.dumps(obj))
     return True, f"saved to {CLIENT_CONFIG_PATH} (type: {kind})"
+
+
+def persist_to_secrets_env(raw_json: str) -> None:
+    """Mirror the client config into .secrets.env as base64.
+
+    The config file itself has been lost once already when the sandbox was rebuilt, and
+    a lost client config means re-doing the whole Google Console step. .secrets.env is
+    the one file this workflow has proven survives a reset, so the config is kept there
+    too and restored automatically on the next start.
+    """
+    try:
+        blob = base64.b64encode(raw_json.encode()).decode()
+        line = f"{SECRET_KEY}={blob}"
+        lines = []
+        if os.path.exists(SECRETS_ENV):
+            with open(SECRETS_ENV) as fh:
+                lines = [ln for ln in fh.read().splitlines() if not ln.startswith(SECRET_KEY + "=")]
+        lines.append(line)
+        with open(SECRETS_ENV, "w") as fh:
+            fh.write("\n".join(lines) + "\n")
+        os.chmod(SECRETS_ENV, 0o600)
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] could not mirror client config into .secrets.env: {e}", file=sys.stderr)
+
+
+def restore_from_secrets_env() -> bool:
+    """Rebuild the client config from .secrets.env if the file is missing."""
+    if os.path.exists(CLIENT_CONFIG_PATH):
+        return False
+    try:
+        if not os.path.exists(SECRETS_ENV):
+            return False
+        blob = None
+        with open(SECRETS_ENV) as fh:
+            for ln in fh:
+                if ln.startswith(SECRET_KEY + "="):
+                    blob = ln.split("=", 1)[1].strip()
+        if not blob:
+            return False
+        raw = base64.b64decode(blob).decode()
+        os.makedirs(os.path.dirname(CLIENT_CONFIG_PATH), exist_ok=True)
+        with open(CLIENT_CONFIG_PATH, "w") as fh:
+            fh.write(raw)
+        os.chmod(CLIENT_CONFIG_PATH, 0o600)
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"[warn] could not restore client config: {e}", file=sys.stderr)
+        return False
 
 
 # --------------------------------------------------------------------------- oauth
@@ -614,6 +665,8 @@ def main():
     ap.add_argument("--bind", default="0.0.0.0")
     args = ap.parse_args()
 
+    if restore_from_secrets_env():
+        print("client config restored from .secrets.env")
     ks = keyring_state()
     print("keyring:", ks)
     cfg = read_client_config()

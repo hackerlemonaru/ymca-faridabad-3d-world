@@ -122,7 +122,19 @@ export function buildCampusPlanting(): TreePlacement[] {
   cluster([[-82, -13.4], [-56, -13.4], [-49, -13.4], [-42, -13.4]], ['palm', 'gulmohar', 'palm', 'neem'], 1409);
 
 
-  return placements;
+  // A tree may not crowd a carriageway. The audit below only REPORTS breaches; this
+  // filter is what actually keeps them out of the scene, with a 1.5 m margin so no
+  // trunk or low canopy overhangs the tarmac (which is what read as "a tree standing
+  // on the main road" from the air).
+  return placements.filter((p) => !insideRoad(p.x, p.z, 1.5));
+}
+
+/** True if (x,z) lies within `margin` metres of any carriageway in the road table. */
+export function insideRoad(x: number, z: number, margin = 0): boolean {
+  for (const [x0, z0, x1, z1] of ROAD_CORRIDORS) {
+    if (x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin) return true;
+  }
+  return false;
 }
 
 /** Reports every tree that stands inside a building, a carriageway or a paved apron. */
