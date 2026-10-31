@@ -18,3 +18,7 @@ links.txt
 # never commit credentials
 .secrets.env
 tools/*.local
+
+# Colab CLI credentials — never commit
+.secrets.d/
+media/renders/

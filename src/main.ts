@@ -37,13 +37,31 @@ async function bootstrap() {
     loadStatus.textContent = msg;
   };
 
+  // ---------------------------------------------------------------
+  // CAPTURE MODE — `?capture=1`
+  //
+  // There is no GPU in the build sandbox, but Chromium runs here with WebGL2 through
+  // ANGLE/SwiftShader, which lets the real scene be rendered and inspected as stills
+  // (see tools/render_shots.mjs). Software rasterisation of this scene at full quality
+  // exhausts the sandbox's ~2 GB before the first frame, so capture mode strips the
+  // passes that cost the most and contribute least to judging GEOMETRY, MATERIAL and
+  // LAYOUT: shadows, post-processing and the high pixel ratio.
+  //
+  // What capture mode is good for: is anything inside-out, buried, floating, missing,
+  // mis-scaled, wrongly coloured, or tiling visibly.
+  // What it is NOT good for: judging the final look, or measuring FPS. It is software.
+  // ---------------------------------------------------------------
+  const CAPTURE = new URLSearchParams(window.location.search).has('capture');
+
   // 1. WebGL2 Renderer, Scene & Camera
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.domElement.id = 'three-canvas';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // PCFSoftShadowMap was REMOVED in three r186 for WebGPU; on WebGL it now maps to
+  // PCFShadowMap automatically and warns every load. Ask for the one that exists.
+  renderer.shadowMap.enabled = !CAPTURE;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
   appEl.appendChild(renderer.domElement);
@@ -150,8 +168,23 @@ async function bootstrap() {
   });
 
   // 7. Post-processing — baked-quality AO, bloom, vignette, filmic tone mapping
-  const postFx = new PostFX({ renderer, scene, camera, tier: 'high' });
-  postFx.tune({ exposure: 1.03 });
+  // CAPTURE MODE DOES NOT BUILD THE COMPOSER AT ALL.
+  //
+  // Two attempts failed before this one:
+  //   - `postFx.setEnabled(false)` disables EVERY pass including the render pass, so the
+  //     composer composited an empty buffer and the canvas came out pure black.
+  //   - tier 'low' still runs N8AO (4 samples + denoise), and that alone is enough to
+  //     kill the renderer process under SwiftShader on this 2 GB box.
+  //
+  // So capture mode renders straight to the canvas and keeps the renderer's own ACES
+  // tone mapping (PostFX normally clears it to avoid double tone mapping). No AO, no
+  // bloom, no vignette, no SMAA — none of which help judge geometry, material or layout.
+  const postFx = CAPTURE ? null : new PostFX({ renderer, scene, camera, tier: 'high' });
+  if (CAPTURE) {
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.03;
+  }
+  postFx?.tune({ exposure: 1.03 });
 
   // Time-of-day presets
   const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
@@ -265,7 +298,7 @@ async function bootstrap() {
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    postFx.setSize(window.innerWidth, window.innerHeight);
+    postFx?.setSize(window.innerWidth, window.innerHeight);
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
@@ -408,10 +441,23 @@ async function bootstrap() {
     props,
     weapons,
     postFx,
+    captureMode: CAPTURE,
     // Ground realism is the thing most likely to need live judging on real hardware.
     // e.g. __ymcaWorld.mats.tuneGround({ albedo: 0.35, dust: 0.7 })
     mats
   };
+
+  // Capture mode: strip the overlay so a screenshot shows the WORLD, not the HUD.
+  if (CAPTURE) {
+    document.body.classList.add('capture-mode');
+    const style = document.createElement('style');
+    style.textContent =
+      '#loading-screen,#click-to-play,#hud,#hud-top,#teleport-panel,#minimap,' +
+      '#weapon-bar,#crosshair,#zone-name,.hud-panel,.hud,#loading,.banner,' +
+      '#hud-coords,#hud-elev,#hud-tod,#hud-mode{display:none !important;}' +
+      'body,html,#app{margin:0;padding:0;overflow:hidden;background:#000;}';
+    document.head.appendChild(style);
+  }
 
   const clock = new THREE.Clock();
   let hudAccum = 0;
@@ -443,7 +489,8 @@ async function bootstrap() {
     }
 
     // World through the post stack, then the weapon overlay on top of the result
-    postFx.render(dt);
+    if (postFx) postFx.render(dt);
+    else renderer.render(scene, camera);
     weapons.renderOverlay(renderer);
   };
   animate();
