@@ -43,69 +43,71 @@ const TIMEOUT = parseInt(getArg('timeout', '240000'), 10);
 
 /**
  * Each shot: a camera position, a look-at target, and optional override of exposure.
- * Coordinates are world metres, matching `campus2026.ts` (B12 occupies
- * x -150..-130, z -10..24, entrance on the east facade at x = -130).
+ * Coordinates are world metres. B12 as built now occupies x -149..-131, z -9..23:
+ *   entrance on the NORTH end wall (z = -9), facing the sports ground
+ *   five balconies on the WEST long face (x = -149)
+ *   the open external stair projecting EAST off the long face (x -131..-127.6)
  */
 const SHOTS = [
   {
-    name: 'b12-front',
-    desc: 'B12 Shri Krishna Bhawan, straight-on front elevation from the plaza',
-    pos: [-108, 1.75, 7],
-    look: [-130, 9.0, 7]
-  },
-  {
     name: 'b12-entrance',
-    desc: 'B12 entrance close: arc ramps, central stair, canopy board',
-    pos: [-119.5, 1.7, 7],
-    look: [-130, 3.2, 7]
+    desc: 'B12 entrance from the ground side: canopy, blue board, steps, both ramps',
+    pos: [-140, 2.1, -17.5],
+    look: [-140, 3.4, -9]
   },
   {
-    name: 'b12-arc-north',
-    desc: 'Northern circular arc ramp with the tree inside it',
-    pos: [-116, 2.2, 17.5],
-    look: [-126, 2.6, 9.5]
+    name: 'b12-entrance-3q',
+    desc: 'Entrance three-quarter: ramps sweeping out and the corner of the block',
+    pos: [-152.5, 3.0, -16.5],
+    look: [-138, 3.0, -8.5]
   },
   {
-    name: 'b12-rear',
-    desc: 'Rear elevation: five balconies + CAFETERIA sign',
-    pos: [-172, 12, 7],
-    look: [-150, 11, 7]
+    name: 'b12-ramp-close',
+    desc: 'One entrance ramp close up — deck, rubble skirt and handrails',
+    pos: [-127.5, 1.9, -14.5],
+    look: [-136, 0.9, -11.5]
+  },
+  {
+    name: 'b12-front-north',
+    desc: 'Entrance elevation straight on, from the plaza',
+    pos: [-140, 9.0, -19],
+    look: [-140, 9.0, -9]
+  },
+  {
+    name: 'b12-balconies-west',
+    desc: 'West long face: five balconies, core window column, CAFETERIA sign',
+    pos: [-164, 9.0, 7],
+    look: [-149, 11.5, 7]
+  },
+  {
+    name: 'b12-stair-east',
+    desc: 'The external stair, projecting east off the long face, ground to roof',
+    pos: [-113, 7.5, 15.5],
+    look: [-128.5, 12.0, 6.5]
+  },
+  {
+    name: 'b12-stair-low',
+    desc: 'External stair from below, showing the flights are clear of the wall',
+    pos: [-119, 2.0, 1.5],
+    look: [-128.5, 9.0, 6.0]
   },
   {
     name: 'b12-soil-field',
-    desc: 'Bare compacted soil behind the block',
-    pos: [-178, 6, 7],
-    look: [-158, 1.0, 7]
+    desc: 'Bare mud field west of the block, with the brick kerb',
+    pos: [-163, 5.0, 7],
+    look: [-152, 0.8, 7]
   },
   {
-    name: 'b12-stair-tower',
-    desc: 'North dog-leg stair tower',
-    pos: [-118, 8, 34],
-    look: [-133, 11, 26]
-  },
-  {
-    name: 'avenue-road',
-    desc: 'Main Avenue carriageway: camber, kerbs, markings, decals',
-    pos: [-60, 1.65, 84.5],
-    look: [-160, 1.2, 84.5]
+    name: 'b12-overview',
+    desc: 'High oblique over B12 for massing and the grounds',
+    pos: [-108, 30, -28],
+    look: [-140, 8, 7]
   },
   {
     name: 'avenue-road-low',
     desc: 'Road surface close-up, grazing angle — the "is it painted?" test',
     pos: [-95, 0.55, 88],
     look: [-140, 0.35, 84]
-  },
-  {
-    name: 'campus-overview',
-    desc: 'High oblique over the campus for layout and massing',
-    pos: [40, 95, 140],
-    look: [-90, 0, 20]
-  },
-  {
-    name: 'gate1',
-    desc: 'Golden Jubilee main gate from outside',
-    pos: [-196, 3.0, -24],
-    look: [-173, 5.0, -24]
   }
 ];
 

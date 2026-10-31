@@ -41,7 +41,13 @@ echo "1/5  building the site"
 npm run build || { echo "build failed"; exit 1; }
 
 echo "2/5  provisioning Colab ${GPU}"
-colab new --gpu "$GPU" -s "$SESSION" || { echo "could not get a ${GPU} runtime"; exit 1; }
+# Reuse a live session if one is already up. Free Colab allows one GPU runtime, so a
+# blind `colab new` fails with "Allocation refused" whenever a session exists.
+if colab sessions 2>/dev/null | grep -q "\[${SESSION}\]"; then
+  echo "     reusing the existing '${SESSION}' session"
+else
+  colab new --gpu "$GPU" -s "$SESSION" || { echo "could not get a ${GPU} runtime"; exit 1; }
+fi
 colab status -s "$SESSION" || true
 
 echo "3/5  installing browser + xvfb on the VM"

@@ -26,3 +26,5 @@ media/renders/
 .colab-cli-oauth-config.json
 __pycache__/
 *.pyc
+.audit.cjs
+.check_b12.cjs
