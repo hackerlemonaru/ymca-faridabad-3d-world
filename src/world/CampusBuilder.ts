@@ -85,8 +85,25 @@ export class CampusBuilder {
     };
     const paverZone = (r: [number, number, number, number]) =>
       zone(r, mats.makeTiledPaver(r[2] - r[0], r[3] - r[1]), 0.002);
-    const earthZone = (r: [number, number, number, number]) => zone(r, mats.sandyEarthCompound, 0.001);
+    // Bare earth now uses the MEASURED material: the 2026 clip gives #656562, a neutral
+    // grey-brown. The old zone tinted a grass texture pink (0xa88a6e), which is why the
+    // tree strips read as garden soil rather than compacted campus dust.
+    const earthZone = (r: [number, number, number, number]) =>
+      zone(r, mats.bareCompactedEarth, 0.001);
     const concreteZone = (r: [number, number, number, number]) => zone(r, mats.concreteRoadSlab, 0.003);
+
+    /** Ground events for a non-road zone: leaf litter, dust and wear. */
+    const zoneWear = (
+      r: [number, number, number, number],
+      kinds: { patch?: number; crack?: number; oil?: number; dust?: number },
+      density: number,
+      y: number
+    ) => {
+      if (!mats.groundDecals) return;
+      const area = (r[2] - r[0]) * (r[3] - r[1]);
+      if (area < 60) return;
+      mats.groundDecals.scatter(root, r, { density, y, kinds });
+    };
 
     // Zones come from groundZones.ts so `npm run audit` can prove none of them
     // lands on a carriageway (that produced stray paved panels across the road).
@@ -96,9 +113,16 @@ export class CampusBuilder {
     const roadRects: Rect[] = VERIFIED_ROADS_2026.map((r) => r.rect as Rect);
     for (const z of GROUND_ZONES) {
       for (const piece of subtractRects(z.rect, roadRects)) {
-        if (z.kind === 'earth') earthZone(piece);
-        else if (z.kind === 'paver') paverZone(piece);
-        else concreteZone(piece);
+        if (z.kind === 'earth') {
+          earthZone(piece);
+          zoneWear(piece, { crack: 0.15, oil: 0.1, dust: 0.75 }, 1.6, 0.006);
+        } else if (z.kind === 'paver') {
+          paverZone(piece);
+          zoneWear(piece, { patch: 0.25, crack: 0.35, oil: 0.1, dust: 0.3 }, 1.5, 0.007);
+        } else {
+          concreteZone(piece);
+          zoneWear(piece, { patch: 0.3, crack: 0.3, oil: 0.15, dust: 0.25 }, 1.4, 0.008);
+        }
       }
     }
 
@@ -1276,7 +1300,9 @@ export class CampusBuilder {
     const cafe = this.kit.buildEnterableBuilding(root, {
       rect: [-150, -10, -130, 24],
       floors: 5,
-      plinthH: 0.36,
+      // 0.90 m plinth = six 150 mm risers, as the 2026 footage shows at this entrance.
+      // The old 0.36 m (three risers) is why the front never matched.
+      plinthH: 0.9,
       style: 'cream_chajja_academic',
       label: 'Shri Krishna Bhawan — Cafeteria',
       entranceSide: 'east',
@@ -1288,76 +1314,276 @@ export class CampusBuilder {
     const cafeCX = -130;   // east facade line
     const cafeCZ = 7.0;    // centre of the entrance
 
-    // Straight granite flight (3 steps) across the storefront
-    for (let st = 0; st < 3; st++) {
+    // ==================================================================
+    // B12 ENTRANCE — REBUILT FROM THE 2026-10-31 4K CLIP
+    //
+    // Reference: `campus-2026-video/2026-10-31_f1500_B12_gate_grid.jpg`
+    //
+    // What the footage actually shows, and what the old build got wrong:
+    //   * TWO MIRRORED CURVED RAMPS sweeping out from the landing, not two short
+    //     straight ramps bolted on either side. The curve is the whole character of
+    //     the front — it is why the entrance reads as a welcoming pair of arms.
+    //   * A CENTRAL STAIR of SIX risers (0.15 m each) between them, on a 0.90 m
+    //     plinth. The old build had three 0.12 m steps.
+    //   * CONCRETE treads with a DARK POLISHED GRANITE nosing band on each edge.
+    //   * A FLAT WHITE CANOPY FASCIA carrying the Hindi name board "श्री कृष्णा भवन"
+    //     in dark lettering on white — the old board was blue with white text.
+    //   * THREE distinct floor materials: red brick paver PLAZA, light grey paver
+    //     RAMP DECKS, and a dark granite PLINTH BAND at the wall base.
+    //   * Stainless steel TWIN-TUBE handrails on both edges of both ramps.
+    // Nothing here is invented; each line maps to something visible in that frame.
+    // ==================================================================
+
+    const plinthY = 0.9;              // top of the entrance platform
+    const stairHalfW = 3.4;           // central stair is 6.8 m wide
+    const risers = 6;
+    const riserH = plinthY / risers;  // 0.15 m
+    const treadD = 0.30;
+    const stairRun = risers * treadD; // 1.8 m of horizontal travel
+    const landingOuterX = cafeCX + 2.35;      // landing ends here, stair begins
+    const stairFootX = landingOuterX + stairRun; // bottom of the flight
+
+    // ---- Landing platform (between facade and stair head) --------------------
+    // Built FIRST and sized to stop at the stair, not to overlap it. An earlier draft
+    // ran the landing the full depth and buried the entire flight inside a solid box.
+    const landing = new THREE.Mesh(
+      new THREE.BoxGeometry(landingOuterX - cafeCX, plinthY, stairHalfW * 2),
+      mats.paverGreyLight
+    );
+    landing.position.set((cafeCX + landingOuterX) * 0.5, plinthY * 0.5, cafeCZ);
+    landing.castShadow = true;
+    landing.receiveShadow = true;
+    root.add(landing);
+    this.kit.physics.addFlatSlab(cafeCX, cafeCZ - stairHalfW, landingOuterX, cafeCZ + stairHalfW, plinthY);
+
+    // ---- Central stair: SIX 150 mm risers, concrete treads, granite nosing ----
+    // k = 0 is the bottom (outermost) step, k = 5 is the top, so the flight rises from
+    // the plaza toward the door — which is the direction the footage shows it going.
+    for (let k = 0; k < risers; k++) {
+      const topY = (k + 1) * riserH;
+      const xFront = stairFootX - k * treadD;
+      const xBack = xFront - treadD;
+      const midX = (xFront + xBack) * 0.5;
+
       const tread = new THREE.Mesh(
-        new THREE.BoxGeometry(0.46, (st + 1) * 0.12, 14.0),
-        st === 0 ? mats.stoneDadoTile : mats.blackGranitePolished
+        new THREE.BoxGeometry(treadD, topY, stairHalfW * 2),
+        mats.paverGreyLight
       );
-      tread.position.set(cafeCX + 0.23 + st * 0.46, (st + 1) * 0.06, cafeCZ);
+      tread.position.set(midX, topY * 0.5, cafeCZ);
       tread.castShadow = true;
       tread.receiveShadow = true;
       root.add(tread);
+
+      // Nosing: the polished dark band on the leading edge of every tread. This 4.5 cm
+      // strip is most of what makes a stair read as a real stair up close.
+      const nosing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.022, stairHalfW * 2),
+        mats.graniteNosing
+      );
+      nosing.position.set(xFront - 0.0225, topY + 0.011, cafeCZ);
+      root.add(nosing);
+
+      this.kit.physics.addFlatSlab(xBack, cafeCZ - stairHalfW, xFront, cafeCZ + stairHalfW, topY);
     }
-    this.kit.physics.addFlatSlab(cafeCX, cafeCZ - 7.0, cafeCX + 1.5, cafeCZ + 7.0, 0.36);
 
-    // Two stainless-steel ramps flanking the flight, with pipe handrails
-    for (const side of [-1, 1]) {
-      const rampZ = cafeCZ + side * 10.4;
-      const ramp = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 4.2), mats.stoneDadoTile);
-      ramp.position.set(cafeCX + 1.7, 0.19, rampZ);
-      ramp.rotation.z = -0.106;
-      ramp.receiveShadow = true;
-      root.add(ramp);
-      this.kit.physics.addRamp(cafeCX, rampZ - 2.1, cafeCX + 3.4, rampZ + 2.1, 0.0, 0.36, 'x');
+    // ---- Two mirrored curved ramps + twin-tube stainless handrails ------------
+    // A quadratic Bezier in plan, with height rising linearly along it. This is the
+    // shape in the footage: the ramp leaves the plaza wide and swings in to meet the
+    // landing, so a wheelchair user approaches the door head-on rather than sideways.
+    const buildCurvedRamp = (side: number) => {
+      // Foot is out on the plaza; head meets the landing edge just OUTSIDE the stair
+      // width (stairHalfW + clearance), so the two never intersect.
+      const headZ = cafeCZ + side * (stairHalfW + 1.05);
+      const p0 = new THREE.Vector2(cafeCX + 9.2, cafeCZ + side * 13.0); // foot, out on the plaza
+      const p1 = new THREE.Vector2(cafeCX + 10.4, cafeCZ + side * 5.4);  // control point — bows outward
+      const p2 = new THREE.Vector2(landingOuterX - 0.05, headZ);        // head, at the landing edge
 
-      for (const rz of [rampZ - 2.0, rampZ + 2.0]) {
-        const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 3.6, 8), mats.chromeMetal);
-        rail.rotation.z = Math.PI * 0.5;
-        rail.rotation.y = 0;
-        rail.position.set(cafeCX + 1.7, 0.95, rz);
-        root.add(rail);
-        for (let i = 0; i <= 4; i++) {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 6), mats.chromeMetal);
-          post.position.set(cafeCX + 0.15 + i * 0.8, 0.47 + (i * 0.09), rz);
+      const SEGS = 16;
+      const rampW = 1.7;
+      const pts: THREE.Vector2[] = [];
+      for (let i = 0; i <= SEGS; i++) {
+        const t = i / SEGS;
+        const a = (1 - t) * (1 - t);
+        const b = 2 * (1 - t) * t;
+        const c = t * t;
+        pts.push(new THREE.Vector2(
+          a * p0.x + b * p1.x + c * p2.x,
+          a * p0.y + b * p1.y + c * p2.y
+        ));
+      }
+
+      const railPts: Array<{ x: number; y: number; z: number; nx: number; nz: number }> = [];
+
+      for (let i = 0; i < SEGS; i++) {
+        const a = pts[i];
+        const b = pts[i + 1];
+        const hA = (i / SEGS) * plinthY;
+        const hB = ((i + 1) / SEGS) * plinthY;
+        const dx = b.x - a.x;
+        const dz = b.y - a.y;
+        const len = Math.hypot(dx, dz) + 0.06;
+        const ang = Math.atan2(dz, dx);
+
+        const seg = new THREE.Mesh(
+          new THREE.BoxGeometry(len, 0.11, rampW),
+          mats.paverGreyLight
+        );
+        seg.position.set((a.x + b.x) * 0.5, (hA + hB) * 0.5 - 0.055, (a.y + b.y) * 0.5);
+        seg.rotation.y = -ang;
+        seg.rotation.z = Math.atan2(hB - hA, len);
+        seg.castShadow = true;
+        seg.receiveShadow = true;
+        root.add(seg);
+
+        // Walkable surface for the physics controller, approximated per segment.
+        this.kit.physics.addFlatSlab(
+          Math.min(a.x, b.x) - rampW * 0.5, Math.min(a.y, b.y) - rampW * 0.5,
+          Math.max(a.x, b.x) + rampW * 0.5, Math.max(a.y, b.y) + rampW * 0.5,
+          (hA + hB) * 0.5
+        );
+
+        railPts.push({ x: (a.x + b.x) * 0.5, y: (hA + hB) * 0.5, z: (a.y + b.y) * 0.5, nx: -Math.sin(ang), nz: Math.cos(ang) });
+      }
+
+      // Twin-tube handrail: a top tube at 1.05 m and a mid tube at 0.58 m, on both
+      // edges, plus vertical posts every other segment.
+      for (const edge of [-1, 1]) {
+        for (const [railH, radius] of [[1.05, 0.032], [0.58, 0.024]] as const) {
+          for (let i = 0; i < railPts.length; i++) {
+            const p = railPts[i];
+            const q = railPts[Math.min(i + 1, railPts.length - 1)];
+            const ex = p.x + p.nx * edge * rampW * 0.5;
+            const ez = p.z + p.nz * edge * rampW * 0.5;
+            const fx = q.x + q.nx * edge * rampW * 0.5;
+            const fz = q.z + q.nz * edge * rampW * 0.5;
+            const len = Math.hypot(fx - ex, fz - ez);
+            if (len < 0.01) continue;
+            const tube = new THREE.Mesh(
+              new THREE.CylinderGeometry(radius, radius, len + 0.02, 7),
+              mats.chromeMetal
+            );
+            tube.position.set((ex + fx) * 0.5, (p.y + q.y) * 0.5 + railH, (ez + fz) * 0.5);
+            tube.rotation.z = Math.PI * 0.5;
+            tube.rotation.y = -Math.atan2(fz - ez, fx - ex);
+            tube.castShadow = true;
+            root.add(tube);
+          }
+        }
+        // Posts
+        for (let i = 0; i < railPts.length; i += 2) {
+          const p = railPts[i];
+          const ex = p.x + p.nx * edge * rampW * 0.5;
+          const ez = p.z + p.nz * edge * rampW * 0.5;
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 1.05, 6), mats.chromeMetal);
+          post.position.set(ex, p.y + 0.525, ez);
+          post.castShadow = true;
           root.add(post);
         }
       }
-    }
+    };
+    buildCurvedRamp(-1);
+    buildCurvedRamp(1);
 
-    // Blue inscribed board above the entrance (श्री कृष्णा भवन)
+    // ---- Flat white canopy fascia carrying the Hindi name board --------------
+    // In the footage this is a crisp WHITE band, not a terracotta sheet, and the
+    // lettering is dark on white. It projects ~3.2 m off the facade at ~4.3 m.
+    const canopyDepth = 3.2;
+    const canopyW = 19.6;   // full frontage, so the terrace posts land under it
+    const canopyY = 4.3;
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(canopyDepth, 0.16, canopyW),
+      mats.canopyFasciaWhite
+    );
+    canopy.position.set(cafeCX + canopyDepth * 0.5, canopyY, cafeCZ);
+    canopy.castShadow = true;
+    root.add(canopy);
+
+    // Fascia board: a 0.62 m white band around the front edge, with the sign on it.
+    // The board is a separate mesh so its texture is not stretched around the soffit.
+    const fascia = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.62, canopyW),
+      mats.canopyFasciaWhite
+    );
+    fascia.position.set(cafeCX + canopyDepth, canopyY, cafeCZ);
+    fascia.castShadow = true;
+    root.add(fascia);
+
     const cafeSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(9.2, 1.05),
+      new THREE.PlaneGeometry(9.6, 0.52),
       mats.makeSignBoardMaterial(
         '\u0936\u094D\u0930\u0940 \u0915\u0943\u0937\u094D\u0923\u093E \u092D\u0935\u0928',
         '',
-        '#1e56b8',
-        '#ffffff',
-        '#ffffff'
+        '#f4f3ef',
+        '#20305c',
+        '#20305c'
       )
     );
     cafeSign.rotation.y = Math.PI * 0.5;
-    cafeSign.position.set(cafeCX + 0.08, 3.75, cafeCZ);
+    cafeSign.position.set(cafeCX + canopyDepth + 0.05, canopyY, cafeCZ);
     root.add(cafeSign);
 
-    // Dark tinted glazed storefront + stone piers between the bays
-    for (let mz = -8.2; mz <= 22.2; mz += 3.05) {
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.6, 2.35), mats.mullionedWindowDark);
-      glass.position.set(cafeCX + 0.03, 1.75 + 0.36, mz);
+    // ---- Storefront: blue glazing with white security grilles ----------------
+    for (let mz = -7.0; mz <= 7.0; mz += 3.0) {
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.5, 2.3), mats.glazingBlueTint);
+      glass.position.set(cafeCX + 0.03, 1.25 + plinthY, cafeCZ + mz);
       root.add(glass);
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.5, 0.7), mats.stoneDadoTile);
-      pier.position.set(cafeCX + 0.2, 1.75 + 0.36, mz + 1.53);
-      root.add(pier);
+
+      // White security grille — vertical bars, exactly as seen on the lower windows.
+      const barCount = 14;
+      for (let b = 0; b < barCount; b++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 2.4, 0.028), mats.securityGrilleWhite);
+        bar.position.set(
+          cafeCX + 0.075,
+          1.25 + plinthY,
+          cafeCZ + mz - 1.12 + (b / (barCount - 1)) * 2.24
+        );
+        root.add(bar);
+      }
+      // Grille frame rails top and bottom
+      for (const yy of [plinthY + 0.08, plinthY + 2.45]) {
+        const railBar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 2.3), mats.securityGrilleWhite);
+        railBar.position.set(cafeCX + 0.075, yy, cafeCZ + mz);
+        root.add(railBar);
+      }
     }
 
-    // Terracotta block paving across the forecourt, then the grey concrete apron
-    const forecourtPaver = new THREE.Mesh(
-      new THREE.BoxGeometry(15.0, 0.05, 34.0),
-      mats.makeTiledPaver(15.0, 34.0)
+    // ---- Red-brown column bands + tan render + granite plinth ----------------
+    // The footage shows darker vertical bands sitting proud of the tan render on the
+    // columns and on the stair tower; they are the block's strongest facade rhythm.
+    for (const bz of [-9.9, -3.35, 3.35, 9.9]) {
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.9, 0.95), mats.columnBandRust);
+      band.position.set(cafeCX + 0.07, plinthY + 1.95, cafeCZ + bz);
+      band.castShadow = true;
+      root.add(band);
+    }
+    // Dark granite plinth band skirting the base of the facade
+    const plinthBand = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.42, 30.0),
+      mats.graniteNosing
     );
-    forecourtPaver.position.set(cafeCX + 9.0, 0.03, cafeCZ);
+    plinthBand.position.set(cafeCX + 0.05, 0.21, cafeCZ);
+    plinthBand.receiveShadow = true;
+    root.add(plinthBand);
+
+    // ---- Forecourt: red brick paver PLAZA -----------------------------------
+    // Distinct from the grey ramp decks on purpose — collapsing these into one
+    // surface was one of the reasons the front never matched the reference.
+    const forecourtPaver = new THREE.Mesh(
+      new THREE.BoxGeometry(16.0, 0.05, 34.0),
+      mats.paverBrickRed
+    );
+    forecourtPaver.position.set(cafeCX + 8.0, 0.028, cafeCZ);
     forecourtPaver.receiveShadow = true;
     root.add(forecourtPaver);
+
+    // Plaza wear: patches, cracks, dust drifts and oil under the canteen seating.
+    if (mats.groundDecals) {
+      mats.groundDecals.scatter(
+        root,
+        [cafeCX + 0.2, cafeCZ - 17, cafeCX + 15.6, cafeCZ + 17],
+        { density: 2.4, y: 0.056, kinds: { patch: 0.18, crack: 0.3, oil: 0.24, dust: 0.28 } }
+      );
+    }
 
     // ------------------------------------------------------------------
     // CANTEEN — GROUND FLOOR OF SHRI KRISHNA BHAWAN
@@ -1385,17 +1611,14 @@ export class CampusBuilder {
       this.props.whiteMetalChair(root, cafeCX + 1.9, cafeCZ + cz, -Math.PI * 0.5, 0.0);
     }
 
-    // Slim terracotta canopy over the terrace, carried on steel posts
-    const canCanopy = new THREE.Mesh(
-      new THREE.BoxGeometry(6.8, 0.14, 18.4),
-      mats.terracottaRoofSheet
-    );
-    canCanopy.position.set(cafeCX + 3.6, 3.42, cafeCZ);
-    canCanopy.castShadow = true;
-    root.add(canCanopy);
-    for (const cz of [-8.6, -4.3, 0, 4.3, 8.6]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 3.3, 8), mats.darkSteel);
-      post.position.set(cafeCX + 6.9, 1.65, cafeCZ + cz);
+    // NOTE: the terracotta sheet canopy that used to be here is GONE.
+    // The 2026 footage shows ONE continuous flat WHITE fascia running the full frontage
+    // at ~4.3 m, not a terracotta lean-to over the terrace. Building both produced two
+    // intersecting canopies at different heights. The white band above now spans the
+    // whole frontage and the terrace is open beneath it.
+    for (const cz of [-8.6, -4.3, 4.3, 8.6]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, canopyY - 0.08, 8), mats.darkSteel);
+      post.position.set(cafeCX + 6.9, (canopyY - 0.08) * 0.5, cafeCZ + cz);
       post.castShadow = true;
       root.add(post);
     }

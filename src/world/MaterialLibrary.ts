@@ -1,5 +1,11 @@
 import * as THREE from 'three';
 import { assetUrl } from '../config/assets';
+import {
+  GroundDecalSystem,
+  makeDecalAtlas,
+  patchGroundMaterial,
+  type GroundMaterialExtras
+} from './SurfaceDetail';
 
 export class MaterialLibrary {
   private loader = new THREE.TextureLoader();
@@ -85,6 +91,29 @@ export class MaterialLibrary {
   public concreteRoadSlab!: THREE.MeshStandardMaterial;
   public flowerBedSoil!: THREE.MeshStandardMaterial;
   public paintedKerbStone!: THREE.MeshStandardMaterial;
+
+  // ---- Measured ground & pavement materials (2026-10-31 4K clip) ----------------
+  // Every colour below is traceable to `docs/colour_measurements_v2.json`. The hexes
+  // there are SRGB PIXEL VALUES of a lit surface, not albedos — so on a mapped material
+  // `color` stays near white (it MULTIPLIES the map) and the intent is carried by the
+  // texture plus the macro-variation shader.
+  public paverBrickRed!: THREE.MeshStandardMaterial;
+  public paverGreyLight!: THREE.MeshStandardMaterial;
+  public bareCompactedEarth!: THREE.MeshStandardMaterial;
+  public wornApron!: THREE.MeshStandardMaterial;
+  public graniteNosing!: THREE.MeshStandardMaterial;
+
+  // ---- B12 Shri Krishna Bhawan specific finishes (video-matched) -----------------
+  public renderTan!: THREE.MeshStandardMaterial;
+  public columnBandRust!: THREE.MeshStandardMaterial;
+  public canopyFasciaWhite!: THREE.MeshStandardMaterial;
+  public securityGrilleWhite!: THREE.MeshStandardMaterial;
+  public glazingBlueTint!: THREE.MeshPhysicalMaterial;
+
+  /** Ground decal atlas + scatterer — the thing that kills the "painted" read. */
+  public groundDecalMaterial!: THREE.MeshStandardMaterial;
+  public groundDecals!: GroundDecalSystem;
+  private macroExtras: Array<[THREE.MeshStandardMaterial, GroundMaterialExtras | null]> = [];
 
   constructor(renderer: THREE.WebGLRenderer) {
     this.maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
@@ -466,6 +495,171 @@ export class MaterialLibrary {
 
     // Painted black-and-white kerb stone (cached, so all roads share one texture)
     this.paintedKerbStone = this.makeCurbMaterial();
+
+    this.initMeasuredGroundMaterials();
+    this.initB12Finishes();
+    this.applyGroundRealism();
+  }
+
+  /**
+   * Ground materials measured from the 2026-10-31 4K clip.
+   *
+   * Two lessons are baked into these definitions:
+   *
+   *  1. `color` on a MAPPED material multiplies the map. So these stay ~white and the
+   *     real colour intent lives in the texture. Tinting a brick map with a brick hex is
+   *     a double-application and is why the old brick read oversaturated.
+   *  2. The measured values are of LIT surfaces at 08:54 under a low hazy sun. The same
+   *     brick paver measured `#cdc0be` in sun and `#7f6360` in dappled shade — 2.5x apart.
+   *     That spread IS the macro variation, which is why it is a shader rather than a
+   *     colour constant.
+   */
+  private initMeasuredGroundMaterials(): void {
+    // Red brick paver — the forecourt at B12. Texture mean is #4f4841; measured lit
+    // plaza #cdc0be / shaded #7f6360. Slight warm lift, map does the work.
+    this.paverBrickRed = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/brick_pavement_02_diff_1k.jpg', 4, 4, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_nor_gl_1k.jpg', 4, 4, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_rough_1k.jpg', 4, 4, false),
+      normalScale: new THREE.Vector2(0.42, 0.42),
+      color: 0xf2ece6,
+      roughness: 0.9,
+      metalness: 0.0
+    });
+
+    // Light grey concrete paver — the RAMP DECKS and the kerbside blocks. Distinct from
+    // the brick plaza; the old model collapsed both into one "forecourt" surface.
+    this.paverGreyLight = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/concrete_floor_02_diff_1k.jpg', 6, 6, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_nor_gl_1k.jpg', 6, 6, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_rough_1k.jpg', 6, 6, false),
+      normalScale: new THREE.Vector2(0.3, 0.3),
+      color: 0xd9d6cf,
+      roughness: 0.93,
+      metalness: 0.0
+    });
+
+    // Bare compacted earth — measured #656562, neutral grey-brown, NOT a rich soil.
+    // This is the strip the trees sit in along the avenue.
+    this.bareCompactedEarth = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/concrete_floor_02_diff_1k.jpg', 7, 7, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_nor_gl_1k.jpg', 7, 7, false),
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      color: 0x9d968a,
+      roughness: 1.0,
+      metalness: 0.0
+    });
+
+    // Worn apron / patchy concrete — measured #8e8e88. Warmer and lighter than asphalt.
+    this.wornApron = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/concrete_floor_02_diff_1k.jpg', 5, 5, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_nor_gl_1k.jpg', 5, 5, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_rough_1k.jpg', 5, 5, false),
+      normalScale: new THREE.Vector2(0.4, 0.4),
+      color: 0xc8c4ba,
+      roughness: 0.95,
+      metalness: 0.0
+    });
+
+    // Dark polished granite — the stair nosing band and the plinth band at B12.
+    this.graniteNosing = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 2, 2, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 2, 2, false),
+      color: 0x4a4642,
+      roughness: 0.28,
+      metalness: 0.06
+    });
+  }
+
+  /**
+   * B12 Shri Krishna Bhawan finishes, matched to `2026-10-31_f1500_B12_gate_grid.jpg`.
+   * The block is tan/beige render with darker red-brown vertical bands on the columns
+   * and the stair tower, blue-tinted glazing with white security grilles, and a flat
+   * white canopy fascia carrying the Hindi name board.
+   */
+  private initB12Finishes(): void {
+    this.renderTan = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 4, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
+      normalScale: new THREE.Vector2(0.2, 0.2),
+      // measured shade side #7b6a65, lit #928f8c -> a warm taupe, not a "peach block"
+      color: 0xb9a99b,
+      roughness: 0.86,
+      metalness: 0.0
+    });
+
+    this.columnBandRust = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
+      color: 0x9c6f5e,
+      roughness: 0.84,
+      metalness: 0.0
+    });
+
+    this.canopyFasciaWhite = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/white_plaster_02_white_plaster_02_diff_1k.jpg', 6, 1, true),
+      color: 0xf4f3ef,
+      roughness: 0.55,
+      metalness: 0.0
+    });
+
+    // White powder-coated security grilles: vertical bars over the lower glazing.
+    this.securityGrilleWhite = new THREE.MeshStandardMaterial({
+      color: 0xeeece6,
+      roughness: 0.48,
+      metalness: 0.1
+    });
+
+    this.glazingBlueTint = new THREE.MeshPhysicalMaterial({
+      color: 0x5d7d92,
+      roughness: 0.08,
+      metalness: 0.0,
+      transmission: 0.0,
+      transparent: true,
+      opacity: 0.72,
+      reflectivity: 0.62,
+      envMapIntensity: 1.1
+    });
+  }
+
+  /**
+   * Applies the macro-variation shader to every ground material.
+   *
+   * This is the highest-leverage change in the whole surface pass: it is what stops the
+   * tiling reading as paint. Each material gets a different macro scale so no two
+   * surfaces share a blotch pattern, and asphalt/earth get a dust component because
+   * that is what actually accumulates on a Faridabad campus in October.
+   */
+  private applyGroundRealism(): void {
+    const { texture, material } = makeDecalAtlas();
+    void texture;
+    this.groundDecalMaterial = material;
+    this.groundDecals = new GroundDecalSystem(material, 0x20261031);
+
+    const jobs: Array<[THREE.MeshStandardMaterial, Parameters<typeof patchGroundMaterial>[1]]> = [
+      [this.roadAsphalt, { scaleM: 0.032, albedoStrength: 0.30, roughnessStrength: 0.22, dustStrength: 0.55 }],
+      [this.wornApron, { scaleM: 0.045, albedoStrength: 0.26, roughnessStrength: 0.20, dustStrength: 0.5 }],
+      [this.concreteRoadSlab, { scaleM: 0.05, albedoStrength: 0.22, roughnessStrength: 0.18, dustStrength: 0.45 }],
+      [this.paverBrickRed, { scaleM: 0.06, albedoStrength: 0.22, roughnessStrength: 0.14, dustStrength: 0.28 }],
+      [this.paverGreyLight, { scaleM: 0.055, albedoStrength: 0.20, roughnessStrength: 0.16, dustStrength: 0.35 }],
+      [this.bareCompactedEarth, { scaleM: 0.028, albedoStrength: 0.34, roughnessStrength: 0.24, dustStrength: 0.7 }],
+      [this.zigZagPaver, { scaleM: 0.07, albedoStrength: 0.20, roughnessStrength: 0.14 }],
+      [this.concrete, { scaleM: 0.05, albedoStrength: 0.20, roughnessStrength: 0.16 }]
+    ];
+
+    for (const [mat, opts] of jobs) {
+      if (!mat) continue;
+      this.macroExtras.push([mat, patchGroundMaterial(mat, opts)]);
+    }
+  }
+
+  /** Live tuning of the ground macro layer, for judging it in the browser. */
+  public tuneGround(s: { albedo?: number; roughness?: number; dust?: number }): void {
+    for (const [, extras] of this.macroExtras) {
+      if (!extras) continue;
+      if (s.albedo !== undefined) extras.uniforms.uAlbedoStrength.value = s.albedo;
+      if (s.roughness !== undefined) extras.uniforms.uRoughStrength.value = s.roughness;
+      if (s.dust !== undefined) extras.uniforms.uDustStrength.value = s.dust;
+    }
   }
 
   private pinkPaverCache = new Map<string, THREE.MeshStandardMaterial>();

@@ -407,7 +407,10 @@ async function bootstrap() {
     physics,
     props,
     weapons,
-    postFx
+    postFx,
+    // Ground realism is the thing most likely to need live judging on real hardware.
+    // e.g. __ymcaWorld.mats.tuneGround({ albedo: 0.35, dust: 0.7 })
+    mats
   };
 
   const clock = new THREE.Clock();

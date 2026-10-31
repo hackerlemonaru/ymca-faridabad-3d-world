@@ -3,6 +3,7 @@ import { MaterialLibrary } from './MaterialLibrary';
 import { WalkableWorldPhysics } from './WalkableWorldPhysics';
 import { VegetationLibrary } from './VegetationLibrary';
 import { Rect, rectsOverlap, subtractRects } from './rectMath';
+import { makeCamberedSlab, makeGutterStrip } from './SurfaceDetail';
 
 export type RoadSurface = 'asphalt' | 'paver' | 'concrete';
 
@@ -239,26 +240,53 @@ export class RoadNetwork {
           ? this.mats.concreteRoadSlab
           : this.mats.makeTiledPaver(wid, lon);
 
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat);
-      road.rotation.x = -Math.PI * 0.5;
+      // A real carriageway is a shallow arch that sheds water to both gutters
+      // (1:40 to 1:60 cross-fall). Dead-flat planes are the biggest "painted road"
+      // giveaway because the specular response never breaks across them.
+      //
+      // The crown must run ACROSS the carriageway, so the short dimension is the arched
+      // one. All orientation is BAKED INTO THE GEOMETRY rather than set on the mesh:
+      // combining `rotation.x` with `rotation.z` depends on Euler order and is an easy
+      // way to end up with the camber running the wrong way down the road.
+      const across = horizontal ? wid : wid;
+      const along = horizontal ? lon : lon;
+      const geom = makeCamberedSlab(across, along, { crownM: spec.surface === 'asphalt' ? 0.06 : 0.035 });
+      geom.rotateX(-Math.PI * 0.5);           // plane's +Z displacement becomes +Y height
+      if (horizontal) geom.rotateY(Math.PI * 0.5); // swap so the arch crosses the road
+      const road = new THREE.Mesh(geom, surfMat);
       road.position.set((x0 + x1) * 0.5, 0.018, (z0 + z1) * 0.5);
       road.receiveShadow = true;
+      road.name = `road:${spec.id}`;
       root.add(road);
 
-      // Slight crown shading so surfaces never read as flat paint
-      const crown = new THREE.Mesh(
-        new THREE.PlaneGeometry(w * 0.94, d * 0.94),
-        new THREE.MeshStandardMaterial({
-          color: 0x000000,
-          transparent: true,
-          opacity: 0.04,
-          roughness: 1,
-          depthWrite: false
-        })
-      );
-      crown.rotation.x = -Math.PI * 0.5;
-      crown.position.set((x0 + x1) * 0.5, 0.0205, (z0 + z1) * 0.5);
-      root.add(crown);
+      // Scatter the ground events — repairs, cracks, oil, dust — across the carriageway.
+      // Seeded, so the layout is identical on every run.
+      if (this.mats.groundDecals && w * d > 40) {
+        // Conform decals to the same crown the slab uses, otherwise they sink through
+        // the road at its centreline and hover above it at the gutters.
+        const crownM = spec.surface === 'asphalt' ? 0.06 : 0.035;
+        const halfAcross = across * 0.5;
+        const cx = (x0 + x1) * 0.5;
+        const cz = (z0 + z1) * 0.5;
+        const heightAt = (wx: number, wz: number): number => {
+          const d = horizontal ? Math.abs(wx - cx) : Math.abs(wz - cz);
+          const t = halfAcross === 0 ? 0 : Math.min(1, d / halfAcross);
+          return crownM * (1 - t * t);
+        };
+        this.mats.groundDecals.scatter(
+          root,
+          [x0, z0, x1, z1],
+          {
+            density: spec.surface === 'asphalt' ? 2.1 : 1.1,
+            y: 0.026,
+            heightAt,
+            avoid: this.obstacles,
+            kinds: spec.surface === 'asphalt'
+              ? { patch: 0.3, crack: 0.34, oil: 0.16, dust: 0.2 }
+              : { patch: 0.2, crack: 0.3, oil: 0.1, dust: 0.4 }
+          }
+        );
+      }
     }
 
     // ---------- Markings (positioned in road space, skipped over buildings) ----------
@@ -366,6 +394,20 @@ export class RoadNetwork {
         kerb.castShadow = true;
         kerb.receiveShadow = true;
         root.add(kerb);
+
+        // Gutter channel — the low line just inside the kerb where silt collects and a
+        // wet highlight reads. In the 2026 footage this line is one of the strongest
+        // depth cues on the avenue, and without it a kerb looks stuck onto a flat plane.
+        const gutterCentre = edgeCoord - outward * 0.22;
+        const gutterGeom = makeGutterStrip(alongLen, 0.36);
+        gutterGeom.rotateX(-Math.PI * 0.5);
+        // isNS kerbs run along X already; an east/west kerb must be turned to run along Z
+        if (!isNS) gutterGeom.rotateY(Math.PI * 0.5);
+        const gutter = new THREE.Mesh(gutterGeom, this.mats.concreteRoadSlab);
+        if (isNS) gutter.position.set(alongCentre, 0.0175, gutterCentre);
+        else gutter.position.set(gutterCentre, 0.0175, alongCentre);
+        gutter.receiveShadow = true;
+        root.add(gutter);
 
         // Footpath slab
         const fpCentre = edgeCoord + outward * (0.3 + fpW * 0.5);
