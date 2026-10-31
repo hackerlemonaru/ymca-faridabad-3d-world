@@ -121,3 +121,33 @@ Colour is measured rather than guessed — see `docs/B12_MEASURED_COLOURS.json`.
 shaded entrance face is the hard part: the building's own shadow covers the whole
 forecourt, so ambient hemisphere bounce is what lights it in the footage, and that is
 currently still a shade too dark in the render.
+
+---
+
+## Elevation orientation (settled — do not re-derive)
+
+The block is 18 m x 32 m with 6 storeys over a 0.9 m plinth.
+
+| face | what it is |
+|---|---|
+| **north end (`minZ`)** | **THE ENTRANCE.** Faces the sports ground. Canopy, blue Devanagari board, glass doors, granite steps, two out-sweeping ramps, brick-paver forecourt. |
+| south end (`maxZ`) | plain end wall, small windows |
+| west long face (`minX`) | five balconies, the core window column, CAFETERIA sign, the bank/road side |
+| east long face (`maxX`) | paired boxed windows + the open external switchback stair, projecting 3.4 m proud of the wall, running ground to roof |
+
+This has been wrong three times (long face, then south end, then north end). The north
+end is correct and matches every frame of the 360 walk: the entrance is on the side away
+from the bank.
+
+## Signing in to Colab, simply
+
+The CLI's bundled OAuth client is blocked by Google, so ~/.colab-cli-oauth-config.json
+now holds our own client. After a sandbox reset the file can vanish; it is mirrored in
+`/home/user/.secrets.env` as `COLAB_OAUTH_CLIENT_JSON` (base64).
+
+Two commands, one link, one paste:
+
+```bash
+python3 tools/colab_login.py link         # prints ONE url
+python3 tools/colab_login.py code <CODE>  # paste the code Google shows
+```
