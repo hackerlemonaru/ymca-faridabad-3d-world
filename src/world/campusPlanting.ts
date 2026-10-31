@@ -91,12 +91,11 @@ export function buildCampusPlanting(): TreePlacement[] {
     ['gulmohar', 'neem', 'peepal', 'palm'],
     607
   );
-  // 6) Canteen terrace edge — palms + neem, matching the video's shaded court
-  cluster(
-    [[-146, 27.5], [-134, 28.5], [-87, 12], [-87, -6], [-146, -12.5], [-87, 3]],
-    ['palm', 'neem', 'palm', 'gulmohar'],
-    709
-  );
+  // 6) Canteen terrace edge. The three trees that used to sit at (-146, 27.5),
+  // (-134, 28.5) and (-146, -12.5) stood directly on B12's frontage and, with
+  // (-146, -12.5), inside the new entrance forecourt. Removed. The remaining three are
+  // 44 m east of the block, out on the open ground.
+  cluster([[-87, 12], [-87, -6], [-87, 3]], ['palm', 'neem', 'gulmohar'], 709);
   // 7) East courtyard + staff quarters belt
   cluster(
     [

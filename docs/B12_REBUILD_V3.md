@@ -18,17 +18,25 @@ external stair on the east. Every proportion in v2 was wrong because of that one
 
 ## Elevation by elevation
 
+**v3a correction:** the entrance was still facing the bank, i.e. the south end. It belongs
+on the **north** end, facing the sports ground. The whole entrance assembly — canopy,
+board, doors, steps, both ramps, forecourt tree and the plaza itself — moved to the north
+end wall, and the plaza now sits in the 10.4 m pocket between the building and
+main_avenue. The ramps were also rebuilt: the footage shows two runs hugging the facade
+with a gentle bulge, not big arcs out in the forecourt, and an arc of that size would have
+landed on the avenue.
+
 ```
-south end (18 m)   canopy on three soffit beams + four soffit downlights, blue
+north end (18 m)   canopy on three soffit beams + four soffit downlights, blue
                    Devanagari board on the white fascia, glass doors either side of
-                   the notice panel, 5 granite risers × 0.18 over 8.6 m, and the two
-                   mirrored ramps the footage shows at t = 4 s
+                   the notice panel, 5 granite risers × 0.18, two facade-hugging
+                   ramps, one tree clear of the walk  ← FACES THE SPORTS GROUND
 west face (32 m)   five balconies, chocolate fascia #513425, slim balusters, core
                    window column at the north end, CAFETERIA board on a white
                    backing at ground level, second smaller board, downpipe, shutter
 east face (32 m)   paired boxed windows + the open external switchback stair in a
                    recessed bay between two full-height fins, ground to roof
-north end (18 m)   plain, two windows per floor
+south end (18 m)   plain, two windows per floor, facing the bank
 ```
 
 ## Detail, as measured

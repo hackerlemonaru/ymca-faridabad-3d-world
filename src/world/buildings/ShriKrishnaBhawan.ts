@@ -164,41 +164,47 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   };
 
   // =====================================================================
-  // 3. SOUTH END — THE ENTRANCE  (footage 0–20 s)
+  // 3. NORTH END — THE ENTRANCE
+  //
+  // Facing the sports ground, NOT the bank. The block's long faces are east and west
+  // (balconies / stair), so the entrance sits on an 18 m END wall, and the end that
+  // faces the open ground is the north one. This was wrong twice: v2 faced the bank,
+  // v3 still did. entryS is the outward normal along Z.
   // =====================================================================
-  const southZ = B.maxZ;
+  const entryZ = B.minZ; // -9
+  const entryS = -1; // outward from the building, toward the ground
 
   // Four window bays over the canopy, two ground-floor windows either side of the doors.
   const bayU = [cx - 6.8, cx - 2.3, cx + 2.3, cx + 6.8];
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.58;
-    for (const u of bayU) windowUnit('z+', u, y, 2.8, 1.85);
+    for (const u of bayU) windowUnit('z-', u, y, 2.8, 1.85);
   }
-  windowUnit('z+', cx - 6.9, plinth + 1.75, 3.3, 1.6);
-  windowUnit('z+', cx + 6.9, plinth + 1.75, 3.3, 1.6);
+  windowUnit('z-', cx - 6.9, plinth + 1.75, 3.3, 1.6);
+  windowUnit('z-', cx + 6.9, plinth + 1.75, 3.3, 1.6);
 
-  // Corner pilaster bands — the slightly darker vertical strips at the end walls.
+  // Corner pilaster bands
   for (const u of [B.minX + 0.35, B.maxX - 0.35]) {
-    box(0.7, bodyH, 0.14, u, plinth + bodyH * 0.5, southZ + 0.07, mats.renderTan);
+    box(0.7, bodyH, 0.14, u, plinth + bodyH * 0.5, entryZ - 0.07, mats.renderTan);
   }
 
-  // ---- Canopy: white slab on two soffit beams, blue Devanagari board on the fascia
+  // ---- Canopy: white slab on three soffit beams, blue board on the fascia
   const canY = plinth + storeyH * 0.9; // 4.05
   const canProj = 3.4;
   const canSpan = 11.0;
+  const canCZ = entryZ + entryS * canProj * 0.5;
 
   for (const u of [cx - canSpan * 0.5 + 0.8, cx, cx + canSpan * 0.5 - 0.8]) {
-    box(0.4, 0.4, canProj - 0.2, u, canY - 0.2, southZ + canProj * 0.5, mats.renderTan);
+    box(0.4, 0.4, canProj - 0.2, u, canY - 0.2, canCZ, mats.renderTan);
   }
-  box(canSpan, 0.28, canProj, cx, canY, southZ + canProj * 0.5, mats.canopyFasciaWhite);
-  box(canSpan, 0.95, 0.14, cx, canY + 0.2, southZ + canProj, mats.canopyFasciaWhite);
+  box(canSpan, 0.28, canProj, cx, canY, canCZ, mats.canopyFasciaWhite);
+  box(canSpan, 0.95, 0.14, cx, canY + 0.2, entryZ + entryS * canProj, mats.canopyFasciaWhite);
   for (const u of [cx - canSpan * 0.5, cx + canSpan * 0.5]) {
-    box(0.14, 0.95, canProj, u, canY + 0.2, southZ + canProj * 0.5, mats.canopyFasciaWhite);
+    box(0.14, 0.95, canProj, u, canY + 0.2, canCZ, mats.canopyFasciaWhite);
   }
-  // Soffit downlights: two rows, as in the t=4 s frame
   for (const u of [-4.1, -1.4, 1.4, 4.1]) {
-    for (const dz of [1.0, 2.4]) {
-      box(0.26, 0.02, 0.26, cx + u, canY - 0.15, southZ + dz, mats.champagneAcp, false);
+    for (const dd of [1.0, 2.4]) {
+      box(0.26, 0.02, 0.26, cx + u, canY - 0.15, entryZ + entryS * dd, mats.champagneAcp, false);
     }
   }
 
@@ -212,106 +218,119 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       '#1b3f8f'
     )
   );
-  board.rotation.y = 0;
-  board.position.set(cx, canY + 0.2, southZ + canProj + 0.09);
+  board.rotation.y = Math.PI;
+  board.position.set(cx, canY + 0.2, entryZ + entryS * (canProj + 0.09));
   group.add(board);
 
   // ---- Glass doors either side of the notice panel
+  const doorZ = entryZ + entryS * 0.06;
   for (const u of [cx - 2.35, cx + 2.35]) {
-    box(2.55, 2.8, 0.1, u, plinth + 1.4, southZ + 0.06, mats.glazingBlueTint, false);
-    box(2.7, 0.16, 0.14, u, plinth + 2.8, southZ + 0.07, mats.darkSteel);
+    box(2.55, 2.8, 0.1, u, plinth + 1.4, doorZ, mats.glazingBlueTint, false);
+    box(2.7, 0.16, 0.14, u, plinth + 2.8, doorZ + entryS * 0.01, mats.darkSteel);
     for (const ou of [-1.28, 0, 1.28]) {
-      box(0.07, 2.8, 0.12, u + ou, plinth + 1.4, southZ + 0.09, mats.darkSteel);
+      box(0.07, 2.8, 0.12, u + ou, plinth + 1.4, doorZ + entryS * 0.03, mats.darkSteel);
     }
   }
-  box(1.5, 2.05, 0.1, cx, plinth + 1.42, southZ + 0.05, mats.champagneAcp);
-  box(1.66, 2.2, 0.14, cx, plinth + 1.42, southZ + 0.02, mats.darkBrownTrim);
+  box(1.5, 2.05, 0.1, cx, plinth + 1.42, entryZ + entryS * 0.05, mats.champagneAcp);
+  box(1.66, 2.2, 0.14, cx, plinth + 1.42, entryZ + entryS * 0.02, mats.darkBrownTrim);
 
-  // Wall notices: blue direction board, red poster, white notice (t=4 s)
-  box(0.9, 1.45, 0.08, cx - 8.2, plinth + 2.3, southZ + 0.05, mats.royalBlueAcp);
-  box(0.75, 1.1, 0.06, cx + 8.3, plinth + 2.4, southZ + 0.05, mats.creamPlaster);
-  box(0.6, 0.85, 0.06, cx + 8.3, plinth + 1.2, southZ + 0.05, mats.cvRamanPlum);
+  // Wall notices
+  box(0.9, 1.45, 0.08, cx - 8.2, plinth + 2.3, entryZ + entryS * 0.05, mats.royalBlueAcp);
+  box(0.75, 1.1, 0.06, cx + 8.3, plinth + 2.4, entryZ + entryS * 0.05, mats.creamPlaster);
+  box(0.6, 0.85, 0.06, cx + 8.3, plinth + 1.2, entryZ + entryS * 0.05, mats.cvRamanPlum);
 
-  // ---- Central granite steps
+  // ---- Central granite steps, descending away from the doors
   const risers = 5;
   const riserH = plinth / risers;
   const treadD = 0.34;
   const stepHalfW = 4.3;
-  const stepFoot = southZ + 1.5 + risers * treadD;
+  const stepFoot = entryZ + entryS * (1.5 + risers * treadD);
 
   for (let k = 0; k < risers; k++) {
     const ty = (k + 1) * riserH;
-    const zFront = stepFoot - k * treadD;
-    box(stepHalfW * 2, ty, treadD, cx, ty * 0.5, zFront - treadD * 0.5, mats.blackGranitePolished);
-    box(stepHalfW * 2, 0.03, 0.06, cx, ty + 0.015, zFront - 0.03, mats.graniteNosing);
-    physics.addFlatSlab(cx - stepHalfW, zFront - treadD, cx + stepHalfW, zFront, ty);
+    const zFront = stepFoot - entryS * (k * treadD);
+    box(stepHalfW * 2, ty, treadD, cx, ty * 0.5, zFront + entryS * treadD * 0.5, mats.blackGranitePolished);
+    box(stepHalfW * 2, 0.03, 0.06, cx, ty + 0.015, zFront + entryS * 0.03, mats.graniteNosing);
+    physics.addFlatSlab(
+      cx - stepHalfW,
+      Math.min(zFront, zFront + entryS * treadD),
+      cx + stepHalfW,
+      Math.max(zFront, zFront + entryS * treadD),
+      ty
+    );
   }
-  box(stepHalfW * 2, plinth, 1.5, cx, plinth * 0.5, southZ + 0.75, mats.blackGranitePolished);
-  physics.addFlatSlab(cx - stepHalfW, southZ, cx + stepHalfW, southZ + 1.5, plinth);
+  box(stepHalfW * 2, plinth, 1.5, cx, plinth * 0.5, entryZ + entryS * 0.75, mats.blackGranitePolished);
+  physics.addFlatSlab(
+    cx - stepHalfW,
+    Math.min(entryZ, entryZ + entryS * 1.5),
+    cx + stepHalfW,
+    Math.max(entryZ, entryZ + entryS * 1.5),
+    plinth
+  );
 
-  // ---- TWO RAMPS flanking the steps (t=4 s, foreground left and right)
-  // Each leaves the porch landing at plinth height, sweeps out in a shallow arc about a
-  // centre set forward of the wall, and lands on the pavers. Mirrored.
+  // ---- TWO RAMPS flanking the steps
+  //
+  // The footage (t = 4 s) shows two straight ramps running along the facade with a
+  // gentle bulge, not arcs out in the forecourt. Parametrised as a run along the wall
+  // with a sinusoidal lateral offset, which is both what it looks like and what fits:
+  // main_avenue is only 10.9 m out, so a big arc would land on the tarmac.
   const buildRamp = (side: number) => {
-    const R = 8.5;
     const rampW = 1.7;
-    const centreU = cx + side * 7.6; // circle centre, out past the steps
-    const centreZ = southZ + 8.4; // forward of the wall
+    const runLen = 8.6;
     const SEGS = 18;
-    // Polar about (centreU, centreZ): the top of the ramp meets the landing near the
-    // wall, the bottom lands out on the plaza.
-    const a0 = Math.PI * 0.86; // near the wall
-    const a1 = Math.PI * 0.5; // out on the plaza
-    const pt = (a: number) => new THREE.Vector2(centreU + Math.cos(a) * R, centreZ + Math.sin(a) * R);
+    const hAt = (t: number) => plinth * (1 - t);
+    const pt = (t: number) => {
+      const u = cx + side * (4.9 + t * runLen);
+      const lat = 3.0 + 1.6 * Math.sin(Math.PI * t); // bulge out mid-run
+      const z = entryZ + entryS * lat;
+      return new THREE.Vector3(u, hAt(t), z);
+    };
 
     for (let i = 0; i < SEGS; i++) {
       const t0 = i / SEGS;
       const t1 = (i + 1) / SEGS;
-      const p0 = pt(a0 + (a1 - a0) * t0);
-      const p1 = pt(a0 + (a1 - a0) * t1);
-      const h0 = plinth * (1 - t0);
-      const h1 = plinth * (1 - t1);
+      const p0 = pt(t0);
+      const p1 = pt(t1);
       const du = p1.x - p0.x;
-      const dz = p1.y - p0.y;
+      const dz = p1.z - p0.z;
       const len = Math.hypot(du, dz) + 0.05;
+      const yaw = -Math.atan2(dz, du);
+      const pitch = Math.atan2(p1.y - p0.y, len);
 
       const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 0.14, rampW), mats.concrete);
-      deck.position.set((p0.x + p1.x) * 0.5, (h0 + h1) * 0.5 - 0.07, (p0.y + p1.y) * 0.5);
-      deck.rotation.y = -Math.atan2(dz, du);
-      deck.rotation.z = Math.atan2(h1 - h0, len);
+      deck.position.set((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 - 0.07, (p0.z + p1.z) * 0.5);
+      deck.rotation.y = yaw;
+      deck.rotation.z = pitch;
       deck.castShadow = true;
       deck.receiveShadow = true;
       group.add(deck);
 
-      const skirtH = Math.max(0.06, (h0 + h1) * 0.5);
+      const skirtH = Math.max(0.06, (p0.y + p1.y) * 0.5);
       const skirt = new THREE.Mesh(new THREE.BoxGeometry(len, skirtH, rampW + 0.06), mats.rubblePlinth);
-      skirt.position.set((p0.x + p1.x) * 0.5, skirtH * 0.5, (p0.y + p1.y) * 0.5);
-      skirt.rotation.y = -Math.atan2(dz, du);
+      skirt.position.set((p0.x + p1.x) * 0.5, skirtH * 0.5, (p0.z + p1.z) * 0.5);
+      skirt.rotation.y = yaw;
       group.add(skirt);
 
       physics.addFlatSlab(
         Math.min(p0.x, p1.x) - rampW * 0.5,
-        Math.min(p0.y, p1.y) - rampW * 0.5,
+        Math.min(p0.z, p1.z) - rampW * 0.5,
         Math.max(p0.x, p1.x) + rampW * 0.5,
-        Math.max(p0.y, p1.y) + rampW * 0.5,
-        (h0 + h1) * 0.5
+        Math.max(p0.z, p1.z) + rampW * 0.5,
+        (p0.y + p1.y) * 0.5
       );
 
-      // Stainless rails: posts + two tubes, angled with the deck
-      const a = a0 + (a1 - a0) * t0;
       for (const edge of [-1, 1]) {
-        const nu = Math.cos(a) * edge * rampW * 0.5;
-        const nz = Math.sin(a) * edge * rampW * 0.5;
+        const nz = edge * rampW * 0.5;
         for (const [rh, r] of [[1.05, 0.028], [0.55, 0.022]] as const) {
           const tube = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len + 0.04, 7), mats.chromeMetal);
-          tube.position.set((p0.x + p1.x) * 0.5 + nu, (h0 + h1) * 0.5 + rh, (p0.y + p1.y) * 0.5 + nz);
-          tube.rotation.y = -Math.atan2(dz, du);
-          tube.rotation.z = Math.PI * 0.5 - Math.atan2(h1 - h0, len);
+          tube.position.set((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 + rh, (p0.z + p1.z) * 0.5 + nz);
+          tube.rotation.y = yaw;
+          tube.rotation.z = Math.PI * 0.5 - pitch;
           group.add(tube);
         }
         if (i % 3 === 0) {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.05, 6), mats.chromeMetal);
-          post.position.set(p0.x + nu, h0 + 0.52, p0.y + nz);
+          post.position.set(p0.x, p0.y + 0.52, p0.z + nz);
           group.add(post);
         }
       }
@@ -320,9 +339,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   buildRamp(1);
   buildRamp(-1);
 
-  // Tree beside the eastern ramp — the one the footage pans around at 20 s
-  const treeU = cx + 8.4;
-  const treeZ = southZ + 5.2;
+  // One tree beside the eastern ramp, and one clear of the walk — no grove in front.
+  const treeU = cx + 9.6;
+  const treeZ = entryZ + entryS * 6.4;
   {
     const trunkH = 7.2;
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.46, trunkH, 10), mats.treeBarkPainted);
@@ -554,9 +573,11 @@ function buildGrounds(
     group.add(m);
   };
 
-  // ---- Plaza south of the entrance (the big brick apron of 24–44 s) ---------
-  // West edge of the plaza held east of west_exit's reserve at x = -158.
-  slab(34, 20, cx + 1.0, B.maxZ + 10, 0.02, mats.paverBrickRed);
+  // ---- Plaza in front of the entrance, on the GROUND side ------------------
+  // The entrance is on the north end wall, so the apron is north too. It is bounded by
+  // main_avenue at z = -19.9 and the building at z = -9, so it is 10.4 m deep, and its
+  // west edge is held east of west_exit's reserve at x = -158.
+  slab(34, 10.4, cx + 1.0, B.minZ - 5.2, 0.02, mats.paverBrickRed);
   // ---- Paver paths down both flanks ----------------------------------------
   slab(4.0, 34, B.maxX + 2.0, cz, 0.021, mats.paverBrickRed);
   slab(4.0, 34, B.minX - 2.0, cz, 0.021, mats.paverBrickRed);
@@ -622,7 +643,7 @@ function buildGrounds(
   bed([B.maxX + 4.6, cz - 15.0, B.maxX + 9.0, cz - 4.0], 3);
   bed([B.maxX + 4.6, cz + 2.0, B.maxX + 9.0, cz + 13.0], 3);
   bed([B.minX - 7.4, cz - 13.0, B.minX - 2.6, cz - 2.0], 2, true);
-  bed([cx - 12, B.maxZ + 13.5, cx + 12, B.maxZ + 17.5], 4, true);
+  bed([cx - 10, B.maxZ + 15.0, cx + 10, B.maxZ + 18.5], 3, true);
 
   // ---- The bare soil field behind the west face (72–116 s) ----------------
   // Dry mud with weed patches and standing water, NOT lawn. Bounded to the west by
@@ -633,12 +654,6 @@ function buildGrounds(
   field.position.set(B.minX - 4.5, 0.006, cz);
   field.receiveShadow = true;
   group.add(field);
-  // North edge held clear of main_avenue (which reaches z = -19.9).
-  const fieldN = new THREE.Mesh(new THREE.PlaneGeometry(26, 8.4), mats.bareCompactedEarth);
-  fieldN.rotation.x = -Math.PI * 0.5;
-  fieldN.position.set(cx - 3, 0.006, B.minZ - 5.9);
-  fieldN.receiveShadow = true;
-  group.add(fieldN);
 
   // Weed / damp / worn patches: FEW and LARGE, each lifted clear of the ground plane.
   // v1 laid 70 grass discs, 5 puddle discs and a decal scatter inside 12 mm of each
@@ -649,11 +664,7 @@ function buildGrounds(
       i % 3 === 0 ? mats.bareCompactedEarth : mats.grassLawn
     );
     patch.rotation.x = -Math.PI * 0.5;
-    if (i < 9) {
-      patch.position.set(B.minX - 5.0 + rng.next() * 4.2, 0.05, cz - 13 + rng.next() * 26);
-    } else {
-      patch.position.set(cx - 13 + rng.next() * 22, 0.05, B.minZ - 9.5 + rng.next() * 6.5);
-    }
+    patch.position.set(B.minX - 5.0 + rng.next() * 4.0, 0.05, cz - 13 + rng.next() * 26);
     patch.scale.set(1, rng.range(0.45, 0.8), 1);
     patch.receiveShadow = true;
     group.add(patch);

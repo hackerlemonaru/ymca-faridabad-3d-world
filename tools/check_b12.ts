@@ -73,7 +73,7 @@ if (!Number.isFinite(towerTop) || towerTop < 21.4) fails.push('external stair do
 // ---- 4. both entrance ramps present --------------------------------------
 // The entrance is on the SOUTH end wall, so the ramps live south of B.maxZ, one either
 // side of the centre line.
-const forecourt = meshes.filter((m) => m.position.z > B.maxZ && Math.abs(m.position.x + 140) < 12);
+const forecourt = meshes.filter((m) => m.position.z < B.minZ && Math.abs(m.position.x + 140) < 12);
 const westRamp = forecourt.filter((m) => m.position.x < -140).length;
 const eastRamp = forecourt.filter((m) => m.position.x > -140).length;
 note(`entrance forecourt: ${westRamp} elements west of centre / ${eastRamp} east (two ramps, mirrored)`);
@@ -82,8 +82,8 @@ if (!westRamp || !eastRamp) fails.push('one of the two entrance ramps is missing
 // ---- 5. NO SEATING in the forecourt --------------------------------------
 const seating = forecourt.filter(
   (m) =>
-    m.position.z > B.maxZ + 1.5 &&
-    m.position.z < B.maxZ + 9 &&
+    m.position.z < B.minZ - 1.5 &&
+    m.position.z > B.minZ - 9.5 &&
     m.position.y > 0.1 &&
     m.position.y < 1.3 &&
     m.geometry.type === 'BoxGeometry' &&
@@ -108,26 +108,26 @@ const plates = meshes.filter((m) => {
   // between the two doors), so it is the one legitimate plate at this face.
   const isNoticeBoard =
     Math.abs(m.position.x + 140) < 0.2 &&
-    Math.abs(m.position.z - (B.maxZ + 0.05)) < 0.3 &&
+    Math.abs(m.position.z - (B.minZ - 0.05)) < 0.3 &&
     Math.abs(m.position.y - 2.32) < 0.3;
   if (isNoticeBoard) return false;
   // Checked on the SOUTH entrance wall, where a plate would be thin in Z with a big
   // span in X and Y.
   return (
-    m.position.z > B.maxZ - 0.3 &&
-    m.position.z < B.maxZ + 1.0 &&
+    m.position.z < B.minZ + 0.3 &&
+    m.position.z > B.minZ - 1.0 &&
     width > 1.5 &&
     height > 1.3 &&
     depth > 0.12 &&
     depth < 0.4
   );
 });
-note(`solid plates at the south entrance wall (frames are 4 members, so this should be 0): ${plates.length}`);
+note(`solid plates at the north entrance wall (frames are 4 members, so this should be 0): ${plates.length}`);
 for (const m of plates.slice(0, 6)) {
   const g = (m.geometry as THREE.BoxGeometry).parameters;
   note(`   at y ${m.position.y.toFixed(1)} z ${m.position.z.toFixed(1)} size ${g.width.toFixed(2)}x${g.height.toFixed(2)}x${g.depth.toFixed(2)}`);
 }
-if (plates.length) fails.push(`${plates.length} solid window plate(s) at the south wall — frames must be open`);
+if (plates.length) fails.push(`${plates.length} solid window plate(s) at the north wall — frames must be open`);
 
 // ---- 7. nothing of B12 may stand on a carriageway ------------------------
 // This is the check that would have caught the tree and the boundary wall standing in

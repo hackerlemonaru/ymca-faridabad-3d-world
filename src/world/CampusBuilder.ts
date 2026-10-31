@@ -1996,7 +1996,9 @@ export class CampusBuilder {
     this.veg.flowerBed(root, [-90, -17.2, -75.5, -15.6], 3);
     this.veg.flowerBed(root, [-62, -17.2, -46, -15.6], 7);
     this.veg.flowerBed(root, [-24.5, -17.2, -6, -15.6], 11);
-    this.veg.flowerBed(root, [-148, 28.5, -128, 31.5], 17);
+    // NOTE: the flower bed that used to sit at [-148, 28.5, -128, 31.5] is GONE. It
+    // rendered as a scatter of coloured balls directly in front of B12, which is not
+    // what the footage shows there.
 
     // Red-Slatted Concrete Campus Park Benches at Lal Chowk & Main Avenue (Photos 04, 05, 06!)
     const benchSpots: [number, number, number][] = [
