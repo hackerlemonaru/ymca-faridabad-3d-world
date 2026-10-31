@@ -1,0 +1,464 @@
+[
+ {
+  "frame": 0,
+  "label": "ROAD asphalt, open sun",
+  "illum": "sun",
+  "srgb_hex": "#7e7e7e",
+  "srgb": [
+   126.0,
+   126.0,
+   126.0
+  ],
+  "linear": [
+   0.2086,
+   0.2086,
+   0.2086
+  ],
+  "hue_deg": 0.0,
+  "sat": 0.0,
+  "luma": 0.494,
+  "std": 30.3,
+  "clipped": 0.01,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 0,
+  "label": "ROAD asphalt, tree shade",
+  "illum": "shade",
+  "srgb_hex": "#8a8988",
+  "srgb": [
+   138.0,
+   137.0,
+   136.0
+  ],
+  "linear": [
+   0.2542,
+   0.2502,
+   0.2462
+  ],
+  "hue_deg": 30.0,
+  "sat": 0.008,
+  "luma": 0.537,
+  "std": 12.2,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 0,
+  "label": "KERB paint, white seg",
+  "illum": "sun",
+  "srgb_hex": "#636866",
+  "srgb": [
+   99.0,
+   104.0,
+   102.0
+  ],
+  "linear": [
+   0.1248,
+   0.1384,
+   0.1329
+  ],
+  "hue_deg": 156.0,
+  "sat": 0.025,
+  "luma": 0.398,
+  "std": 35.8,
+  "clipped": 0.07,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 0,
+  "label": "SPEED HUMP yellow",
+  "illum": "sun",
+  "srgb_hex": "#a8978e",
+  "srgb": [
+   167.5,
+   151.0,
+   142.0
+  ],
+  "linear": [
+   0.389,
+   0.3095,
+   0.2705
+  ],
+  "hue_deg": 21.2,
+  "sat": 0.127,
+  "luma": 0.607,
+  "std": 34.5,
+  "clipped": 0.0,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 0,
+  "label": "BRICK boundary wall",
+  "illum": "sun",
+  "srgb_hex": "#6e524c",
+  "srgb": [
+   110.0,
+   82.0,
+   76.0
+  ],
+  "linear": [
+   0.1559,
+   0.0844,
+   0.0723
+  ],
+  "hue_deg": 10.6,
+  "sat": 0.183,
+  "luma": 0.365,
+  "std": 23.2,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 0,
+  "label": "LAWN grass",
+  "illum": "sun",
+  "srgb_hex": "#4b4e3b",
+  "srgb": [
+   75.0,
+   78.0,
+   59.0
+  ],
+  "linear": [
+   0.0704,
+   0.0762,
+   0.0437
+  ],
+  "hue_deg": 69.5,
+  "sat": 0.139,
+  "luma": 0.269,
+  "std": 21.9,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 0,
+  "label": "ZEBRA stripe white",
+  "illum": "sun",
+  "srgb_hex": "#8d8884",
+  "srgb": [
+   141.0,
+   136.0,
+   132.0
+  ],
+  "linear": [
+   0.2664,
+   0.2462,
+   0.2307
+  ],
+  "hue_deg": 26.7,
+  "sat": 0.038,
+  "luma": 0.535,
+  "std": 30.4,
+  "clipped": 0.0,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 1100,
+  "label": "BRICK PAVER walkway",
+  "illum": "sun",
+  "srgb_hex": "#cdc0be",
+  "srgb": [
+   205.0,
+   192.0,
+   190.0
+  ],
+  "linear": [
+   0.6105,
+   0.5271,
+   0.5149
+  ],
+  "hue_deg": 8.0,
+  "sat": 0.13,
+  "luma": 0.775,
+  "std": 12.5,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1100,
+  "label": "EARTH bare compacted",
+  "illum": "sun",
+  "srgb_hex": "#656562",
+  "srgb": [
+   101.0,
+   101.0,
+   98.0
+  ],
+  "linear": [
+   0.1301,
+   0.1301,
+   0.1221
+  ],
+  "hue_deg": 60.0,
+  "sat": 0.015,
+  "luma": 0.39,
+  "std": 9.6,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1100,
+  "label": "CONCRETE grey paver",
+  "illum": "sun",
+  "srgb_hex": "#968884",
+  "srgb": [
+   150.0,
+   136.0,
+   132.0
+  ],
+  "linear": [
+   0.305,
+   0.2462,
+   0.2307
+  ],
+  "hue_deg": 13.3,
+  "sat": 0.079,
+  "luma": 0.553,
+  "std": 31.4,
+  "clipped": 0.29,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 1100,
+  "label": "APRON worn asphalt/concr",
+  "illum": "sun",
+  "srgb_hex": "#8e8e88",
+  "srgb": [
+   142.0,
+   142.0,
+   136.0
+  ],
+  "linear": [
+   0.2705,
+   0.2705,
+   0.2462
+  ],
+  "hue_deg": 60.0,
+  "sat": 0.026,
+  "luma": 0.545,
+  "std": 24.2,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1100,
+  "label": "ROAD asphalt kerbside",
+  "illum": "shade",
+  "srgb_hex": "#505c4b",
+  "srgb": [
+   80.0,
+   92.0,
+   75.0
+  ],
+  "linear": [
+   0.0802,
+   0.107,
+   0.0704
+  ],
+  "hue_deg": 102.4,
+  "sat": 0.102,
+  "luma": 0.327,
+  "std": 28.1,
+  "clipped": 0.0,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 1500,
+  "label": "BRICK PAVER sunlit",
+  "illum": "sun",
+  "srgb_hex": "#7f6360",
+  "srgb": [
+   127.0,
+   99.0,
+   96.0
+  ],
+  "linear": [
+   0.2122,
+   0.1248,
+   0.117
+  ],
+  "hue_deg": 5.8,
+  "sat": 0.139,
+  "luma": 0.437,
+  "std": 8.5,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1500,
+  "label": "BRICK PAVER shaded",
+  "illum": "shade",
+  "srgb_hex": "#453935",
+  "srgb": [
+   69.0,
+   57.0,
+   53.0
+  ],
+  "linear": [
+   0.0595,
+   0.0409,
+   0.0356
+  ],
+  "hue_deg": 15.0,
+  "sat": 0.131,
+  "luma": 0.239,
+  "std": 33.9,
+  "clipped": 0.01,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 1500,
+  "label": "B12 RENDER facade (tan)",
+  "illum": "sun",
+  "srgb_hex": "#928f8c",
+  "srgb": [
+   146.0,
+   143.0,
+   140.0
+  ],
+  "linear": [
+   0.2874,
+   0.2747,
+   0.2623
+  ],
+  "hue_deg": 30.0,
+  "sat": 0.027,
+  "luma": 0.561,
+  "std": 2.4,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1500,
+  "label": "B12 RENDER, shade side",
+  "illum": "shade",
+  "srgb_hex": "#7b6a65",
+  "srgb": [
+   123.0,
+   106.0,
+   101.0
+  ],
+  "linear": [
+   0.1981,
+   0.1441,
+   0.1301
+  ],
+  "hue_deg": 13.6,
+  "sat": 0.098,
+  "luma": 0.439,
+  "std": 5.4,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1500,
+  "label": "CONCRETE step tread",
+  "illum": "sun",
+  "srgb_hex": "#7a625f",
+  "srgb": [
+   122.0,
+   98.0,
+   95.0
+  ],
+  "linear": [
+   0.1946,
+   0.1221,
+   0.1144
+  ],
+  "hue_deg": 6.7,
+  "sat": 0.124,
+  "luma": 0.425,
+  "std": 5.0,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1500,
+  "label": "DARK STONE plinth band",
+  "illum": "shade",
+  "srgb_hex": "#453e3a",
+  "srgb": [
+   69.0,
+   62.0,
+   58.0
+  ],
+  "linear": [
+   0.0595,
+   0.0482,
+   0.0423
+  ],
+  "hue_deg": 21.8,
+  "sat": 0.087,
+  "luma": 0.249,
+  "std": 41.7,
+  "clipped": 0.0,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 1500,
+  "label": "SIGN white board",
+  "illum": "sun",
+  "srgb_hex": "#a1adb8",
+  "srgb": [
+   161.0,
+   173.0,
+   184.0
+  ],
+  "linear": [
+   0.3564,
+   0.4179,
+   0.4793
+  ],
+  "hue_deg": 208.7,
+  "sat": 0.139,
+  "luma": 0.676,
+  "std": 41.4,
+  "clipped": 0.0,
+  "verdict": "REJECT"
+ },
+ {
+  "frame": 1500,
+  "label": "RAMP white pavers",
+  "illum": "sun",
+  "srgb_hex": "#a5abab",
+  "srgb": [
+   165.0,
+   171.0,
+   171.0
+  ],
+  "linear": [
+   0.3763,
+   0.4072,
+   0.4072
+  ],
+  "hue_deg": 180.0,
+  "sat": 0.034,
+  "luma": 0.659,
+  "std": 11.5,
+  "clipped": 0.0,
+  "verdict": "ok"
+ },
+ {
+  "frame": 1500,
+  "label": "SKY hazy overcast-ish",
+  "illum": "sky",
+  "srgb_hex": "#c1cbd3",
+  "srgb": [
+   193.0,
+   203.0,
+   211.0
+  ],
+  "linear": [
+   0.5333,
+   0.5972,
+   0.6514
+  ],
+  "hue_deg": 206.7,
+  "sat": 0.17,
+  "luma": 0.792,
+  "std": 43.2,
+  "clipped": 0.0,
+  "verdict": "REJECT"
+ }
+]
