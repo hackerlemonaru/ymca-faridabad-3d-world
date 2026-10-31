@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 
 OUT = "/content/renders"
 os.makedirs(OUT, exist_ok=True)
-shots = json.load(open("/content/shots.json")) if os.path.exists("/content/shots.json") else json.loads(os.environ.get("SHOTS", "[{\"name\":\"t-entrance\",\"pos\":[-140,2.1,-17.5],\"look\":[-140,3.4,-9]}]"))
+shots = json.load(open(os.path.exists("/content/shots5.json") and "/content/shots5.json" or "/content/shots.json")) if os.path.exists("/content/shots.json") else json.loads(os.environ.get("SHOTS", "[{\"name\":\"t-entrance\",\"pos\":[-140,2.1,-17.5],\"look\":[-140,3.4,-9]}]"))
 
 RENDER = """(s) => {
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
@@ -45,15 +45,23 @@ RENDER = """(s) => {
 }"""
 
 with sync_playwright() as pw:
-    b = pw.chromium.launch(
+    # Persistent profile: SwiftShader's compiled-program cache lives in it, so the first
+    # render pays ~4 minutes of shader compilation and later ones are far cheaper. Colab's
+    # exec channel also drops long-running executions, which this keeps us under.
+    ctx = pw.chromium.launch_persistent_context(
+        "/content/chrome-profile",
         headless=True,
+        viewport={"width": 860, "height": 484},
         args=["--no-sandbox", "--disable-dev-shm-usage",
               "--use-gl=angle", "--use-angle=swiftshader",
-              "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+              "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+              "--disable-features=CalculateNativeWinOcclusion"],
     )
-    p = b.new_page(viewport={"width": 1024, "height": 576})
+    b = ctx
+    p = ctx.pages[0] if ctx.pages else ctx.new_page()
     t0 = time.time()
     p.goto("http://127.0.0.1:__PORT__/?capture=1", wait_until="domcontentloaded", timeout=600000)
+    print("page loaded %.1fs" % (time.time() - t0), flush=True)
     p.wait_for_function("() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')", timeout=600000)
     print("ready %.1fs" % (time.time() - t0), flush=True)
     print("GL", p.evaluate("""() => { const c=document.createElement('canvas');
@@ -67,8 +75,21 @@ with sync_playwright() as pw:
         print("%-22s %dx%d nonblack=%d/%.0f glerr=%d %.1fs %d bytes" % (
             s["name"], res["W"], res["H"], res["nonblack"],
             100.0 * res["nonblack"] / (res["W"] * res["H"]), res["glerr"], time.time() - t1, len(png)), flush=True)
-    b.close()
+    ctx.close()
 '''
+
+# `colab upload` to an existing remote path is a silent no-op in this CLI version — every
+# re-render was serving the 17:08 bundle because /content/dist.tgz never got replaced.
+# So the build is uploaded under a versioned name and the newest one wins here.
+import glob as _glob
+
+tars = sorted(_glob.glob("/content/dist*.tgz"), key=os.path.getmtime)
+if not tars:
+    raise SystemExit("no /content/dist*.tgz uploaded")
+tarball = tars[-1]
+print("using build", tarball, os.path.getsize(tarball), "bytes", flush=True)
+subprocess.run(f"rm -rf {DIST} && mkdir -p {DIST} && tar -xzf {tarball} -C {DIST}", shell=True, check=True)
+print("dist assets:", os.listdir(f"{DIST}/assets")[:3], flush=True)
 
 srv = subprocess.Popen(
     [sys.executable, "-m", "http.server", str(PORT), "--bind", "127.0.0.1", "--directory", DIST],

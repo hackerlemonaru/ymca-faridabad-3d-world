@@ -412,9 +412,13 @@ export class MaterialLibrary {
 
     // Authentic Indian Campus Painted Tree Trunk (White + Red-Oxide Base Band!)
     this.treeBarkPainted = this.makePaintedIndianBarkMaterial();
+    // NO `vertexColors` here. This material is used on plain SphereGeometry canopies
+    // (the entrance tree, the planting-bed trees); with vertexColors on and no colour
+    // attribute present, three supplies (0,0,0) per vertex and every one of those trees
+    // rendered as a pure black blob - the "black circles" in the aerials.
     this.foliageCanopy = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.86,
+      color: 0x4e6f36,
+      roughness: 0.88,
       metalness: 0.0
     });
     this.hedgeLeaf = new THREE.MeshStandardMaterial({
@@ -584,7 +588,10 @@ export class MaterialLibrary {
     this.graniteStepStone = new THREE.MeshStandardMaterial({
       map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 2, 2, true),
       normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 2, 2, false),
-      color: 0x6b665e,
+      // The granite diffuse map itself averages (77,78,78), so a mid-grey tint here
+      // multiplied down to almost black. Tint it back up so the lit tread lands on the
+      // measured #5a5856 instead of #1a1a1a.
+      color: 0xd8d2c8,
       roughness: 0.44,
       metalness: 0.04
     });
@@ -610,12 +617,13 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 4, 3, true),
       normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.2, 0.2),
-      // 360 walk: diffuse (t=4 s) #a2988f, sunlit (t=124 s) #c9a07d, and the
-      // `painted_plaster_wall` diffuse map averages a neutral (170,162,159), so the
-      // colour here IS the albedo. 0xb0a094 rendered mauve-grey and too dark; the
-      // footage is a warm tan. This is that warm tan, nudged up so lit faces land on
-      // the measured #c9a07d instead of falling short of it.
-      color: 0xc9b098,
+      // MEASURED off the stills, not eyeballed. `painted_plaster_wall` averages a
+      // neutral (170,162,159), so this colour IS the albedo:
+      //   sunlit wall, either side of the canopy .. #a3998d / #a49e93
+      //   wall between windows, upper floors ..... #ac9488
+      // i.e. a warm neutral grey with a faint rose, not tan and not the saturated rose
+      // the early screenshots suggested. Albedo sits a touch under the lit value.
+      color: 0xa89a8d,
       roughness: 0.86,
       metalness: 0.0
     });

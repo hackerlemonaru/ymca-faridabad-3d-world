@@ -89,3 +89,35 @@ B12 CHECK PASSED
 The gate approach video (`main-gate-to-krishnabhawan-entry-gate`, 71.3 s) is downloaded and
 logged but not re-analysed this pass — the avenue and gate geometry came from it earlier
 and the B12 work does not touch them.
+
+---
+
+## V5 — what the GPU renders actually showed (2026-10-31)
+
+Everything above described a building nobody had looked at. A T4 render was finally
+produced (see `docs/COLAB_RENDER.md`) and the first frames exposed four defects that
+were invisible in TypeScript:
+
+1. **Every window was a black rectangle.** `windowUnit` drew an opaque
+   `blackGranitePolished` panel 0.04 m *in front of* its own glazing. Fixed: glass only,
+   sienna surround, real security grille with two horizontal ties.
+2. **Trees rendered as black blobs.** `mats.foliageCanopy` had `vertexColors: true` and
+   was used on plain `SphereGeometry` canopies, which carry no colour attribute — three
+   supplies (0,0,0) per vertex. Fixed. Separately, the instanced forest's HSL lightness
+   values were authored as sRGB but consumed as linear albedo, so foliage sat at ~0.03;
+   all six species were lifted.
+3. **The entrance steps were a black mirror** (`blackGranitePolished`: roughness 0.16,
+   metalness 0.24). They have their own honed stone now, tinted up because the granite
+   diffuse map is itself dark.
+4. **The stair rails were three hoops per storey at one constant height.** They follow
+   each flight's pitch now, from a quaternion built off the segment direction.
+
+Plus: the ramps were 7.8 m long and touched the steps — they are 4.6 m, bulge 2.2 m,
+start 6.4 m from centre, with three rails and a grey stone flank; ground wear decals on
+non-road zones are dust-only, because the oil and crack quads read as black blotches;
+capture mode keeps shadows on.
+
+Colour is measured rather than guessed — see `docs/B12_MEASURED_COLOURS.json`. The
+shaded entrance face is the hard part: the building's own shadow covers the whole
+forecourt, so ambient hemisphere bounce is what lights it in the footage, and that is
+currently still a shade too dark in the render.

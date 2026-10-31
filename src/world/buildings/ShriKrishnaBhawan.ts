@@ -296,13 +296,13 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Measured off `05_arc_ramp_and_tree.jpg`: the ramp is a COMPACT C wrapped around a
     // tree, not a long flier. 7.8 m of run splayed it right across the ground-floor
     // windows; 5.0 m keeps it inside the porch bay.
-    const rampW = 1.75;
-    const runLen = 5.0;
-    const bulge = 2.8; // how far the arc swings out from the wall at mid-run
+    const rampW = 1.3;
+    const runLen = 4.6;
+    const bulge = 2.2; // how far the arc swings out from the wall at mid-run
     const SEGS = 20;
     const hAt = (t: number) => plinth * (1 - t);
     const pt = (t: number) => {
-      const u = cx + side * (4.9 + t * runLen);
+      const u = cx + side * (6.4 + t * runLen);
       const lat = 2.4 + bulge * Math.sin(Math.PI * t);
       return new THREE.Vector3(u, hAt(t), entryZ + entryS * lat);
     };
@@ -318,7 +318,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       const mid = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
 
       // Deck: a box whose local +X follows the run
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, 0.14, rampW), mats.concrete);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, 0.12, rampW), mats.paverGreyLight);
       deck.position.copy(mid).setY(Math.max(0.05, mid.y - 0.07));
       deck.quaternion.setFromUnitVectors(X_AXIS, dir.clone().normalize());
       deck.castShadow = true;

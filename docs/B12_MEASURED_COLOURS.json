@@ -1,0 +1,29 @@
+{
+  "note": "Sampled from the 360-degree walk stills in video-analysis/B12-360/ with PIL: mean and median of a crop, sRGB 8-bit. These are LIT and SHADED surface readings, so an albedo sits a little below the lit figure. Recorded because 'eyeballed' colour has been wrong on this building three times.",
+  "method": "python3/PIL crop -> per-channel mean and median",
+  "frames": {
+    "01_east_elevation_entrance.jpg": {
+      "wall_lit_left_of_canopy": "#a3998d",
+      "wall_lit_right_of_canopy": "#a49e93",
+      "wall_upper_between_windows": "#ac9488",
+      "canopy_fascia": "#898c8a",
+      "step_treads": "#5a5856"
+    },
+    "03_north_stair_tower.jpg": {
+      "wall_between_windows_shaded": "#8e9aa3",
+      "grey_paving_foreground": "#5f5f62",
+      "plinth_brick_base_band": "#4d514f"
+    },
+    "05_arc_ramp_and_tree.jpg": {
+      "brick_paver_plaza": "#a0837a",
+      "ramp_deck_concrete": "#7b7b7a"
+    }
+  },
+  "materials_set_from_these": {
+    "renderTan": {"color": "#a89a8d", "why": "painted_plaster_wall diffuse averages neutral (170,162,159), so the tint is the albedo; 0xb0a094 read mauve, 0xc9b098 read tan, both wrong against the samples above"},
+    "graniteStepStone": {"color": "#d8d2c8", "why": "the granite diffuse map averages (77,78,78), so the tint must be high or the tread renders near-black; target lit value #5a5856"},
+    "graniteNosing": {"color": "#8b857b"},
+    "foliageCanopy": {"color": "#4e6f36", "why": "vertexColors was on with no colour attribute, which is black"},
+    "treeSpeciesLightness": {"before": "0.12-0.18", "after": "0.27-0.33", "why": "Color.setHSL writes LINEAR albedo, so the old values were ~0.03 linear"}
+  }
+}

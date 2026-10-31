@@ -75,7 +75,11 @@ async function bootstrap() {
   const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 1600);
 
   // Natural North-Indian Afternoon Sun + Warm Ground Bounce Hemisphere Light
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.8);
+  // 1.15, not 0.8. The entrance faces north, so its whole forecourt sits in the
+  // building's own shadow for most of the day — physically correct, but at 0.8 the
+  // shaded wall rendered ~#6b5a52 where the stills measure ~#a3998d. Ambient bounce,
+  // not sun, is what lights that face in the footage.
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 1.15);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.45);
