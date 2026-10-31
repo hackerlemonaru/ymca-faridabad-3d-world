@@ -1,0 +1,199 @@
+# VIDEO ANALYSIS LOG
+
+Every source video analysed for this project, with its URL, verified metadata, what it
+was used for, and what it changed. This exists so any decision in the code can be traced
+back to evidence — and so nobody re-downloads 400 MB to answer a question that is already
+answered here.
+
+**Rule:** a claim that came from a video cites an entry number. A claim with no entry
+behind it is a guess and should be labelled as one.
+
+Metadata is produced by `python3 tools/analyse_video_colour.py probe <file>`; colour
+values by `... sample`, which rejects any region that straddles an edge or is clipped.
+
+---
+
+## Entry 1 — Campus walkthrough 2021 (third party)
+
+| | |
+|---|---|
+| **URL** | `https://www.youtube.com/watch?v=oIGq-rKp_b0` |
+| **Title** | J.c. Bose YMCA university campus tour 2021 |
+| **Downloaded as** | yt-dlp format `620` (highest bitrate), 244.5 MB |
+| **Resolution** | **720 × 1280 portrait**, 30 fps |
+| **Duration** | 932.3 s |
+| **Colour** | SDR, BT.709 |
+| **Captured** | 2021 (exact date unknown) |
+| **Local** | not stored — re-download with yt-dlp if needed |
+
+**Why it matters:** this is the **layout and road authority** for the whole campus. It is
+the only continuous record of how the site connects together.
+
+**What it established**
+- The tour starts **outside** on Mathura Road: metro viaduct, boundary wall, traffic,
+  then pans to the Golden Jubilee gate with a legible name board.
+- Main Avenue, red-brick boundary walls and planting beds, zebra crossings.
+- Deep red-brick academic blocks, corridors, murals, notice boards, an SBI ATM sign.
+- Ends on a rooftop vantage over **terracotta pitched tile roofs** and a white block.
+
+**What it proved wrong in the build**
+1. Kerbs read as red in places — **later corrected, see Entry 2.**
+2. Several blocks have **pitched terracotta roofs**; the model used flat boxes + parapets.
+3. Brick is significantly more saturated than the then-measured `0xb05a48`.
+
+**Footage defects (why it could not be used for textures or geometry)**
+720 px wide; sharpness spread 114→1188 (10×, i.e. motion blur); people throughout;
+tilted horizons; blown sky highlights; **no scale reference anywhere**.
+
+**Decode cost:** ~2 min with PyAV for a full 6112-frame pass at step 100.
+
+---
+
+## Entry 2 — B12 entrance approach, 4K (own capture)
+
+| | |
+|---|---|
+| **URL** | `https://huggingface.co/buckets/crazylemonade/storage/resolve/IMG_3074.mov?download=true` |
+| **File** | `IMG_3074.mov`, 174,647,274 B |
+| **Resolution** | **3840 × 2160**, H.264 High, `yuv420p` 8-bit |
+| **Colour** | **BT.709 primaries + transfer, FULL range (0–255), SDR** |
+| **Duration** | 71.323 s · 2138 frames · ~30 fps |
+| **Device** | Apple iPhone 17 Pro Max, iOS 27.0 |
+| **Captured** | **2026-10-31 08:54:24 +0530** |
+| **Location** | `+28.3674, +077.3154`, ±14.2 m |
+| **Local** | `/var/tmp/campus2/IMG_3074.mov` (scratch, not in snapshot) |
+
+Full-range is the important one: **there is no 16–235 pedestal, so no rescale should be
+invented.** The previous colour error came from exactly this class of omission.
+
+**What it established**
+- The **B12 entrance in detail**: two mirrored curved ramps, central stair, white canopy
+  fascia, Hindi name board, red brick plaza, grey ramp decks.
+- **13 distinct ground materials in 71 seconds at one gate** — asphalt with repair
+  patches, a crack network and a puddle in a low spot, black/white painted kerbs,
+  yellow/black speed hump, worn zebra, brick wall with coping, red garden edging, lawn,
+  bare compacted earth, brick pavers, grey concrete blocks, manhole cover, worn apron,
+  white paver ramp.
+
+**Measured colours** (see `docs/colour_measurements_v2.json`; 10 of 21 candidates were
+rejected for straddling edges):
+
+| Material | Illumination | sRGB | Linear |
+|---|---|---|---|
+| Road asphalt | tree shade | `#8a8988` | 0.25, 0.25, 0.24 |
+| Worn apron | sun | `#8e8e88` | 0.27, 0.27, 0.24 |
+| Brick paver walkway | sun | `#cdc0be` | 0.61, 0.52, 0.51 |
+| Brick paver forecourt | dappled shade | `#7f6360` | 0.21, 0.13, 0.12 |
+| Brick boundary wall | sun | `#6e524c` | 0.16, 0.09, 0.07 |
+| B12 render facade | shade | `#7b6a65` | 0.19, 0.14, 0.12 |
+| Bare compacted earth | sun | `#656562` | 0.13, 0.13, 0.12 |
+| Lawn grass | sun | `#4b4e3b` | 0.07, 0.08, 0.04 |
+
+**Key finding:** the same brick paver reads `#cdc0be` in sun and `#7f6360` in dappled
+shade — **2.5× apart, ninety seconds apart.** Any workflow treating one reading as "the
+colour of brick" is broken by construction. That spread is the macro-variation shader.
+
+**Corrections it forced**
+- Kerbs are **black-and-white painted blocks**; the **red is garden edging** at the
+  planting beds. Two different elements — the earlier "red kerbs" note was wrong.
+- Our asphalt was far too dark (`#3d4147` canvas vs measured `#8a8988`).
+
+**Shipped as:** commit `badd94e` (road surfaces + B12 entrance).
+
+---
+
+## Entry 3 — B12 whole building, 360° walk (own capture)
+
+| | |
+|---|---|
+| **URL** | `https://huggingface.co/buckets/crazylemonade/storage/resolve/shri-krishna-bhawan-whole-building-360-covered-top-bottom-shown-outer-strcuture-including-how-ground-is?download=true` |
+| **File** | `b12_360.mov`, 435,366,243 B |
+| **Resolution** | **3840 × 2160**, H.264 High, `yuv420p` 8-bit |
+| **Colour** | BT.709, full range, SDR |
+| **Duration** | 203.897 s · 6112 frames |
+| **Device** | Apple iPhone 17 Pro Max, iOS 27.0 |
+| **Captured** | **2026-10-31 08:55:42 +0530** (58 s after Entry 2) |
+| **Location** | `+28.3674, +077.3157`, ±8.9 m |
+| **Local** | not stored — pull crops from HF (below) |
+
+**Stills used** (all on HF, listed in `media/REMOTE_MANIFEST.txt`):
+
+| File | Frame / time | Shows |
+|---|---|---|
+| `video-analysis/B12-360/01_east_elevation_entrance.jpg` | f0, t=0 s | Front elevation, canopy, board, doors, stair |
+| `02_east_elevation_wide.jpg` | f500, t=17 s | Elevation with window surrounds |
+| `03_north_stair_tower.jpg` | f5200, t=173 s | Dog-leg stair tower |
+| `04_north_stair_tower_2.jpg` | f5300, t=177 s | Tower + car park + metro viaduct |
+| `05_arc_ramp_and_tree.jpg` | f700, t=23 s | **Circular arc ramp with tree through it** |
+| `06_south_side_garden_bed.jpg` | f1500, t=50 s | Brick-edged garden bed, soil, red wall |
+| `07_rear_balconies_cafeteria_sign.jpg` | f3700, t=123 s | Five balconies + CAFETERIA sign |
+| `sheet_00..03.jpg` | every 100 frames | Full contact sheets |
+
+### What the walk established — the building as a whole
+
+**Massing:** **SIX storeys** above the plinth (ground + 5 balcony levels), tall and
+narrow, ~20 m × 34 m footprint, ~21–22 m to the parapet. `campus2026.ts` was corrected
+from 5 floors / 18.8 m to **6 floors / 21.9 m**.
+
+**East (entrance) elevation:**
+- Flat **white canopy fascia** carrying **श्री कृष्णा भवन** in deep blue on white.
+- Porch carried on **two square columns** set proud of the facade with sienna caps.
+- Ground floor: **two glazed double doors** either side of a recessed notice alcove,
+  flanked by **louvred** windows.
+- Upper floors: **3–4 bays** of windows, each in a **chocolate/sienna square surround**,
+  with **vertical white security grilles**.
+- **Sienna pilasters** at the block ends.
+
+**The circular entry (the user's "circular staircase"):** these are **large circular arc
+ramps**, not small curves — roughly 7.6 m radius sweeping ~85°. Critically, on the
+northern side the arc is **built around a mature tree**, which grows up through the inner
+radius of the ramp. That tree-in-the-arc is the single most distinctive thing about the
+frontage and it was completely absent from the model.
+
+**North end:** an **open-sided dog-leg stair tower** projecting past the building line,
+with **solid rendered spandrel bands** per floor, half-landings, and stainless railings.
+
+**Rear (west) elevation — completely different from the front:** **five continuous open
+balconies** with sienna slab fascia and stainless railings, a narrow window column at the
+north end, and a ground floor carrying a **teal "CAFETERIA" sign with a yellow cup**.
+
+**Ground and surroundings (previously left empty):**
+- **Brick-edged garden beds**, ~0.45 m high, filled with soil and planted with mature
+  trees — the "boundary garden". They run along the flanks and the rear.
+- **Red brick paver walkway** wrapping the building.
+- **Behind the block: a large expanse of BARE COMPACTED SOIL**, patchy grass and
+  **standing water in the low spots** — emphatically not lawn.
+- The campus **red-brick boundary wall with a white coping** further out.
+- Neighbours: white/cream 4-storey hostel blocks, a tall grey block, and at t≈187–190 s
+  the **NH-44 metro viaduct**.
+
+**Shipped as:** `src/world/buildings/ShriKrishnaBhawan.ts` — the exterior replica, moved
+out of `CampusBuilder` because the building turned out to be far too specific to share a
+generic enterable-block builder.
+
+---
+
+## Pulling this material
+
+```bash
+python3 tools/hf_media_sync.py list                    # what is on HF
+python3 tools/hf_media_sync.py pull video-analysis     # fetch the B12 crops + sheets
+python3 tools/hf_media_sync.py index                   # rebuild media/REMOTE_MANIFEST.txt
+```
+
+Direct URL form:
+`https://huggingface.co/buckets/crazylemonade/storage/resolve/media/<path>?download=true`
+
+---
+
+## Standing caveats
+
+- **No GPU or browser exists in the build sandbox.** Every colour, dimension and material
+  claim above is measured from footage or computed from geometry. **Nothing has been
+  visually verified by rendering it.** The person opening the preview is the first to see
+  it.
+- All captures are from **08:54–08:55 on one October morning**: low, hazy, warm sun. Lit
+  samples carry that cast. Shaded samples are the fair albedo proxy.
+- **Approximate dimensions are acceptable and labelled as such.** Storey counts, arc
+  radii and bed widths are read off the footage by eye and cross-checked by arithmetic
+  (e.g. the stair/landing/ramp clearance checks), not surveyed.

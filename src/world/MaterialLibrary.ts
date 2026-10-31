@@ -102,6 +102,7 @@ export class MaterialLibrary {
   public bareCompactedEarth!: THREE.MeshStandardMaterial;
   public wornApron!: THREE.MeshStandardMaterial;
   public graniteNosing!: THREE.MeshStandardMaterial;
+  public puddleWater!: THREE.MeshStandardMaterial;
 
   // ---- B12 Shri Krishna Bhawan specific finishes (video-matched) -----------------
   public renderTan!: THREE.MeshStandardMaterial;
@@ -559,6 +560,16 @@ export class MaterialLibrary {
       color: 0xc8c4ba,
       roughness: 0.95,
       metalness: 0.0
+    });
+
+    // Standing water in the low spots behind B12 — seen plainly in the 360 walk.
+    this.puddleWater = new THREE.MeshStandardMaterial({
+      color: 0x5c6a70,
+      roughness: 0.06,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.82,
+      envMapIntensity: 1.4
     });
 
     // Dark polished granite — the stair nosing band and the plinth band at B12.
