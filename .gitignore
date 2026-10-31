@@ -22,3 +22,7 @@ tools/*.local
 # Colab CLI credentials — never commit
 .secrets.d/
 media/renders/
+# never commit OAuth client secrets
+.colab-cli-oauth-config.json
+__pycache__/
+*.pyc
