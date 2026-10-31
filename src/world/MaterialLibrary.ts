@@ -106,6 +106,8 @@ export class MaterialLibrary {
 
   // ---- B12 Shri Krishna Bhawan specific finishes (video-matched) -----------------
   public renderTan!: THREE.MeshStandardMaterial;
+  /** Irregular pink-brown rubble stone, the base course on B12 (measured #a08070 in sun). */
+  public rubblePlinth!: THREE.MeshStandardMaterial;
   public columnBandRust!: THREE.MeshStandardMaterial;
   public canopyFasciaWhite!: THREE.MeshStandardMaterial;
   public securityGrilleWhite!: THREE.MeshStandardMaterial;
@@ -593,9 +595,21 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 4, 3, true),
       normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.2, 0.2),
-      // measured shade side #7b6a65, lit #928f8c -> a warm taupe, not a "peach block"
-      color: 0xb9a99b,
+      // 360 walk: diffuse (t=4 s) #a2988f, sunlit (t=124 s) #c9a07d. A dusty
+      // rose-taupe albedo, which is what the shaded end walls actually measure.
+      color: 0xb0a094,
       roughness: 0.86,
+      metalness: 0.0
+    });
+
+    // Rough-stone rubble base course. Seen at t=84 s, 124 s and 172 s of the 360 walk as
+    // an irregular pink-brown band ~0.55 m high, emphatically not polished granite.
+    this.rubblePlinth = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 8, 1, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 8, 1, false),
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      color: 0xa08070,
+      roughness: 0.95,
       metalness: 0.0
     });
 

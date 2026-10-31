@@ -61,28 +61,29 @@ note(
 if (bbox.max.y < 21.5) fails.push('roof line below the six-storey height');
 if (bbox.max.y > 30) fails.push('something pokes more than 8 m above the parapet');
 
-// ---- 3. the stair tower must actually reach the roof ---------------------
+// ---- 3. the external stair must actually reach the roof ------------------
+// It is an external switchback in a bay on the EAST long face, between two fins.
 const towerMeshes = meshes.filter(
-  (m) => m.position.z < B.minZ && m.position.z > B.minZ - 7 && m.position.x > B.maxX - 7
+  (m) => m.position.x > B.maxX && Math.abs(m.position.z - 6) < 4.5
 );
 const towerTop = Math.max(...towerMeshes.map((m) => m.position.y));
-note(`stair tower: ${towerMeshes.length} elements, highest at y = ${towerTop.toFixed(2)} (roof 21.90)`);
-if (!Number.isFinite(towerTop) || towerTop < 21.4) fails.push('stair tower does not reach the roof');
+note(`external stair bay: ${towerMeshes.length} elements, highest at y = ${towerTop.toFixed(2)} (roof 21.90)`);
+if (!Number.isFinite(towerTop) || towerTop < 21.4) fails.push('external stair does not reach the roof');
 
-// ---- 4. both arc ramps present -------------------------------------------
-const forecourt = meshes.filter((m) => m.position.x > B.maxX && m.position.z > B.minZ - 4 && m.position.z < B.maxZ + 4);
-const northSide = forecourt.filter((m) => m.position.z < 7).length;
-const southSide = forecourt.filter((m) => m.position.z > 7).length;
-note(`forecourt elements east of facade: ${northSide} on the north arc / ${southSide} on the south arc`);
-if (!northSide || !southSide) fails.push('an arc ramp is missing on one side');
+// ---- 4. both entrance ramps present --------------------------------------
+// The entrance is on the SOUTH end wall, so the ramps live south of B.maxZ, one either
+// side of the centre line.
+const forecourt = meshes.filter((m) => m.position.z > B.maxZ && Math.abs(m.position.x + 140) < 12);
+const westRamp = forecourt.filter((m) => m.position.x < -140).length;
+const eastRamp = forecourt.filter((m) => m.position.x > -140).length;
+note(`entrance forecourt: ${westRamp} elements west of centre / ${eastRamp} east (two ramps, mirrored)`);
+if (!westRamp || !eastRamp) fails.push('one of the two entrance ramps is missing');
 
 // ---- 5. NO SEATING in the forecourt --------------------------------------
 const seating = forecourt.filter(
   (m) =>
-    m.position.x > B.maxX + 2 &&
-    m.position.x < B.maxX + 10 &&
-    m.position.z > 1 &&
-    m.position.z < 13 &&
+    m.position.z > B.maxZ + 1.5 &&
+    m.position.z < B.maxZ + 9 &&
     m.position.y > 0.1 &&
     m.position.y < 1.3 &&
     m.geometry.type === 'BoxGeometry' &&
@@ -106,33 +107,44 @@ const plates = meshes.filter((m) => {
   // The notice alcove on the ground floor IS a solid board (a framed notice panel
   // between the two doors), so it is the one legitimate plate at this face.
   const isNoticeBoard =
-    Math.abs(m.position.x - (B.maxX + 0.02)) < 0.2 &&
-    Math.abs(m.position.z - 7.0) < 0.2 &&
-    Math.abs(m.position.y - 2.3) < 0.2;
+    Math.abs(m.position.x + 140) < 0.2 &&
+    Math.abs(m.position.z - (B.maxZ + 0.05)) < 0.3 &&
+    Math.abs(m.position.y - 2.32) < 0.3;
   if (isNoticeBoard) return false;
+  // Checked on the SOUTH entrance wall, where a plate would be thin in Z with a big
+  // span in X and Y.
   return (
-    m.position.x > B.maxX - 0.6 &&
-    m.position.x < B.maxX + 0.6 &&
-    depth > 1.6 &&
-    height > 1.4 &&
-    // > 0.12 excludes the glazing pane (0.06) and its dark backing (0.02), which are
-    // meant to be there; only a frame drawn as one solid box lands in this band.
-    width > 0.12 &&
-    width < 0.35
+    m.position.z > B.maxZ - 0.3 &&
+    m.position.z < B.maxZ + 1.0 &&
+    width > 1.5 &&
+    height > 1.3 &&
+    depth > 0.12 &&
+    depth < 0.4
   );
 });
-note(`solid plates at the east facade (frames are 4 members, so this should be 0): ${plates.length}`);
+note(`solid plates at the south entrance wall (frames are 4 members, so this should be 0): ${plates.length}`);
 for (const m of plates.slice(0, 6)) {
   const g = (m.geometry as THREE.BoxGeometry).parameters;
   note(`   at y ${m.position.y.toFixed(1)} z ${m.position.z.toFixed(1)} size ${g.width.toFixed(2)}x${g.height.toFixed(2)}x${g.depth.toFixed(2)}`);
 }
-if (plates.length) fails.push(`${plates.length} solid window plate(s) at the east facade — frames must be open`);
+if (plates.length) fails.push(`${plates.length} solid window plate(s) at the south wall — frames must be open`);
 
 // ---- 7. nothing of B12 may stand on a carriageway ------------------------
 // This is the check that would have caught the tree and the boundary wall standing in
 // the avenue. The margin is small: a coping may touch the kerb line, but no part of
 // the module may sit on the tarmac.
-const onRoad = meshes.filter((m) => insideRoad(m.position.x, m.position.z, -0.2));
+const bb = new THREE.Box3();
+const meshOnRoad = (m: THREE.Mesh) => {
+  m.updateWorldMatrix(true, false);
+  bb.setFromObject(m);
+  // Centre plus all four XZ corners: a 34 m plaza slab can straddle a road while its
+  // centre sits comfortably clear, which is exactly the bug this is meant to catch.
+  const xs = [m.position.x, bb.min.x, bb.max.x];
+  const zs = [m.position.z, bb.min.z, bb.max.z];
+  for (const x of xs) for (const z of zs) if (insideRoad(x, z, -0.2)) return true;
+  return false;
+};
+const onRoad = meshes.filter(meshOnRoad);
 note(`meshes standing on a carriageway: ${onRoad.length}`);
 for (const m of onRoad.slice(0, 5)) {
   note(`   at (${m.position.x.toFixed(1)}, ${m.position.z.toFixed(1)}) y ${m.position.y.toFixed(2)}`);
