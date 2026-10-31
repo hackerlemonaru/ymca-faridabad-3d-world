@@ -1,87 +1,81 @@
 #!/usr/bin/env bash
-# Render this project's scene on a Colab GPU, pull the stills back, release the VM.
+# GPU render of the B12 building on a Colab VM, end to end.
 #
-# The problem it solves: this sandbox has no GPU, and software WebGL (ANGLE/SwiftShader)
-# dies on the scene — 18,383 meshes batched to 714 draw calls, ~50 1k textures, in 2 GB of
-# RAM. Chromium reaches "world ready" and then the renderer process is killed on the first
-# real frame. So the only way to actually LOOK at the build is a GPU.
+# WHAT LEARNS FROM WHAT FAILED:
+#   * `colab exec` runs a PYTHON FILE IN A KERNEL. It has no positional command argument
+#     and it cannot run shell commands; `-f` is a LOCAL path that gets uploaded to the
+#     kernel. So the whole pipeline lives in tools/colab_readpixels.py.
+#   * page.screenshot() on this VM returns a near-black frame: Chromium's compositor and
+#     the WebGL surface are in different processes under SwiftShader. The capture script
+#     therefore renders explicitly and reads the drawing buffer back with gl.readPixels.
+#   * A session can only be created once. `colab new` while one exists fails with
+#     "Allocation refused (precondition failed)", so this reuses a live session.
+#   * `colab exec --env` does not reliably reach the kernel, so the shot list is uploaded
+#     as /content/shots.json instead.
 #
-# What this does, in order:
-#   1. build the site locally (vite produces a static dist/)
-#   2. provision a Colab VM with a GPU
-#   3. install Chrome + xvfb there
-#   4. serve dist/ and run tools/render_shots.mjs against it
-#   5. download the PNGs, then stop the VM
-#
-# A VM left running burns compute units. The script always stops it, including on error.
-#
-# Usage:
-#   bash tools/colab_render.sh              # T4
-#   bash tools/colab_render.sh A100         # bigger (needs Pro)
-#   bash tools/colab_render.sh T4 --keep    # leave the session up for interactive work
+# Usage:  bash tools/colab_render.sh [T4] [--keep] [--only name]
 set -uo pipefail
+cd "$(dirname "$0")/.."
 
 GPU="${1:-T4}"
-KEEP="${2:-}"
-SESSION="ymca"
-OUT="media/renders"
+SESSION="${COLAB_SESSION:-ymca}"
+KEEP=0
+ONLY=""
+shift || true
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --keep) KEEP=1 ;;
+    --only) ONLY="$2"; shift ;;
+  esac
+  shift
+done
 
-cleanup() {
-  if [ "$KEEP" != "--keep" ]; then
-    echo "stopping session ${SESSION}…"
-    colab stop -s "$SESSION" >/dev/null 2>&1 || true
-  else
-    echo "session ${SESSION} left running (--keep). Connect with: colab console -s ${SESSION}"
-    echo "REMEMBER TO STOP IT: colab stop -s ${SESSION}"
-  fi
-}
-trap cleanup EXIT
+say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
-echo "1/5  building the site"
-npm run build || { echo "build failed"; exit 1; }
+say "1/5 build the site"
+npm run build >/dev/null || { echo "build failed"; exit 1; }
+tar -czf /tmp/dist.tgz -C dist .
 
-echo "2/5  provisioning Colab ${GPU}"
-# Reuse a live session if one is already up. Free Colab allows one GPU runtime, so a
-# blind `colab new` fails with "Allocation refused" whenever a session exists.
-if colab sessions 2>/dev/null | grep -q "\[${SESSION}\]"; then
-  echo "     reusing the existing '${SESSION}' session"
+say "2/5 session"
+if ! colab sessions 2>/dev/null | grep -q "\[$SESSION\]"; then
+  colab new --gpu "$GPU" -s "$SESSION" || { echo "could not start a session"; exit 1; }
 else
-  colab new --gpu "$GPU" -s "$SESSION" || { echo "could not get a ${GPU} runtime"; exit 1; }
+  echo "reusing live session [$SESSION]"
 fi
-colab status -s "$SESSION" || true
 
-echo "3/5  installing browser + xvfb on the VM"
-colab exec -s "$SESSION" --timeout 900 -- \
-  'sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libnss3 libatk1.0-0 \
-   libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 \
-   libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 libcairo2 libasound2 > /dev/null && \
-   nvidia-smi && python3 -m pip install -q playwright && \
-   python3 -m playwright install chromium' || { echo "VM setup failed"; exit 1; }
+say "3/5 upload the build"
+colab upload -s "$SESSION" /tmp/dist.tgz /content/dist.tgz
 
-echo "4/5  uploading the build and the shot script"
-colab exec -s "$SESSION" --timeout 300 -- 'mkdir -p /content/ymca'
-colab upload -s "$SESSION" "$(pwd)/dist"         /content/ymca/dist         || exit 1
-colab upload -s "$SESSION" "$(pwd)/tools/render_shots.mjs" /content/ymca/render_shots.mjs || exit 1
-colab upload -s "$SESSION" "$(pwd)/package.json"  /content/ymca/package.json || true
+say "4/5 render"
+# Shot list: edit tools/render_shots.mjs, which is the single source of truth for views.
+node -e '
+  const fs = require("fs");
+  const src = fs.readFileSync("tools/render_shots.mjs", "utf8");
+  const m = src.match(/^const SHOTS = (\[[\s\S]*?\n\]);/m);
+  const shots = eval(m[1]).map(({ name, pos, look }) => ({ name, pos, look }));
+  fs.writeFileSync("/tmp/shots.json", JSON.stringify(shots, null, 1));
+  console.log(shots.length + " shots -> /tmp/shots.json");
+'
+if [[ -n "$ONLY" ]]; then
+  node -e '
+    const fs = require("fs");
+    const s = JSON.parse(fs.readFileSync("/tmp/shots.json", "utf8"));
+    fs.writeFileSync("/tmp/shots.json",
+      JSON.stringify(s.filter((x) => x.name.includes(process.argv[1])), null, 1));
+  ' "$ONLY"
+fi
+colab upload -s "$SESSION" /tmp/shots.json /content/shots.json
+colab exec -s "$SESSION" -f tools/colab_readpixels.py --timeout 1700
 
-echo "5/5  rendering on the GPU"
-# --use-gl=angle with the real GL backend: on a Colab T4 this is hardware GL, not SwiftShader
-colab exec -s "$SESSION" --timeout 1800 -- '
-set -e
-cd /content/ymca
-python3 -m http.server 8080 --directory dist > /tmp/srv.log 2>&1 &
-sleep 2
-node render_shots.mjs \
-  --url http://127.0.0.1:8080/ \
-  --out /content/ymca/renders \
-  --w 1600 --h 900 \
-  --args "--use-gl=angle --use-angle=gl --no-sandbox"
-tar czf /content/ymca/renders.tgz -C /content/ymca renders
-' || { echo "render failed on the VM"; exit 1; }
+say "5/5 download"
+mkdir -p media/renders
+colab download -s "$SESSION" /content/renders.tgz /tmp/renders.tgz
+tar -xzf /tmp/renders.tgz -C media/renders
+ls -l media/renders/*.png | tail -20
 
-mkdir -p "$OUT"
-colab download -s "$SESSION" /content/ymca/renders.tgz "$(pwd)/${OUT}/" || exit 1
-tar xzf "${OUT}/renders.tgz" -C "$OUT" && rm -f "${OUT}/renders.tgz"
-echo
-echo "renders in ${OUT}:"
-ls -la "$OUT"/*.png 2>/dev/null | tail -20
+if [[ $KEEP -eq 0 ]]; then
+  say "stopping the session (compute units are billed)"
+  colab stop -s "$SESSION"
+else
+  say "session [$SESSION] left running"
+fi

@@ -60,7 +60,10 @@ async function bootstrap() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   // PCFSoftShadowMap was REMOVED in three r186 for WebGPU; on WebGL it now maps to
   // PCFShadowMap automatically and warns every load. Ask for the one that exists.
-  renderer.shadowMap.enabled = !CAPTURE;
+  // Shadows stay ON in capture mode. Turning them off (to save time under SwiftShader)
+  // made the renders look flat and falsely made materials read as too dark, which sent
+  // one round of "fixes" at the wrong problem.
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;

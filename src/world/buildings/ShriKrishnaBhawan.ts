@@ -142,24 +142,38 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
     // Frame: four members, so the opening stays open. (v1 drew this as one solid box,
     // which covered the glass and made every floor read as a blank panel.)
-    place(w + t * 2, t, out, u, y + h * 0.5 + t * 0.5, out * 0.5, mats.renderTan);
-    place(w + t * 2, t, out, u, y - h * 0.5 - t * 0.5, out * 0.5, mats.renderTan);
-    place(t, h, out, u - w * 0.5 - t * 0.5, y, out * 0.5, mats.renderTan);
-    place(t, h, out, u + w * 0.5 + t * 0.5, y, out * 0.5, mats.renderTan);
+    //
+    // Sienna-brown surround, not wall render: in `01_east_elevation_entrance.jpg` every
+    // window on both long faces sits in a dark red-brown band ~0.2 m wide that stands
+    // ~0.1 m proud of the tan wall.
+    place(w + t * 2, t, out, u, y + h * 0.5 + t * 0.5, out * 0.5, mats.columnBandRust);
+    place(w + t * 2, t, out, u, y - h * 0.5 - t * 0.5, out * 0.5, mats.columnBandRust);
+    place(t, h, out, u - w * 0.5 - t * 0.5, y, out * 0.5, mats.columnBandRust);
+    place(t, h, out, u + w * 0.5 + t * 0.5, y, out * 0.5, mats.columnBandRust);
     // Hood ledge over the head of the frame — the small shadow-caster in 172 s
     place(w + t * 2 + 0.3, 0.09, out + 0.22, u, y + h * 0.5 + t + 0.045, (out + 0.22) * 0.5, mats.renderTan);
     // Sill
     place(w + t * 2 + 0.24, 0.1, out + 0.16, u, y - h * 0.5 - t - 0.05, (out + 0.16) * 0.5, mats.renderTan);
 
-    // Recessed pane, set back inside the frame
-    place(w, h, 0.06, u, y, -0.06, mats.glazingBlueTint, false);
-    place(w, h, 0.02, u, y, -0.02, mats.blackGranitePolished, false);
+    // Recessed pane, set back inside the frame. There used to be a second, opaque BLACK
+    // panel 0.04 m in FRONT of the glass; that is what made every window on the block
+    // read as a black rectangle with white sticks in front of it. Glass only now.
+    place(w, h, 0.06, u, y, -0.07, mats.glazingBlueTint, false);
+    // Horizontal transom, one third down: the footage shows a top-light over a
+    // lower fixed panel on every window.
+    place(w, 0.1, 0.05, u, y + h * 0.5 - h * 0.34, -0.02, mats.columnBandRust, false);
 
     if (grille) {
+      // Vertical security bars, matched to the ~0.18 m pitch in the stills. They read
+      // as thin light-grey lines in front of dark glass, which is exactly the texture
+      // the facades were missing.
       const n = Math.max(7, Math.round(w / 0.18));
       for (let i = 0; i < n; i++) {
-        place(0.028, h - 0.04, 0.045, u - w * 0.5 + (i / (n - 1)) * w, y, 0.12, mats.securityGrilleWhite);
+        place(0.022, h - 0.05, 0.03, u - w * 0.5 + (i / (n - 1)) * w, y, 0.13, mats.securityGrilleWhite);
       }
+      // Two horizontal tie bars, so the grille is a grille and not a comb.
+      place(w, 0.03, 0.03, u, y + h * 0.28, 0.145, mats.securityGrilleWhite);
+      place(w, 0.03, 0.03, u, y - h * 0.28, 0.145, mats.securityGrilleWhite);
     }
   };
 
@@ -249,7 +263,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   for (let k = 0; k < risers; k++) {
     const ty = (k + 1) * riserH;
     const zFront = stepFoot - entryS * (k * treadD);
-    box(stepHalfW * 2, ty, treadD, cx, ty * 0.5, zFront + entryS * treadD * 0.5, mats.blackGranitePolished);
+    box(stepHalfW * 2, ty, treadD, cx, ty * 0.5, zFront + entryS * treadD * 0.5, mats.graniteStepStone);
     box(stepHalfW * 2, 0.03, 0.06, cx, ty + 0.015, zFront + entryS * 0.03, mats.graniteNosing);
     physics.addFlatSlab(
       cx - stepHalfW,
@@ -259,7 +273,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       ty
     );
   }
-  box(stepHalfW * 2, plinth, 1.5, cx, plinth * 0.5, entryZ + entryS * 0.75, mats.blackGranitePolished);
+  box(stepHalfW * 2, plinth, 1.5, cx, plinth * 0.5, entryZ + entryS * 0.75, mats.graniteStepStone);
   physics.addFlatSlab(
     cx - stepHalfW,
     Math.min(entryZ, entryZ + entryS * 1.5),
@@ -279,13 +293,16 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   const X_AXIS = new THREE.Vector3(1, 0, 0);
 
   const buildRamp = (side: number) => {
+    // Measured off `05_arc_ramp_and_tree.jpg`: the ramp is a COMPACT C wrapped around a
+    // tree, not a long flier. 7.8 m of run splayed it right across the ground-floor
+    // windows; 5.0 m keeps it inside the porch bay.
     const rampW = 1.75;
-    const runLen = 7.8;
-    const bulge = 3.4; // how far the arc swings out from the wall at mid-run
+    const runLen = 5.0;
+    const bulge = 2.8; // how far the arc swings out from the wall at mid-run
     const SEGS = 20;
     const hAt = (t: number) => plinth * (1 - t);
     const pt = (t: number) => {
-      const u = cx + side * (4.7 + t * runLen);
+      const u = cx + side * (4.9 + t * runLen);
       const lat = 2.4 + bulge * Math.sin(Math.PI * t);
       return new THREE.Vector3(u, hAt(t), entryZ + entryS * lat);
     };
@@ -308,9 +325,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       deck.receiveShadow = true;
       group.add(deck);
 
-      // Rubble skirt down to grade
+      // Solid stone base down to grade. It was `rubblePlinth` (a pink-brown rough
+      // stone), which at this size turned the whole ramp into a brown wing; the
+      // footage shows a grey concrete/stone flank.
       const skirtH = Math.max(0.06, mid.y);
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, skirtH, rampW + 0.06), mats.rubblePlinth);
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, skirtH, rampW + 0.06), mats.graniteStepStone);
       skirt.position.copy(mid).setY(skirtH * 0.5);
       skirt.quaternion.setFromUnitVectors(X_AXIS, dir.clone().normalize());
       group.add(skirt);
@@ -327,7 +346,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       const uDir = new THREE.Vector3().subVectors(p1, p0).normalize();
       const sideDir = new THREE.Vector3(-uDir.z, 0, uDir.x).normalize();
       for (const edge of [-1, 1]) {
-        for (const [rh, r] of [[1.06, 0.028], [0.58, 0.022]] as const) {
+        for (const [rh, r] of [[1.06, 0.028], [0.72, 0.024], [0.38, 0.022]] as const) {
           const tube = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len + 0.06, 7), mats.chromeMetal);
           tube.position
             .copy(mid)
@@ -336,7 +355,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
           tube.quaternion.setFromUnitVectors(Y_AXIS, uDir);
           group.add(tube);
         }
-        if (i % 3 === 0) {
+        if (i % 2 === 0) {
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.06, 6), mats.chromeMetal);
           post.position
             .copy(p0)
@@ -410,15 +429,58 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   const risersPerFlight = 9;
   const riserH2 = storeyH / (risersPerFlight * 2);
 
+  /**
+   * One balustrade tube between two 3-D points. The ramps taught us that setting
+   * `rotation.z` from the pitch leaves the tube pointing nowhere; orienting by the
+   * segment's own direction is the only reliable way to build a sloped rail.
+   */
+  const railTube = (
+    a: THREE.Vector3,
+    b: THREE.Vector3,
+    r: number,
+    mat: THREE.Material
+  ) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 7), mat);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    mesh.position.copy(a).addScaledVector(dir, 0.5);
+    mesh.castShadow = true;
+    group.add(mesh);
+  };
+
+  /** Three horizontal stainless rails plus posts, following a flight's pitch. */
+  const flightRail = (u: number, zA: number, zB: number, y0: number, y1: number) => {
+    for (const h of [1.02, 0.68, 0.34]) {
+      railTube(
+        new THREE.Vector3(u, y0 + h, zA),
+        new THREE.Vector3(u, y1 + h, zB),
+        0.021,
+        mats.chromeMetal
+      );
+    }
+    const posts = Math.max(3, Math.round(Math.abs(zB - zA) / 1.15));
+    for (let i = 0; i <= posts; i++) {
+      const t = i / posts;
+      const y = y0 + (y1 - y0) * t;
+      const z = zA + (zB - zA) * t;
+      railTube(new THREE.Vector3(u, y, z), new THREE.Vector3(u, y + 1.05, z), 0.019, mats.chromeMetal);
+    }
+  };
+
   const flight = (u: number, zA: number, zB: number, y0: number, y1: number) => {
     const n = risersPerFlight;
     const stepRun = Math.abs(zB - zA) / n;
     for (let i = 0; i < n; i++) {
       const top = y0 + (y1 - y0) * ((i + 1) / n);
       const z = zA + (zB - zA) * ((i + 0.5) / n);
-      box(flightW, 0.055, stepRun + 0.02, u, top - 0.027, z, mats.blackGranitePolished);
+      box(flightW, 0.055, stepRun + 0.02, u, top - 0.027, z, mats.graniteStepStone);
       box(flightW, riserH2 * 0.9, 0.03, u, top - riserH2 * 0.55, z - Math.sign(zB - zA) * stepRun * 0.5, mats.renderTan);
     }
+    // Rails on BOTH sides of every flight, following the pitch to the tread.
+    flightRail(u - flightW * 0.5 - 0.07, zA, zB, y0, y1);
+    flightRail(u + flightW * 0.5 + 0.07, zA, zB, y0, y1);
   };
 
   for (let f = 0; f < B.floors; f++) {
@@ -449,19 +511,25 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Full-width landing at the floor level, on the turn side.
     box(finProj - 0.2, 0.2, 1.6, eastX + finProj * 0.5, y0, f % 2 === 0 ? zIn : zOut, mats.renderTan);
 
-    // Stainless balustrade along the OPEN outer edge of the bay, following the flights.
-    const railX = eastX + finProj - 0.16;
-    for (const ry of [1.02, 0.62, 0.24]) {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, bayHalfW * 2 - 0.5, 6), mats.chromeMetal);
-      rail.rotation.x = Math.PI * 0.5;
-      rail.position.set(railX, y0 + storeyH * 0.26 + ry, stairCZ);
-      group.add(rail);
+    // Flat rails at the OUTER edge of each landing, at that landing's own level. (The
+    // old code put three rings at one constant height for the whole storey, which read
+    // as hoops floating beside the stair instead of a balustrade following it.)
+    const railX = eastX + finProj - 0.14;
+    const landZ = f % 2 === 0 ? zIn : zOut;
+    for (const h of [1.02, 0.68, 0.34]) {
+      railTube(
+        new THREE.Vector3(railX, y0 + h, landZ - 1.0),
+        new THREE.Vector3(railX, y0 + h, landZ + 1.0),
+        0.021,
+        mats.chromeMetal
+      );
     }
-    for (let i = 0; i < 7; i++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.05, 6), mats.chromeMetal);
-      post.position.set(railX, y0 + storeyH * 0.26 + 0.52, zOut + ((zIn - zOut) * i) / 6);
-      group.add(post);
-    }
+    railTube(
+      new THREE.Vector3(eastX + 0.3, y0 + 1.02, landZ),
+      new THREE.Vector3(railX, y0 + 1.02, landZ),
+      0.021,
+      mats.chromeMetal
+    );
   }
   // Roof-level guard rail so the stair visibly arrives
   for (const ry of [1.05, 0.6]) {

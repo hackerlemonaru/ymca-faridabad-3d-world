@@ -116,13 +116,16 @@ export class CampusBuilder {
       for (const piece of subtractRects(z.rect, roadRects)) {
         if (z.kind === 'earth') {
           earthZone(piece);
-          zoneWear(piece, { crack: 0.15, oil: 0.1, dust: 0.75 }, 1.6, 0.006);
+          // Dust only on bare earth. The oil and crack decals are near-black quads with
+          // hard edges; scattered across a big dry field at 1.6/100 m² they read as
+          // random black blotches from the air ("there are some glitches"), not as wear.
+          zoneWear(piece, { dust: 1.0 }, 0.7, 0.02);
         } else if (z.kind === 'paver') {
           paverZone(piece);
-          zoneWear(piece, { patch: 0.25, crack: 0.35, oil: 0.1, dust: 0.3 }, 1.5, 0.007);
+          zoneWear(piece, { patch: 0.35, dust: 0.65 }, 0.9, 0.022);
         } else {
           concreteZone(piece);
-          zoneWear(piece, { patch: 0.3, crack: 0.3, oil: 0.15, dust: 0.25 }, 1.4, 0.008);
+          zoneWear(piece, { patch: 0.4, dust: 0.6 }, 0.9, 0.024);
         }
       }
     }

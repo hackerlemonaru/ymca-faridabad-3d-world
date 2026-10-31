@@ -20,37 +20,43 @@ interface SpeciesProfile {
   flowerColor?: number;
 }
 
+// COLOUR NOTE: these hue/sat/light triples go through THREE.Color.setHSL(), whose
+// components end up as LINEAR albedo. The original values (light 0.12–0.18) were
+// authored as if they were sRGB display colours, so every canopy rendered as a
+// near-black blob — the "black circles" in the aerials. Lightness is raised ~0.14
+// across the board and saturation eased, which puts the linear albedo where real
+// foliage sits.
 const PROFILES: Record<TreeSpecies, SpeciesProfile> = {
   // Broad leafy canopy, mid-dark green — the dominant campus tree
   neem: {
     trunkH: 3.4, trunkR: 0.3, crownLobes: 7, spread: 2.5, height: 2.1,
-    hue: 0.29, sat: 0.55, light: 0.15, variance: 0.05, barkHue: 0.08, painted: true
+    hue: 0.29, sat: 0.46, light: 0.30, variance: 0.05, barkHue: 0.08, painted: true
   },
   // Very large banyan-like crown, darker and wider
   peepal: {
     trunkH: 3.9, trunkR: 0.42, crownLobes: 9, spread: 3.3, height: 2.4,
-    hue: 0.31, sat: 0.50, light: 0.12, variance: 0.045, barkHue: 0.07, painted: true
+    hue: 0.31, sat: 0.44, light: 0.27, variance: 0.045, barkHue: 0.07, painted: true
   },
   // Flamboyant tree: lighter feathery crown + orange-red blossom patches
   gulmohar: {
     trunkH: 3.1, trunkR: 0.26, crownLobes: 8, spread: 3.0, height: 1.9,
-    hue: 0.26, sat: 0.50, light: 0.18, variance: 0.06, barkHue: 0.05, painted: true,
+    hue: 0.26, sat: 0.44, light: 0.33, variance: 0.06, barkHue: 0.05, painted: true,
     flowerColor: 0xd9481f
   },
   // Tall narrow columnar roadside tree, deep green
   ashoka: {
     trunkH: 3.0, trunkR: 0.2, crownLobes: 5, spread: 1.35, height: 3.6,
-    hue: 0.33, sat: 0.58, light: 0.12, variance: 0.04, barkHue: 0.06, painted: true
+    hue: 0.33, sat: 0.48, light: 0.27, variance: 0.04, barkHue: 0.06, painted: true
   },
   // Coconut / royal palm — bare ringed trunk, fronds on top
   palm: {
     trunkH: 6.2, trunkR: 0.19, crownLobes: 9, spread: 1.9, height: 0.55,
-    hue: 0.27, sat: 0.52, light: 0.17, variance: 0.04, barkHue: 0.09, painted: false
+    hue: 0.27, sat: 0.44, light: 0.32, variance: 0.04, barkHue: 0.09, painted: false
   },
   // Manicured ficus topiary balls — used along the library garden & forecourts
   ficus_topiary: {
     trunkH: 1.6, trunkR: 0.14, crownLobes: 4, spread: 1.05, height: 1.0,
-    hue: 0.30, sat: 0.52, light: 0.14, variance: 0.03, barkHue: 0.07, painted: false
+    hue: 0.30, sat: 0.44, light: 0.29, variance: 0.03, barkHue: 0.07, painted: false
   }
 };
 
@@ -124,7 +130,7 @@ export class VegetationLibrary {
         col.setHSL(
           profile.hue + hueVar,
           profile.sat - sun * 0.05,
-          profile.light + sun * 0.11
+          profile.light + sun * 0.09
         );
         colors[v * 3] = col.r;
         colors[v * 3 + 1] = col.g;

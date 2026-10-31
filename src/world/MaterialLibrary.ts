@@ -102,6 +102,11 @@ export class MaterialLibrary {
   public bareCompactedEarth!: THREE.MeshStandardMaterial;
   public wornApron!: THREE.MeshStandardMaterial;
   public graniteNosing!: THREE.MeshStandardMaterial;
+
+  /** Honed dark-grey granite: step treads at B12. `blackGranitePolished` (roughness
+   *  0.16, metalness 0.24) reads as a black mirror and made the entrance steps render
+   *  as glossy black voids, so the treads get their own honed stone instead. */
+  public graniteStepStone!: THREE.MeshStandardMaterial;
   public puddleWater!: THREE.MeshStandardMaterial;
 
   // ---- B12 Shri Krishna Bhawan specific finishes (video-matched) -----------------
@@ -574,12 +579,22 @@ export class MaterialLibrary {
       envMapIntensity: 1.4
     });
 
+    // Honed granite for the B12 entrance steps. Measured off the 360 walk at t=6 s:
+    // the treads are a mid-dark grey with visible grain, not a mirror.
+    this.graniteStepStone = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 2, 2, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 2, 2, false),
+      color: 0x6b665e,
+      roughness: 0.44,
+      metalness: 0.04
+    });
+
     // Dark polished granite — the stair nosing band and the plinth band at B12.
     this.graniteNosing = new THREE.MeshStandardMaterial({
       map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 2, 2, true),
       normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 2, 2, false),
-      color: 0x4a4642,
-      roughness: 0.28,
+      color: 0x8b857b,
+      roughness: 0.3,
       metalness: 0.06
     });
   }
@@ -595,9 +610,12 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 4, 3, true),
       normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.2, 0.2),
-      // 360 walk: diffuse (t=4 s) #a2988f, sunlit (t=124 s) #c9a07d. A dusty
-      // rose-taupe albedo, which is what the shaded end walls actually measure.
-      color: 0xb0a094,
+      // 360 walk: diffuse (t=4 s) #a2988f, sunlit (t=124 s) #c9a07d, and the
+      // `painted_plaster_wall` diffuse map averages a neutral (170,162,159), so the
+      // colour here IS the albedo. 0xb0a094 rendered mauve-grey and too dark; the
+      // footage is a warm tan. This is that warm tan, nudged up so lit faces land on
+      // the measured #c9a07d instead of falling short of it.
+      color: 0xc9b098,
       roughness: 0.86,
       metalness: 0.0
     });
