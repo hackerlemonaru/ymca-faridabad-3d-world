@@ -517,31 +517,36 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         const nrm = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((rampHalfW - 0.06) * edge);
         return new THREE.Vector3(p.x + nrm.x, topAt(i), p.z + nrm.z);
       });
-      // Walk the run, dropping a post every 1.5 m and drawing three tubes between posts.
+      // Walk the run, dropping a post every ~1.5 m and drawing three CONTINUOUS tubes
+      // between the posts. v12e drew one tube per 0.2 m polyline step, which rendered as
+      // a row of stubs instead of a handrail.
       let acc = 0;
-      let carried = 0;
+      let segStart = railPts[0];
       for (let i = 1; i < railPts.length; i++) {
-        const a = railPts[i - 1];
         const b = railPts[i];
-        const len = a.distanceTo(b);
-        acc += len;
-        if (acc >= 1.5 || i === railPts.length - 1) {
+        acc += railPts[i - 1].distanceTo(b);
+        if (acc >= 1.4 || i === railPts.length - 1) {
+          const a2 = segStart;
+          const len = a2.distanceTo(b);
+          const yaw = Math.atan2(-(b.z - a2.z), b.x - a2.x);
+          const tilt = Math.atan2(b.y - a2.y, Math.hypot(b.x - a2.x, b.z - a2.z));
           for (const h of [0.34, 0.68, 1.02]) {
-            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len + 0.02, 8), mats.chromeMetal);
-            tube.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + h, (a.z + b.z) * 0.5);
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len + 0.04, 8), mats.chromeMetal);
+            tube.position.set((a2.x + b.x) * 0.5, (a2.y + b.y) * 0.5 + h, (a2.z + b.z) * 0.5);
             tube.rotation.order = 'YXZ';
-            tube.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
-            tube.rotation.z = Math.PI * 0.5 + Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
+            tube.rotation.y = yaw;
+            tube.rotation.z = Math.PI * 0.5 + tilt;
+            tube.castShadow = true;
             group.add(tube);
           }
           const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.06, 8), mats.chromeMetal);
-          post.position.set(a.x, a.y + 0.53, a.z);
+          post.position.set(a2.x, a2.y + 0.53, a2.z);
+          post.castShadow = true;
           group.add(post);
+          segStart = b;
           acc = 0;
         }
-        carried++;
       }
-      void carried;
     }
   };
 
