@@ -209,8 +209,8 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // In 01/14 s the facade is broken by two full-height sienna-brown bands either side of
   // the porch, plus the corner piers. They are the strongest vertical line on the block
   // and without them the elevation reads as an unbroken sheet of plaster.
-  for (const u of [cx - 6.6, cx + 6.6, B.minX + 0.55, B.maxX - 0.55]) {
-    box(1.5, topY - plinth, 0.34, u, plinth + (topY - plinth) * 0.5, entryZ + entryS * 0.17, mats.columnBandRust);
+  for (const u of [cx - 6.6, cx + 6.6, B.minX + 0.5, B.maxX - 0.5]) {
+    box(0.95, topY - plinth, 0.3, u, plinth + (topY - plinth) * 0.5, entryZ + entryS * 0.15, mats.columnBandRust);
   }
 
   // ---- Canopy: white slab on three soffit beams, blue board on the fascia

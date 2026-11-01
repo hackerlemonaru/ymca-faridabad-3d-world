@@ -634,7 +634,7 @@ export class MaterialLibrary {
       // exposure at 1.18. So the tint is set well above the measurement: dividing the
       // target by the map's mean gives roughly this figure. Chasing the measurement
       // directly as a tint is what kept the block two stops dark.
-      color: 0xe8dbcc,
+      color: 0xdfd0bb,
       roughness: 0.86,
       metalness: 0.0
     });
@@ -652,7 +652,9 @@ export class MaterialLibrary {
 
     this.columnBandRust = new THREE.MeshStandardMaterial({
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
-      color: 0x9c6f5e,
+      // Same sink as `renderTan`: the plaster map averages 0.67, so a tint equal to the
+      // measured sienna (#8a5f52) rendered as near-maroon. Lifted, and slightly desaturated.
+      color: 0xd2a189,
       roughness: 0.84,
       metalness: 0.0
     });
