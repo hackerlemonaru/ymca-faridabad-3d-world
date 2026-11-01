@@ -503,7 +503,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         const p1 = kp[i + 1];
         const len = p0.distanceTo(p1);
         if (len < 0.02) continue;
-        const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, len + 0.03), mats.renderTan);
+        const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, len + 0.03), mats.graniteStepStone);
         kerb.position.set((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 + 0.08, (p0.z + p1.z) * 0.5);
         kerb.rotation.order = 'YXZ';
         kerb.rotation.y = Math.atan2(-(p1.z - p0.z), p1.x - p0.x) - Math.PI * 0.5;
@@ -512,6 +512,28 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         kerb.castShadow = true;
         group.add(kerb);
       }
+    }
+
+    // SOLID CURVED BASE. In the footage the ramp is not a deck floating on legs: the
+    // arc sits on a continuous black polished-granite plinth that runs from the paving
+    // up to the walking surface (see 05_arc_ramp_and_tree.jpg, t=24 s). Without it the
+    // deck read as a thin plank hovering above the pavers.
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      if (len < 0.02) continue;
+      const h = Math.max(0.14, (topAt(i) + topAt(i + 1)) * 0.5);
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(rampHalfW * 2 + 0.1, h, len + 0.07),
+        mats.blackGranitePolished
+      );
+      base.position.set((a.x + b.x) * 0.5, h * 0.5, (a.z + b.z) * 0.5);
+      base.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x) - Math.PI * 0.5;
+      base.name = 'b12-ramp-base';
+      base.castShadow = true;
+      base.receiveShadow = true;
+      group.add(base);
     }
 
     // Cheek wall. Real ramps have a solid face closing the space between the ramp and
@@ -533,7 +555,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         const segLen = (pts[i].distanceTo(pts[i + 1]) / segs) + 0.02;
         const cxx = cx + side * (inner + w * 0.5);
         const zz = pts[i].z + (pts[i + 1].z - pts[i].z) * t0;
-        const cheek = box(w, hh, segLen, cxx, hh * 0.5, zz, mats.renderTan);
+        const cheek = box(w, hh, segLen, cxx, hh * 0.5, zz, mats.blackGranitePolished);
         cheek.name = 'b12-ramp-cheek';
       }
     }
@@ -559,36 +581,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         const nrm = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((rampHalfW - 0.06) * edge);
         return new THREE.Vector3(p.x + nrm.x, topAt(i), p.z + nrm.z);
       });
-      // Walk the run, dropping a post every ~1.5 m and drawing three CONTINUOUS tubes
-      // between the posts. v12e drew one tube per 0.2 m polyline step, which rendered as
-      // a row of stubs instead of a handrail.
-      let acc = 0;
-      let segStart = railPts[0];
-      for (let i = 1; i < railPts.length; i++) {
-        const b = railPts[i];
-        acc += railPts[i - 1].distanceTo(b);
-        if (acc >= 1.4 || i === railPts.length - 1) {
-          const a2 = segStart;
-          const len = a2.distanceTo(b);
-          const yaw = Math.atan2(-(b.z - a2.z), b.x - a2.x);
-          const tilt = Math.atan2(b.y - a2.y, Math.hypot(b.x - a2.x, b.z - a2.z));
-          for (const h of [0.34, 0.68, 1.02]) {
-            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len + 0.04, 8), mats.chromeMetal);
-            tube.position.set((a2.x + b.x) * 0.5, (a2.y + b.y) * 0.5 + h, (a2.z + b.z) * 0.5);
-            tube.rotation.order = 'YXZ';
-            tube.rotation.y = yaw;
-            tube.rotation.z = Math.PI * 0.5 + tilt;
-            tube.castShadow = true;
-            group.add(tube);
-          }
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.06, 8), mats.chromeMetal);
-          post.position.set(a2.x, a2.y + 0.53, a2.z);
-          post.castShadow = true;
-          group.add(post);
-          segStart = b;
-          acc = 0;
-        }
-      }
+      // Vertical stainless balusters on a 170 mm pitch under a top rail and a mid rail.
+      // The footage railing is NOT three bare tubes: it is a bar grille, and the bare
+      // tubes were why the ramp balustrade read as white piping (image-15).
+      balusterRun(railPts, 1.06, mats.chromeMetal, group, 0.17);
     }
   };
 
@@ -768,9 +764,17 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));      group.add(nose);
     }
 
+    // Railing: vertical bar grille on both sides, exactly as in 03_north_stair_tower.jpg.
+    // Four floating tubes read as a smooth ribbon in every render (image-15).
     for (const e of [-1, 1]) {
       const xr = flightCX + e * (flightW * 0.5 - 0.09);
-      tubeRail(xr, y0, z0, xr, y1, z1);
+      balusterRun(
+        [new THREE.Vector3(xr, y0, z0), new THREE.Vector3(xr, y1, z1)],
+        1.05,
+        mats.chromeMetal,
+        group,
+        0.15
+      );
     }
   };
 
