@@ -132,7 +132,7 @@ export class VegetationLibrary {
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       vertexColors: true,
-      alphaTest: 0.42,
+      alphaTest: 0.48,
       side: THREE.DoubleSide,
       roughness: 0.92,
       metalness: 0.0
@@ -163,7 +163,7 @@ export class VegetationLibrary {
   ): THREE.BufferGeometry {
     const parts: THREE.BufferGeometry[] = [];
     const seed = variant * 37 + species.length * 11;
-    const cards = species === 'palm' ? 18 : 34;
+    const cards = species === 'palm' ? 22 : 52;
     const crownY = profile.trunkH + profile.height * 0.55;
     const rx = profile.spread * (species === 'ashoka' ? 0.72 : 1.0);
     const ry = profile.height * (species === 'ashoka' ? 1.25 : 1.0);
@@ -199,7 +199,7 @@ export class VegetationLibrary {
       const m = new THREE.Matrix4().compose(
         pos,
         q,
-        new THREE.Vector3(size * profile.spread * 0.40, size * profile.spread * 0.35, 1)
+        new THREE.Vector3(size * profile.spread * 0.46, size * profile.spread * 0.40, 1)
       );
 
       const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
