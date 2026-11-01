@@ -622,9 +622,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // the flight goes 2.6 -> 3.3 m wide. v20 read as a cramped fire escape (img-1).
   const bayHalf = 5.2;                       // 10.4 m bay between the piers
   const landDeep = 2.6;                      // landing depth along the face
-  const flightW = 3.3;                       // 3.3 m wide flight
-  const backGap = 0.55;                      // wall -> back of the stairwell
-  const outerGap = 0.35;                     // outer face -> parapet line
+  const flightW = 3.8;                       // 3.8 m wide flight
+  const backGap = 0.35;                      // wall -> back of the stairwell
+  const outerGap = 0.25;                     // outer face -> parapet line
   const slabT = 0.24;
 
   const zIn = stairCZ + bayHalf;             // "south" end of the bay
@@ -658,8 +658,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   for (const [u, w] of stairFaceBays) windowUnit(stairAxis, u, plinth + 1.85, w, 1.9);
 
   // ---- The two sienna piers that frame the stairwell, grade to parapet -------
-  for (const zc of [zIn + 0.6, zOut - 0.6]) {
-    box(1.25, topY + 0.9, 1.2, outX(bayFace - 0.62), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
+  // Piers slimmed to 0.95 m and pulled to the bay ends: at 1.25 m they ate the bay and
+  // made a 10.4 m stairwell read as cramped from the ground.
+  for (const zc of [zIn + 0.5, zOut - 0.5]) {
+    box(0.95, topY + 0.9, 1.0, outX(bayFace - 0.5), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
   }
 
   /** Four stainless tubes on posts between two points, sat on a base height. */
@@ -703,9 +705,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const midY = (y0 + y1) * 0.5;
 
     // sloped stringer band under the treads (solid side profile)
-    const band = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.34, dev + 0.1), mats.renderTan);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.62, dev + 0.1), mats.renderTan);
     band.rotation.x = sgn * pitch;
-    band.position.set(flightCX, midY - (0.34 * 0.5) / Math.cos(pitch) - 0.1, (z0 + z1) * 0.5);
+    band.position.set(flightCX, midY - (0.62 * 0.5) / Math.cos(pitch) - 0.08, (z0 + z1) * 0.5);
     band.castShadow = true;
     band.receiveShadow = true;
     group.add(band);
@@ -737,10 +739,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
   /** A landing: full stairwell depth, with its drop edge and soffit. */
   const landing = (y: number, zMid: number) => {
-    box(flightW + 0.4, 0.24, landDeep, flightCX, y - 0.12, zMid, mats.renderTan);
-    box(0.24, 0.5, landDeep, outX(bayFace - 0.28), y - 0.37, zMid, mats.renderTan);
-    for (const zz of [zMid - 0.8, zMid + 0.8]) {
-      box(flightW + 0.3, 0.36, 0.18, flightCX, y - 0.42, zz, mats.renderTan);
+    // full stairwell depth, and a deep drop beam on the open edge
+    box(bayFace - 0.15, 0.26, landDeep, outX((bayFace - 0.15) * 0.5), y - 0.13, zMid, mats.renderTan);
+    box(0.26, 0.62, landDeep, outX(bayFace - 0.3), y - 0.44, zMid, mats.renderTan);
+    for (const zz of [zMid - 0.85, zMid + 0.85]) {
+      box(bayFace - 0.3, 0.44, 0.2, outX((bayFace - 0.3) * 0.5), y - 0.46, zz, mats.renderTan);
     }
   };
 
