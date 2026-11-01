@@ -1204,7 +1204,10 @@ function buildGrounds(
       lawnMat
     );
     lawn.rotation.x = -Math.PI * 0.5;
-    lawn.position.set((bedX0 + bedX1) * 0.5, 0.03, (gz0 + gz1) * 0.5);
+    // y = 0.05, not 0.03: the `slab()` helper draws a 40 mm box CENTRED on its y, so the
+    // concrete apron east of the block has its top face at 0.032 and was sitting 2 mm
+    // proud of the lawn, which is why the grass only showed in the strip beyond it.
+    lawn.position.set((bedX0 + bedX1) * 0.5, 0.05, (gz0 + gz1) * 0.5);
     lawn.receiveShadow = true;
     group.add(lawn);
 
