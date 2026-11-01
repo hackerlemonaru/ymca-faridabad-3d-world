@@ -602,7 +602,15 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // and the balconies to the opposite one, with everything else following automatically.
   //   STAIR_SIDE = +1  ->  stair on the EAST face  (B.maxX), balconies WEST
   //   STAIR_SIDE = -1  ->  stair on the WEST face  (B.minX), balconies EAST
-  const STAIR_SIDE = 1 as 1 | -1;
+  // Overridable at runtime from the URL, so the correct side can be settled on the live
+  // site in one reload instead of a rebuild per guess:
+  //     ?stair=east   (default)  stair on the east face, balconies west
+  //     ?stair=west              stair on the west face, balconies east
+  const qs =
+    typeof window !== 'undefined' && window.location
+      ? new URLSearchParams(window.location.search).get('stair')
+      : null;
+  const STAIR_SIDE: 1 | -1 = qs === 'west' ? -1 : 1;
   const stairSide: number = STAIR_SIDE;
   const balcSide: number = -STAIR_SIDE;
   const stairX = stairSide > 0 ? B.maxX : B.minX;
