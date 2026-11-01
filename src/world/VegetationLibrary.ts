@@ -173,10 +173,10 @@ export class VegetationLibrary {
     // different heights and radii, so that is what is built: each clump gets its own
     // centre, its own radius, and its own card fan, and the clumps drift outward from the
     // crown axis at uneven angles.
-    const clumps = species === 'palm' ? 7 : 4 + Math.floor(this.rand(seed * 1.7) * 3);
+    const clumps = species === 'palm' ? 8 : 5 + Math.floor(this.rand(seed * 1.7) * 3);
     const Z = new THREE.Vector3(0, 0, 1);
     const tint = new THREE.Color();
-    const cardsPerClump = species === 'palm' ? 8 : 11;
+    const cardsPerClump = species === 'palm' ? 10 : 17;
 
     for (let c = 0; c < clumps; c++) {
       // clump centre: random angle, radius biased to the outside, vertical spread wide
@@ -186,7 +186,7 @@ export class VegetationLibrary {
       const ccx = Math.cos(ang) * rx * out;
       const ccz = Math.sin(ang) * rx * out;
       const ccy = crownY + up * ry * 0.55;
-      const cR = (species === 'ashoka' ? 0.8 : 0.62) * (0.72 + 0.5 * this.rand(c * 9.1 + seed));
+      const cR = (species === 'ashoka' ? 0.85 : 0.7) * (0.78 + 0.5 * this.rand(c * 9.1 + seed));
 
       for (let i = 0; i < cardsPerClump; i++) {
         // RANDOM direction, not a lattice: the lattice was the other half of the "ball"
@@ -212,7 +212,7 @@ export class VegetationLibrary {
           new THREE.Quaternion().setFromAxisAngle(Z, this.rand(c * 11 + i * 5.5 + seed) * Math.PI * 2)
         );
 
-        const size = 1.35 * (0.7 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
+        const size = 1.6 * (0.72 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
         const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
         plane.applyMatrix4(
           new THREE.Matrix4().compose(

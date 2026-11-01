@@ -792,14 +792,36 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     }
   };
 
-  /** A landing: full stairwell depth, with its drop edge and soffit. */
-  const landing = (y: number, zMid: number) => {
+  /**
+   * A landing: full stairwell depth, its drop beam, and the balustrade along the open
+   * edge. The rail matters as much as the slab — in `03_north_stair_tower.jpg` every
+   * landing is fenced on its open face, and a landing without one reads as a shelf.
+   */
+  const landing = (y: number, zMid: number, isFloor: boolean) => {
     // full stairwell depth, and a deep drop beam on the open edge
     box(bayFace - 0.15, 0.26, landDeep, outX((bayFace - 0.15) * 0.5), y - 0.13, zMid, mats.renderTan);
     box(0.26, 0.62, landDeep, outX(bayFace - 0.3), y - 0.44, zMid, mats.renderTan);
     for (const zz of [zMid - 0.85, zMid + 0.85]) {
       box(bayFace - 0.3, 0.44, 0.2, outX((bayFace - 0.3) * 0.5), y - 0.46, zz, mats.renderTan);
     }
+
+    // Storey landings carry a deeper fascia band — the horizontal banding that dominates
+    // the tower in the footage.
+    if (isFloor) {
+      box(bayFace - 0.05, 0.34, landDeep + 0.06, outX((bayFace - 0.05) * 0.5), y - 0.30, zMid, mats.columnBandRust);
+    }
+
+    // balustrade on the open edge of the landing
+    balusterRun(
+      [
+        new THREE.Vector3(outX(bayFace - 0.26), y, zMid - landDeep * 0.5),
+        new THREE.Vector3(outX(bayFace - 0.26), y, zMid + landDeep * 0.5)
+      ],
+      1.05,
+      mats.chromeMetal,
+      group,
+      0.15
+    );
   };
 
   // Half-level loop. k counts HALF storeys, and the landing at level k alternates ends:
@@ -808,7 +830,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   const zN = zOut + landDeep;
   for (let k = 0; k < B.floors * 2; k++) {
     const y = plinth + k * rise;
-    landing(y, (k % 2 === 0) ? zIn - landDeep * 0.5 : zOut + landDeep * 0.5);
+    landing(y, (k % 2 === 0) ? zIn - landDeep * 0.5 : zOut + landDeep * 0.5, k % 2 === 0);
     if (k % 2 === 0) flight(zS, zN, y, y + rise);
     else flight(zN, zS, y, y + rise);
   }
@@ -1137,11 +1159,49 @@ function buildGrounds(
     // red brick paver walk along the flank
     slab(walkX1 - walkX0, gz1 - gz0, (walkX0 + walkX1) * 0.5, (gz0 + gz1) * 0.5, 0.018, mats.paverBrickRed);
 
-    // the lawn. One plane, sitting just proud of the paving, so nothing else can show
-    // through and there is no "brown slab" in the bed.
+    // THE LAWN. `mats.grassLawn` is the campus-wide ground material and it is built on an
+    // aerial grass-and-rock photogrammetry tile — on a 20 x 56 m plane it renders as bare
+    // grey gravel, which is what the user saw instead of grass. This is a purpose-made
+    // patchy lawn instead: mottled greens with dry brown patches, as in
+    // `06_south_side_garden_bed.jpg`.
+    // (guarded: the layout check harness runs this file under plain Node, with no DOM)
+    const lawnCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+    if (lawnCanvas) lawnCanvas.width = lawnCanvas.height = 512;
+    const lg = lawnCanvas?.getContext('2d');
+    if (lg) {
+      lg.fillStyle = '#4a5c2e';
+      lg.fillRect(0, 0, 512, 512);
+    }
+    const lr = (n: number) => {
+      const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    for (let i = 0; lg && i < 2600; i++) {
+      const x = lr(i * 1.7) * 512;
+      const y = lr(i * 2.3) * 512;
+      const dry = lr(i * 5.1);
+      const g0 = 78 + lr(i * 3.1) * 70;
+      const r0 = dry > 0.82 ? 92 + lr(i * 7.7) * 40 : g0 * 0.55;
+      const b0 = 26 + lr(i * 9.7) * 26;
+      lg.fillStyle = `rgba(${r0 | 0},${g0 | 0},${b0 | 0},${0.35 + lr(i * 11.3) * 0.45})`;
+      lg.beginPath();
+      lg.ellipse(x, y, 3 + lr(i * 13.1) * 9, 2 + lr(i * 17.3) * 6, lr(i * 19.7) * Math.PI, 0, Math.PI * 2);
+      lg.fill();
+    }
+    const lawnTex = lawnCanvas ? new THREE.CanvasTexture(lawnCanvas) : null;
+    if (lawnTex) {
+      lawnTex.wrapS = lawnTex.wrapT = THREE.RepeatWrapping;
+      lawnTex.repeat.set(7, 18);
+      lawnTex.colorSpace = THREE.SRGBColorSpace;
+      lawnTex.anisotropy = 4;
+    }
+    const lawnMat = lawnTex
+      ? new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.97, metalness: 0 })
+      : mats.grassLawn;
+
     const lawn = new THREE.Mesh(
       new THREE.PlaneGeometry(bedX1 - bedX0, gz1 - gz0),
-      mats.grassLawn
+      lawnMat
     );
     lawn.rotation.x = -Math.PI * 0.5;
     lawn.position.set((bedX0 + bedX1) * 0.5, 0.03, (gz0 + gz1) * 0.5);
