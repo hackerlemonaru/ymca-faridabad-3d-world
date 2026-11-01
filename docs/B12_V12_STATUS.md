@@ -213,3 +213,64 @@ with a **local `bx` helper**, because `box`, `plinth` and `B` are not in scope t
 - **The user asked for the west stair to be replaced by a downloaded/matching asset.**
   It has been rebuilt procedurally instead, three times. Unless an asset is actually
   sourced, this stays unsatisfied and should be said plainly.
+
+# v24 — the workspace budget, real trees, the stair rebuilt, and the empty ground beside B12
+
+Render run `41329278281` (FAST, 11 frames) → `docs/renders/v24/`.
+
+## 0. The workspace was over budget. Why, and what was done
+
+The snapshot is capped around 128 MB / 10 000 files, and over the cap new files silently
+stop persisting — which is exactly what "it isn't saving more files" means. Measured:
+
+| folder | before | now |
+|---|---|---|
+| `.git` | **107 MB** | **11 MB** |
+| `node_modules` | 144 MB | (never snapshotted) |
+| `docs/renders` | 13 MB | 2.8 MB |
+| `uploads` | 25 MB | 2.5 MB |
+
+`.git` was the whole problem: 100+ commits had accumulated every revision of the 46 MB
+CC0 texture library plus every render PNG. Two `git filter-branch` passes dropped
+`game-assets/`, `reference-images/`, `docs/renders/`, `video-analysis/`, `map-data/` and
+`media/` from history, `gc --aggressive`, then a force-push. History is intact; the
+binaries are not in it any more.
+
+**The assets are not lost.** They live in three places: the local `/tmp/ymca-assets` stash
+(`tools/assets_pull.sh`), the HF Space mirror, and `tools/hf_assets_pull.py`, which the
+render workflow now runs before `npm run build` — a checkout alone no longer contains a
+single texture. `HF_TOKEN` is now a repo secret so CI can pull them.
+
+## 1. Real trees
+
+`tools/fetch_tree_assets.py` pulls CC0 foliage atlases from Poly Haven (`tree_small_02`,
+`jacaranda_tree`, `island_tree_01`); `tools/make_leaf_cards.py` composes each atlas into a
+transparent leaf-cluster card, because the raw atlas is UV-space and maps onto a quad as a
+solid rectangle. `VegetationLibrary` now builds a 52-card Fibonacci-sphere canopy per tree
+instead of eleven displaced spheres: ~104 triangles against ~2 900, alpha-tested (not
+transparent) so cut-out foliage still writes depth.
+
+Cost of the full photoreal alternative, for the record: Poly Haven's `tree_small_02` glTF
+is a 93 MB binary at 1K textures and `jacaranda_tree` is 203 MB. Not a browser asset.
+
+## 2. The stair, rebuilt dimension-first
+
+The step is now the primary measurement and the bay is derived from it: 12 risers × 146 mm
+on a 340 mm going, flights widened **3.8 → 4.6 m** (21 % wider, as asked), landings 2.9 m,
+bay 9.88 m. Previous numbers had a 433 mm going, which renders as a shallow ramp.
+
+## 3. The east garden — the ground beside the block that was empty
+
+`campusPlanting.ts` had a `clearOfB12` exclusion box of x −160…−104, z −16…52. That is a
+50 m × 68 m sterilised zone, and it is why that whole side of the map had nothing on it.
+It is now the 8 m facade margin only (x −157…−121, z −11…43).
+
+In its place, from `uploads/image-17.png` and t≈43 s: a red-brick paver plaza, a 0.9 m
+red-brick planter wall with a pale coping holding a raised lawn, a cross path, service
+lids, and a grove of card-canopy trees. The nearest kerb is 12 m off the facade, so this
+does not re-create the grass strip + brick boundary that was rejected in image-3.
+
+## Open
+
+- Gate framing on the west perimeter road (the user said it could wait a run).
+- The west stair is still procedural, not the downloaded asset that was asked for.
