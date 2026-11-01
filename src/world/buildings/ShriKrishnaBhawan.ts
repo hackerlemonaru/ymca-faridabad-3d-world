@@ -290,7 +290,13 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Recessed pane, set back inside the frame. There used to be a second, opaque BLACK
     // panel 0.04 m in FRONT of the glass; that is what made every window on the block
     // read as a black rectangle with white sticks in front of it. Glass only now.
-    place(w, h, 0.06, u, y, -0.07, mats.glazingDarkRecess, false);
+    // Glass sits IN FRONT of the wall plane, behind the frame members. At -0.07 it was
+    // buried inside the solid wall and the windows rendered as empty frames showing
+    // plaster — the surround was correct, the pane simply was not there.
+    place(w, h, 0.05, u, y, 0.03, mats.glazingDarkRecess, false);
+    // Dark reveal: a slightly larger dark panel behind the glass so the opening reads as
+    // a recess with depth rather than a sheet of glass stuck on the render.
+    place(w + 0.16, h + 0.16, 0.02, u, y, 0.005, mats.darkBrownTrim, false);
     // Horizontal transom, one third down: the footage shows a top-light over a
     // lower fixed panel on every window.
     place(w, 0.1, 0.05, u, y + h * 0.5 - h * 0.34, -0.02, mats.windowSurround, false);
