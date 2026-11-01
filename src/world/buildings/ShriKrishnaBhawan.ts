@@ -500,31 +500,45 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // =====================================================================
   // 4. WEST LONG FACE — THE OPEN EXTERNAL STAIR  (footage 152–176 s)
   //
-  // MEASURED off the grid-overlay pass on t=172:
-  //   storey spacing on the face .... 135 px  -> 3.5 m  (1 m = 38.6 px)
-  //   stair bay between the piers .... 275 px  -> 7.1 m clear
-  //   each flight's clear width ...... ~95 px  -> 2.4 m
-  //   landing depth at each end ...... ~78 px  -> 2.0 m
-  // So the bay is 6.6 m clear between 1.0 m piers, it stands 5.6 m proud of the wall,
-  // and the flights are 2.4 m wide — nearly double what v11 had. That is the
-  // "decrease how wide it was, increase its breadth" note.
+  // MEASURED off the grid overlay on t=172:
+  //   storey spacing on the face .... 135 px -> 3.5 m   (1 m = 38.6 px)
+  //   stair bay between the piers .... 275 px -> 7.1 m
+  //   each flight's clear width ...... ~95 px -> 2.4 m
+  //   landing depth at each end ...... ~78 px -> 2.0 m
+  // so: 6.6 m clear bay, 2.4 m flights, 2.6 m flight run. Nearly double v11's widths.
+  //
+  // WHAT WENT WRONG IN v11/v12a and how it is built now:
+  //  * the flights floated free of the landings  -> every flight slab now buries its ends
+  //    0.12 m into the landing it lands on, and is hung from a stringer under each edge
+  //  * the landings cantilevered off the wall    -> two outer columns carry every landing
+  //  * the "piers" were 5.6 m deep fin walls and read as a huge blank sienna slab
+  //    -> 0.75 m square columns instead
+  //  * rails were three floating tubes          -> balusterRun() vertical bar grilles
   // =====================================================================
   const stairX = B.minX;                     // west wall plane
   const outX = (d: number) => stairX - d;    // outward = away from the block
   const stairCZ = cz - 1.0;
-  const clearHalf = 3.3;                     // 6.6 m clear between the piers
-  const pierT = 1.0;
-  const finProj = 5.6;                       // projection past the facade
-  const flightW = 2.4;
-  const landDeep = 2.0;
+  const clearHalf = 3.3;                     // 6.6 m clear between the columns
+  const finProj = 5.4;                       // total projection past the facade
+  const flightW = 2.4;                       // 2.4 m clear flight
+  const landDeep = 2.0;                      // 2.0 m landing
+  const slabT = 0.26;
 
-  // Window bays either side of the bay, on the same face.
+  const zIn = stairCZ + clearHalf;           // south end of the bay
+  const zOut = stairCZ - clearHalf;          // north end
+  const runZ = clearHalf * 2 - landDeep * 2; // 2.6 m flight run
+  const rise = storeyH * 0.5;                // 1.75 m per flight
+  const wallX = outX(0.2);
+  const flightD = Math.hypot(runZ, rise);    // developed flight length
+  const pitch = Math.atan2(rise, runZ);      // ~34 deg
+
+  // Window bays either side of the stair bay, on the same face.
   const stairFaceBays: Array<[number, number]> = [
-    [cz - 16.0, 2.3],
+    [cz - 16.4, 2.3],
     [cz - 12.6, 2.3],
     [cz + 5.6, 2.3],
-    [cz + 9.0, 2.3],
-    [cz + 12.6, 1.7]
+    [cz + 9.2, 2.3],
+    [cz + 13.0, 1.7]
   ];
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
@@ -532,56 +546,77 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   }
   for (const [u, w] of stairFaceBays) windowUnit('x-', u, plinth + 1.8, w, 1.5);
 
-  // The two piers, full height, sienna-brown like the footage.
-  for (const u of [stairCZ - clearHalf - pierT * 0.5, stairCZ + clearHalf + pierT * 0.5]) {
-    box(finProj, topY + 0.9, pierT, outX(finProj * 0.5), (topY + 0.9) * 0.5, u, mats.columnBandRust);
+  // ---- The two columns that carry the whole stair --------------------------
+  for (const zc of [zIn - 0.45, zOut + 0.45]) {
+    box(0.75, topY + 0.9, 0.75, outX(finProj - 0.45), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
   }
 
-  const zIn = stairCZ + clearHalf;           // south end of the bay
-  const zOut = stairCZ - clearHalf;          // north end
-  const runLen = clearHalf * 2 - landDeep * 2;   // 2.6 m — a 34-degree pitch
-  const rise = storeyH * 0.5;
-  const wallX = outX(0.2);
-
-  /** A solid flight: one slab at the pitch, landing exactly on both landings. */
+  /**
+   * One flight, from a landing top at (z0, y0) to the next at (z1, y1).
+   * The slab's TOP face is put exactly through both landing levels, so there is no step
+   * up or down where flight meets landing, and no gap either.
+   */
   const flight = (x: number, z0: number, z1: number, y0: number, y1: number) => {
-    const dz = z1 - z0;
-    const dy = y1 - y0;
-    const len = Math.hypot(dz, dy);
-    const pitch = Math.atan2(dy, Math.abs(dz));
-    // +0.5 m of overshoot at each end: the slab buries itself in both landings, which is
-    // what stops the hairline gaps between flight and landing.
-    const slab = new THREE.Mesh(
-      new THREE.BoxGeometry(flightW, 0.34, len + 0.5),
+    const sgn = Math.sign(z1 - z0) || 1;
+    const len = Math.abs(z1 - z0);
+    const centreY = (y0 + y1) * 0.5 - (slabT * 0.5) / Math.cos(pitch);
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(flightW, slabT, Math.hypot(len, y1 - y0) + 0.24),
       mats.renderTan
     );
-    slab.rotation.x = Math.sign(dz) * pitch;
-    slab.position.set(x, (y0 + y1) * 0.5 - 0.17, (z0 + z1) * 0.5);
-    slab.castShadow = true;
-    slab.receiveShadow = true;
-    group.add(slab);
+    m.rotation.x = sgn * pitch;
+    m.position.set(x, centreY, (z0 + z1) * 0.5);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    group.add(m);
 
-    // Tread nosings on the sloped top.
+    // Stringer under each edge — this is what makes it read as a real flight rather than
+    // a floating plank.
+    for (const e of [-1, 1]) {
+      const str = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.5, Math.hypot(len, y1 - y0) + 0.1),
+        mats.renderTan
+      );
+      str.rotation.x = sgn * pitch;
+      str.position.set(x + e * (flightW * 0.5 - 0.09), centreY - (slabT * 0.5 + 0.24) / Math.cos(pitch), (z0 + z1) * 0.5);
+      str.castShadow = true;
+      group.add(str);
+    }
+
+    // Tread nosings sitting on the slab.
     const steps = 9;
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;
-      const z = z0 + dz * t;
-      const y = y0 + dy * t;
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.05, Math.abs(dz) / steps + 0.02), mats.graniteStepStone);
-      nose.rotation.x = Math.sign(dz) * pitch;
-      nose.position.set(x, y + 0.035, z);
-      nose.castShadow = true;
+      const nose = new THREE.Mesh(
+        new THREE.BoxGeometry(flightW - 0.04, 0.045, Math.abs(z1 - z0) / steps + 0.04),
+        mats.graniteStepStone
+      );
+      nose.rotation.x = sgn * pitch;
+      nose.position.set(x, y0 + (y1 - y0) * t + 0.02, z0 + (z1 - z0) * t);
       group.add(nose);
     }
 
-    // Bar balustrade on both edges of the flight.
+    // Bar balustrade up both edges of the flight.
     for (const e of [-1, 1]) {
-      const xr = x + e * (flightW * 0.5 - 0.05);
-      const pts = [
-        new THREE.Vector3(xr, y0, z0),
-        new THREE.Vector3(xr, y1, z1)
-      ];
-      balusterRun(pts, 1.02, mats.chromeMetal, group, 0.17);
+      const xr = x + e * (flightW * 0.5 - 0.06);
+      balusterRun(
+        [new THREE.Vector3(xr, y0, z0), new THREE.Vector3(xr, y1, z1)],
+        1.02,
+        mats.chromeMetal,
+        group,
+        0.17
+      );
+    }
+  };
+
+  /** A landing: slab spanning wall -> outer column, with its leading-edge beam. */
+  const landing = (y: number, zMid: number) => {
+    box(finProj - 0.15, 0.22, landDeep, outX((finProj - 0.15) * 0.5), y - 0.11, zMid, mats.renderTan);
+    // beam under the outer edge, dropped so the slab sits on it
+    box(0.22, 0.4, landDeep, outX(finProj - 0.28), y - 0.42, zMid, mats.renderTan);
+    // beam under the two side edges
+    for (const zz of [zMid - landDeep * 0.5 + 0.11, zMid + landDeep * 0.5 - 0.11]) {
+      box(finProj - 0.3, 0.34, 0.18, outX((finProj - 0.3) * 0.5), y - 0.39, zz, mats.renderTan);
     }
   };
 
@@ -590,12 +625,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const yMid = y0 + rise;
     const y1 = y0 + storeyH;
 
-    const innerX = outX(1.35);
-    const outerX = outX(1.35 + flightW + 0.25);
+    const innerX = outX(1.30 + flightW * 0.5);
+    const outerX = outX(1.30 + flightW * 0.5 + flightW + 0.22);
 
-    // Landings: full clear width, at both ends, every floor.
-    box(finProj - 0.45, 0.2, landDeep, outX(finProj * 0.5), y0, zIn - landDeep * 0.5, mats.renderTan);
-    box(finProj - 0.45, 0.2, landDeep, outX(finProj * 0.5), yMid, zOut + landDeep * 0.5, mats.renderTan);
+    landing(y0, zIn - landDeep * 0.5);
+    landing(yMid, zOut + landDeep * 0.5);
 
     const zUp0 = zIn - landDeep;
     const zUp1 = zOut + landDeep;
@@ -608,67 +642,60 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       flight(innerX, zUp1, zUp0, yMid, y1);
     }
 
-    // ---- DOORWAY INTO THE BLOCK, every floor -----------------------------
-    const doorW = 1.6;
+    // ---- DOORWAY INTO THE BLOCK, at every floor --------------------------
+    const doorW = 1.7;
     const doorH = 2.4;
-    const doorZ = f % 2 === 0 ? stairCZ : stairCZ;
     const wallSpanZ = clearHalf * 2 + 0.4;
-    const wA = doorZ - doorW * 0.5;
-    const wB = doorZ + doorW * 0.5;
+    const wA = stairCZ - doorW * 0.5;
+    const wB = stairCZ + doorW * 0.5;
     const leftLen = wA - (stairCZ - wallSpanZ * 0.5);
     const rightLen = (stairCZ + wallSpanZ * 0.5) - wB;
     if (leftLen > 0.05) box(0.4, storeyH, leftLen, wallX, y0 + storeyH * 0.5, stairCZ - wallSpanZ * 0.5 + leftLen * 0.5, mats.renderTan);
     if (rightLen > 0.05) box(0.4, storeyH, rightLen, wallX, y0 + storeyH * 0.5, stairCZ + wallSpanZ * 0.5 - rightLen * 0.5, mats.renderTan);
     const lintelH = storeyH - doorH;
-    box(0.4, lintelH, doorW, wallX, y0 + doorH + lintelH * 0.5, doorZ, mats.renderTan);
-    box(0.06, doorH, doorW - 0.12, stairX + 0.06, y0 + doorH * 0.5, doorZ, mats.darkBrownTrim, false);
+    box(0.4, lintelH, doorW, wallX, y0 + doorH + lintelH * 0.5, stairCZ, mats.renderTan);
+    // the door itself, set 0.08 m proud of the wall so it reads as a door and not a hole
+    box(0.09, doorH, doorW - 0.14, stairX + 0.05, y0 + doorH * 0.5, stairCZ, mats.darkBrownTrim, false);
     for (const dz of [-1, 1]) {
-      box(0.46, doorH, 0.1, wallX, y0 + doorH * 0.5, doorZ + dz * (doorW * 0.5 - 0.05), mats.darkBrownTrim);
+      box(0.5, doorH, 0.1, wallX, y0 + doorH * 0.5, stairCZ + dz * (doorW * 0.5 - 0.05), mats.darkBrownTrim);
     }
-    box(0.46, 0.1, doorW, wallX, y0 + doorH - 0.05, doorZ, mats.darkBrownTrim);
+    box(0.5, 0.12, doorW, wallX, y0 + doorH - 0.06, stairCZ, mats.darkBrownTrim);
 
-    // Balustrade round the open edge of the floor landing, with bars.
-    const railX = outX(finProj - 0.2);
-    balusterRun(
-      [
-        new THREE.Vector3(railX, y0, zIn - landDeep + 0.1),
-        new THREE.Vector3(railX, y0, zIn - 0.1)
-      ],
-      1.02,
-      mats.chromeMetal,
-      group,
-      0.17
-    );
-    balusterRun(
-      [
-        new THREE.Vector3(outX(0.55), y0, zIn - 0.1),
-        new THREE.Vector3(railX, y0, zIn - 0.1)
-      ],
-      1.02,
-      mats.chromeMetal,
-      group,
-      0.17
-    );
-    void runLen;
   }
 
-  // Steps up to the bay at grade, then a continuous bar balustrade up the whole tower.
+  // Open-edge balustrade per floor: outer edge of each south landing, plus its two sides.
+  for (let f = 0; f < B.floors; f++) {
+    const y0 = plinth + f * storeyH;
+    const railX = outX(finProj - 0.3);
+    balusterRun(
+      [new THREE.Vector3(railX, y0, zIn - landDeep + 0.06), new THREE.Vector3(railX, y0, zIn - 0.06)],
+      1.02,
+      mats.chromeMetal,
+      group,
+      0.17
+    );
+    balusterRun(
+      [new THREE.Vector3(outX(1.05), y0, zIn - 0.06), new THREE.Vector3(railX, y0, zIn - 0.06)],
+      1.02,
+      mats.chromeMetal,
+      group,
+      0.17
+    );
+    balusterRun(
+      [new THREE.Vector3(outX(1.05), y0, zIn - 0.06), new THREE.Vector3(outX(1.05), y0, zIn - landDeep + 0.06)],
+      1.02,
+      mats.chromeMetal,
+      group,
+      0.17
+    );
+  }
+
+  // Steps up to the bay at grade, then steps from the top landing to the roof.
   for (let i = 0; i < 4; i++) {
     const h = plinth * (1 - i / 4);
-    box(3.0, h, clearHalf * 2 - 0.4, outX(1.5), h * 0.5, stairCZ, mats.graniteStepStone);
+    box(3.0, h, clearHalf * 2 - 0.5, outX(1.5), h * 0.5, stairCZ, mats.graniteStepStone);
   }
-  for (const zz of [zIn + 0.05, zOut - 0.05]) {
-    balusterRun(
-      [
-        new THREE.Vector3(outX(finProj - 0.2), plinth, zz),
-        new THREE.Vector3(outX(finProj - 0.2), topY, zz)
-      ],
-      1.02,
-      mats.chromeMetal,
-      group,
-      0.17
-    );
-  }
+  void flightD;
 
   // =====================================================================
   // 5. EAST LONG FACE — five balconies, core window column  (90–120 s)
@@ -816,10 +843,13 @@ function buildGrounds(
   // Weed / damp / worn patches: FEW and LARGE, each lifted clear of the ground plane.
   // v1 laid 70 grass discs, 5 puddle discs and a decal scatter inside 12 mm of each
   // other, which z-fought into the black blotches seen from the air.
+  // NO LAWN ANYWHERE. These used `grassLawn` for every third patch, which put green
+  // discs on the ground beside the block — the "green grass strip" in image-3. The real
+  // ground there is dry mud and compacted earth, so the patches are earth-only now.
   for (let i = 0; i < 14; i++) {
     const patch = new THREE.Mesh(
       new THREE.CircleGeometry(rng.range(1.2, 3.6), 9),
-      i % 3 === 0 ? mats.bareCompactedEarth : mats.grassLawn
+      i % 3 === 0 ? mats.flowerBedSoil : mats.bareCompactedEarth
     );
     patch.rotation.x = -Math.PI * 0.5;
     patch.position.set(B.minX - 5.0 + rng.next() * 4.0, 0.05, cz - 13 + rng.next() * 26);
@@ -828,22 +858,9 @@ function buildGrounds(
     group.add(patch);
   }
 
-  // ---- Low red brick kerb bounding the field (76 s) -----------------------
-  const kerb = (x0: number, z0: number, x1: number, z1: number) => {
-    const w = Math.max(0.3, x1 - x0);
-    const d = Math.max(0.3, z1 - z0);
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 0.52, d), mats.redBrick);
-    wall.position.set((x0 + x1) * 0.5, 0.26, (z0 + z1) * 0.5);
-    wall.castShadow = true;
-    wall.receiveShadow = true;
-    group.add(wall);
-    const cop = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.05, d + 0.06), mats.concrete);
-    cop.position.set((x0 + x1) * 0.5, 0.545, (z0 + z1) * 0.5);
-    group.add(cop);
-  };
-  kerb(-157, cz - 15, -157, cz + 15);
-  kerb(-157, cz + 15, B.minX - 9.6, cz + 15);
-  kerb(-157, cz - 15, B.minX - 9.6, cz - 15);
+  // NO RED BRICK KERB. v11 ringed the field with a 0.52 m red-brick wall on a concrete
+  // coping; from the ground it read as a "red brick boundary" round the building, which
+  // does not exist on site (image-3). Deleted — the field is open to the paving.
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be
   // drawn 20 m south of the block. The real campus boundary is a long way off across the
