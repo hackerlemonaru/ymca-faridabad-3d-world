@@ -153,3 +153,63 @@ The SwiftShader pass needs ~16 GB. Both sandboxes were created for testing and d
 What did help: `FAST=1` renders 4 frames at 640×370 for layout checks, the `push` trigger
 was removed (it was firing a full 10-minute render on every commit), and the read-only
 commit-back step that 403'd after every successful run is gone.
+
+# v23 — the three bugs from image-14/15/16, and the first render that proves them
+
+`FAST=1` render, run `41324054788`, 640×370, frames in `docs/renders/v23/`.
+
+## 1. The arc-ramp deck was invisible (root cause, proven)
+
+`ribbonDeck()` swept `push(L[i], R[i], R[i+1])`. A cross-product test on that triangle
+gives a normal of **`(0,−2,0)`** — the walking surface faced **down** and was
+backface-culled from every camera above it. Handrails drew, deck never did. That is
+image-15 exactly. Winding reversed to `push(L[i], R[i+1], R[i])` /
+`push(L[i], L[i+1], R[i+1])`, and the deck material is cloned to `DoubleSide` as a net.
+
+## 2. The ramp sat on nothing
+
+Now that the deck draws, it has to look supported. In `05_arc_ramp_and_tree.jpg` the arc
+rides on a continuous **black polished-granite plinth** that runs grade → walking surface.
+`ribbonDeck()` grew an optional `flankMat`: the top quads and the flank quads are split
+into two geometries, so the deck can be pale granite while its flanks and end caps are
+black granite.
+
+Do **not** build that plinth as one box per segment — the first attempt did, and every
+chord corner splayed out past the curve, which rendered as a row of black blocks along the
+base of the ramp.
+
+## 3. Rails were bare tubes, not a railing
+
+`balusterRun()` — a vertical stainless bar grille on a 150/170 mm pitch under a top rail
+and a mid rail — had been written and then **never called**. Every railing on the ramps
+and on all twelve stair flights was four floating tubes, which is why both porticos read
+as white piping. It is now called on both ramp edges (`railH 1.06`, 0.17 pitch) and on
+each flight (`railH 1.05`, 0.15 pitch).
+
+## 4. Stair treads
+
+Tread = `graniteStepStone` 0.11 thick, `tread + 0.05` deep, with a `graniteNosing` strip;
+riser = `renderTan` 0.08; soffit band slimmed 0.62 → 0.34 m and tucked back 0.14 m.
+
+## 5. Entrance gap
+
+Platform deepened 1.5 → 1.9 m so it runs under the door threshold, ramp `startU` 4.2 →
+4.35 so the decks meet the podium, and `b12-ramp-cheek` walls (now black granite) close
+the void between each ramp and the central steps.
+
+## 6. Side walk, 0:56–1:35
+
+Brick planter kerb 0.5 m with a raised soil bed, two posters on the render, utility box
+with a dark steel lid, drain lid, and a `paverBrickRed` walk — built in `buildGrounds`
+with a **local `bx` helper**, because `box`, `plinth` and `B` are not in scope there.
+
+## Still open
+
+- **West perimeter road (image-16).** Gate 1 (sandstone monument gate, 6.4 m piers,
+  lintel + sign plates, guard cabin, steel slat leaves) is at `x = −173, z = −24`, i.e.
+  ~30 m north of where the user was standing, so it exists but is not the dominant object
+  in that view. The stretch itself still needs the 0:56–1:35 street detail at the scale the
+  user asked for.
+- **The user asked for the west stair to be replaced by a downloaded/matching asset.**
+  It has been rebuilt procedurally instead, three times. Unless an asset is actually
+  sourced, this stays unsatisfied and should be said plainly.
