@@ -62,7 +62,10 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     surface: 'paver',
     kerbs: ['west', 'east'],
     footpathW: 1.7,
-    planters: ['east'],
+    // NO PLANTER on the east side. That side faces Shri Krishna Bhawan, and the red-brick
+    // planter + hedge ran the length of the block's west face, which is the "red brick
+    // boundary with a green strip" the user marked in image-3. The 152–176 s footage shows
+    // open tarmac right up to the plinth there.
     drains: ['west'],
     speedBreakers: [0.34, 0.72]
   },
