@@ -1243,7 +1243,8 @@ export class MaterialLibrary {
     bgHex = '#1e4ea8',
     fgHex = '#ffffff',
     accentHex = '#fbbf24',
-    withLogoCrest = false
+    withLogoCrest = false,
+    textScale = 1
   ): THREE.MeshStandardMaterial {
     const c = document.createElement('canvas');
     c.width = 1024;
@@ -1275,9 +1276,11 @@ export class MaterialLibrary {
     ctx.fillStyle = fgHex;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fontSize = title.length > 38 ? 31 : title.length > 26 ? 39 : 46;
+    // A board whose lettering has to fill the panel (the Shri Krishna Bhawan fascia)
+    // passes textScale > 1; everything else keeps the small institutional lettering.
+    const fontSize = (title.length > 38 ? 31 : title.length > 26 ? 39 : 46) * textScale;
     ctx.font = `bold ${fontSize}px "Segoe UI", Arial, sans-serif`;
-    ctx.fillText(title, textCenterX, subtitle ? 82 : 110);
+    ctx.fillText(title, textCenterX, subtitle ? 82 : (textScale > 1 ? c.height / 2 : 110));
 
     if (subtitle) {
       ctx.fillStyle = accentHex;

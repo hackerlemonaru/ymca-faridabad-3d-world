@@ -362,18 +362,24 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     }
   }
 
+  // The fascia board, measured off t=2 s: a plain WHITE panel with no border at all, and
+  // blue Devanagari filling most of its height. v11 drew 46 px lettering on a 1024 px
+  // canvas, which read as a pinprick from ten metres away, and outlined it in blue, which
+  // the real board does not have.
   const board = new THREE.Mesh(
-    new THREE.PlaneGeometry(12.2, 1.02),
+    new THREE.PlaneGeometry(12.2, 1.16),
     mats.makeSignBoardMaterial(
       '\u0936\u094D\u0930\u0940 \u0915\u0943\u0937\u094D\u0923\u093E \u092D\u0935\u0928',
       '',
-      '#f8f7f3',
-      '#1b3f8f',
-      '#1b3f8f'
+      '#fbfaf7',
+      '#213c8f',
+      '#fbfaf7',
+      false,
+      2.9
     )
   );
   board.rotation.y = Math.PI;
-  board.position.set(cx, canY + 0.32, entryZ + entryS * (canProj + 0.11));
+  board.position.set(cx, canY + 0.34, entryZ + entryS * (canProj + 0.11));
   group.add(board);
 
   // ---- Glass doors either side of the notice panel
@@ -475,8 +481,8 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       );
     }
 
-    // Balustrades on both edges, with vertical bars — the footage has a bar grille, not
-    // three floating tubes.
+    // Balustrades on both edges. The entrance ramps in the footage carry a stainless
+    // three-tube railing on round posts, not the vertical bar grille used on the stair.
     for (const edge of [-1, 1]) {
       const railPts = pts.map((p, i) => {
         const prev = pts[Math.max(0, i - 1)];
@@ -485,7 +491,31 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         const nrm = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((rampHalfW - 0.06) * edge);
         return new THREE.Vector3(p.x + nrm.x, topAt(i), p.z + nrm.z);
       });
-      balusterRun(railPts, 1.05, mats.chromeMetal, group, 0.17);
+      // Walk the run, dropping a post every 1.5 m and drawing three tubes between posts.
+      let acc = 0;
+      let carried = 0;
+      for (let i = 1; i < railPts.length; i++) {
+        const a = railPts[i - 1];
+        const b = railPts[i];
+        const len = a.distanceTo(b);
+        acc += len;
+        if (acc >= 1.5 || i === railPts.length - 1) {
+          for (const h of [0.34, 0.68, 1.02]) {
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, len + 0.02, 6), mats.chromeMetal);
+            tube.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + h, (a.z + b.z) * 0.5);
+            tube.rotation.order = 'YXZ';
+            tube.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
+            tube.rotation.z = Math.PI * 0.5 + Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
+            group.add(tube);
+          }
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.06, 6), mats.chromeMetal);
+          post.position.set(a.x, a.y + 0.53, a.z);
+          group.add(post);
+          acc = 0;
+        }
+        carried++;
+      }
+      void carried;
     }
   };
 
