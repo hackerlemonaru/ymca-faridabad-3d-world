@@ -274,3 +274,52 @@ does not re-create the grass strip + brick boundary that was rejected in image-3
 
 - Gate framing on the west perimeter road (the user said it could wait a run).
 - The west stair is still procedural, not the downloaded asset that was asked for.
+
+# v25 — the circled trees, the stub garden, and the slab nobody asked for
+
+Renders: `docs/renders/v25/` (run `41334781522`).
+
+## 1. "Weirdly circled trees"
+
+Two causes, both structural:
+
+* **Even coverage makes a circle.** The v24 canopy spread cards over a Fibonacci sphere of
+  fixed radius, so the silhouette was, geometrically, a sphere. Real crowns are 3–6
+  overlapping leaf masses. The canopy is now built as **clumps**: each gets its own
+  centre (random angle, radius biased outward, vertical drift up to ±0.88 of the crown
+  radius), its own radius, and 17 randomly-directed cards. That is what removes the ball.
+* **A lattice is not randomness.** Card directions inside a clump are random vectors, not
+  lattice points, with low cards drooping.
+
+## 2. "The garden is too short"
+
+It was 34 m. `06_south_side_garden_bed.jpg` (t=50 s) shows the bed running the length of
+the flank, so it is now **56 m** (z −12…44), with the low planter wall (0.62 m, not 0.9),
+square piers every ~11 m, returns at both ends, a brick paver walk along the building, and
+service lids.
+
+## 3. The unwanted slab (image-2)
+
+That brown rectangle was the **soil fill box** left over from the raised-bed version: it
+was 0.5 m thick, its top face sat proud of the lawn, and it read as a slab lying in the
+garden. Deleted — the bed is lawn now.
+
+Two more bugs found while fixing it:
+
+* `mats.grassLawn` is built on an aerial *grass-and-rock* photogrammetry tile. On a
+  20 × 56 m plane it renders as grey gravel. The garden now has its own mottled lawn
+  texture (greens with dry patches), generated as a canvas.
+* The lawn was at y = 0.03 while the `slab()` helper draws a **40 mm box centred on its
+  y**, so the concrete apron's top face was at 0.032 — two millimetres proud of the grass.
+  The lawn only showed in the strip beyond the apron. Lifted to y = 0.05.
+
+## 4. The stair
+
+Landings now carry balustrades along their open edges (a landing without one reads as a
+shelf) and the storey landings get the deep rust-coloured fascia band that dominates the
+tower in `03_north_stair_tower.jpg`.
+
+## Open
+
+- Gate framing on the west perimeter road.
+- The west stair is still procedural, not a downloaded asset.
