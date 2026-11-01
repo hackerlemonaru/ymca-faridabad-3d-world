@@ -602,15 +602,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // and the balconies to the opposite one, with everything else following automatically.
   //   STAIR_SIDE = +1  ->  stair on the EAST face  (B.maxX), balconies WEST
   //   STAIR_SIDE = -1  ->  stair on the WEST face  (B.minX), balconies EAST
-  // Overridable at runtime from the URL, so the correct side can be settled on the live
-  // site in one reload instead of a rebuild per guess:
-  //     ?stair=east   (default)  stair on the east face, balconies west
-  //     ?stair=west              stair on the west face, balconies east
-  const qs =
-    typeof window !== 'undefined' && window.location
-      ? new URLSearchParams(window.location.search).get('stair')
-      : null;
-  const STAIR_SIDE: 1 | -1 = qs === 'west' ? -1 : 1;
+  // The stair belongs on the WEST long face. It was moved east in v21 and that was
+  // wrong — reverted. `03_north_stair_tower.jpg` shows the stair in a bay on a LONG face
+  // with ordinary windows continuing beside it, which is what this is.
+  const STAIR_SIDE: 1 | -1 = -1;
   const stairSide: number = STAIR_SIDE;
   const balcSide: number = -STAIR_SIDE;
   const stairX = stairSide > 0 ? B.maxX : B.minX;
@@ -790,102 +785,122 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // =====================================================================
   // 5. THE BALCONY LONG FACE — five balconies, core window column  (90–120 s)
   // =====================================================================
-  const balX = balcSide > 0 ? B.maxX : B.minX;
-  // MEASURED off t=120: the balcony slab is 1.15 m deep, 0.34 m thick, and hangs a
-  // 0.5 m dark fascia band on a projecting edge that throws a hard shadow down the wall
-  // — that shadow band is most of what makes the real facade look like the real facade.
-  // v11 had a 1.5 m deep, 0.22 m thick plate with a 0.16 m edge, which read as a thin
-  // white line.
-  // DEPTH REDUCED AGAIN, on the user's instruction (fourth time). v11 was 1.5 m, v19 was
-  // 1.15 m; measured against t=120 with the 37.3 px/m scale the slab overhang is ~0.55-
-  // 0.60 m past the wall face, and the railing stands ON its outer edge. 0.72 m gives the
-  // shadow and the reading without the "shelf sticking out" the screenshots kept showing.
-  const balProj = 0.72;
-  const balT = 0.26;
-  const balZ0 = cz - 13.0;
-  const balZ1 = cz + 7.6;
-  const balSpan = balZ1 - balZ0;
-  const balCZ = (balZ0 + balZ1) * 0.5;
+  // ---- THE BALCONIES LIVE ON THE REAR END WALL -------------------------------
+  // This is the correction that has been asked for repeatedly and I kept getting wrong:
+  // the balconies are NOT on a long flank. `07_rear_balconies_cafeteria_sign.jpg` — the
+  // file is literally named "rear" — shows them on the wall OPPOSITE the entrance, i.e.
+  // the z = B.maxZ end. The entrance is on z = B.minZ, so this is the back of the block,
+  // 20 m wide, and the heavy concrete balcony trays span most of that width.
+  //
+  // Getting the wall right also fixes the proportions: on a 20 m end wall four balcony
+  // bays read the way the footage reads, where on a 38 m flank they read as a narrow
+  // strip that had to be stretched to fill anything.
+  const rearZ = B.maxZ;
+  const balOut = (d: number) => rearZ + d;          // outward = away from the block
+  // SHALLOWER AGAIN, and this is the fifth request. The trays project 0.5 m — measured off
+  // `07_rear_...`: the slab nose sits about one brick-module proud of the wall while the
+  // railing stands at its edge, so anything over ~0.55 m reads as a shelf.
+  const balProj = 0.5;
+  const balT = 0.2;
+  const balX0 = cx - 6.6;
+  const balX1 = cx + 6.6;
+  const balSpan = balX1 - balX0;                    // 13.2 m across the end wall
+  const balCX = (balX0 + balX1) * 0.5;
 
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH;
-    box(balProj, balT, balSpan, balX + balcSide * balProj * 0.5, y, balCZ, mats.renderTan);
-    // The deep edge band: 0.5 m of dark maroon-brown under the slab nose, which is the
-    // strong horizontal line visible on every storey in t=120.
-    box(0.26, 0.62, balSpan, balX + balcSide * (balProj - 0.13), y - 0.02, balCZ, mats.balconyBandTan);
-    for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.62, 0.26, balX + balcSide * balProj * 0.5, y - 0.02, u, mats.balconyBandTan);
+    // tray
+    box(balSpan, balT, balProj, balCX, y, balOut(balProj * 0.5), mats.renderTan);
+    // the deep warm edge band that dominates every storey in the footage
+    box(balSpan, 0.5, 0.24, balCX, y - 0.02, balOut(balProj - 0.12), mats.balconyBandTan);
+    for (const u of [balX0, balX1]) {
+      box(0.24, 0.5, balProj, u, y - 0.02, balOut(balProj * 0.5), mats.balconyBandTan);
     }
-    // Soffit: a shade darker than the slab so the underside reads as depth.
-    box(balProj - 0.04, 0.09, balSpan - 0.1, balX + balcSide * balProj * 0.5, y - 0.38, balCZ, mats.balconyBandMaroon, false);
+    // shadow line under the band
+    box(balSpan - 0.1, 0.08, balProj - 0.04, balCX, y - 0.32, balOut(balProj * 0.5), mats.balconyBandMaroon, false);
 
-    // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
-    // chrome, which read as a white fence running across the facade.
-    for (const ry of [0.94, 0.12]) {
+    // Railing: pale grey steel, two tubes, bars at 0.3 m.
+    for (const ry of [0.92, 0.1]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, balSpan, 6), mats.balconyRailSteel);
-      rail.rotation.x = Math.PI * 0.5;
-      rail.position.set(balX + balcSide * (balProj - 0.07), y + balT * 0.5 + ry, balCZ);
+      rail.rotation.z = Math.PI * 0.5;
+      rail.position.set(balCX, y + balT * 0.5 + ry, balOut(balProj - 0.06));
       group.add(rail);
     }
     const nB = Math.round(balSpan / 0.3);
     for (let i = 0; i <= nB; i++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.06, 6), mats.balconyRailSteel);
-      post.position.set(balX + balcSide * (balProj - 0.07), y + balT * 0.5 + 0.52, balZ0 + (i / nB) * balSpan);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.04, 6), mats.balconyRailSteel);
+      post.position.set(balX0 + (i / nB) * balSpan, y + balT * 0.5 + 0.51, balOut(balProj - 0.06));
       group.add(post);
     }
-    // Windows behind the balcony — tall, sitting just under the slab.
-    // Six narrow units, not four wide ones. Measured on t=120: each window is about
-    // 0.85 m of glass in a 0.15 m surround, and there are six across the balcony bay.
-    for (const u of [cz - 10.2, cz - 6.2, cz - 2.2, cz + 1.8, cz + 5.8, cz + 9.4]) {
-      windowUnit(balcAxis, u, y + 1.38, 1.45, 2.05);
+
+    // Four window groups behind the balcony, matching the footage's 4-bay rhythm.
+    for (const u of [cx - 5.1, cx - 1.7, cx + 1.7, cx + 5.1]) {
+      windowUnit('z+', u, y + 1.32, 2.0, 2.1);
     }
   }
 
-  // Small dark wall vents. In t=120 there are two or three ~0.22 m black squares per
-  // storey sitting between the window groups, and they do more for the facade reading as
-  // real than any amount of extra trim.
+  // Small dark wall vents between the window groups, as in the footage.
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH;
-    for (const u of [cz - 8.9, cz - 1.4, cz + 6.3]) {
-      box(0.04, 0.24, 0.24, balX + balcSide * 0.02, y + 0.55, u, mats.darkBrownTrim, false);
+    for (const u of [cx - 3.4, cx, cx + 3.4]) {
+      box(0.22, 0.22, 0.04, u, y + 0.62, rearZ + 0.02, mats.darkBrownTrim, false);
     }
+  }
+
+  // ---- Ground floor, rear wall: the canteen frontage -------------------------
+  // Shutters, the service door and the two grilled windows, all on the rear wall where
+  // the footage puts them (the CAFETERIA board itself stays deleted on instruction).
+  for (const u of [cx - 4.4, cx - 1.1]) {
+    box(2.6, 2.3, 0.12, u, plinth + 1.15, rearZ + 0.06, mats.darkSteel, false);
+    for (let i = 0; i < 12; i++) {
+      box(2.5, 0.05, 0.1, u, plinth + 0.1 + i * 0.11, rearZ + 0.14, mats.chromeMetal);
+    }
+  }
+  box(1.3, 2.2, 0.12, cx + 2.4, plinth + 1.1, rearZ + 0.06, mats.darkBrownTrim, false);
+  windowUnit('z+', cx + 4.9, plinth + 1.85, 1.5, 1.3);
+  windowUnit('z+', cx - 6.4, plinth + 1.85, 1.3, 1.3);
+
+  // Downpipe on the rear corner, as in the footage.
+  {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, topY - plinth, 8), mats.darkSteel);
+    pipe.position.set(cx + 6.9, plinth + (topY - plinth) * 0.5, rearZ + 0.16);
+    group.add(pipe);
+  }
+
+  // ---- The east long face is now plain: four window groups per storey ----------
+  // It used to carry the balconies. With those moved to the rear end wall this face is
+  // the quiet elevation the footage shows, with ordinary grilled windows.
+  for (let f = 1; f < B.floors; f++) {
+    const y = plinth + f * storeyH;
+    for (const u of [cz - 12.5, cz - 8.4, cz - 4.3, cz - 0.2, cz + 3.9, cz + 8.0]) {
+      windowUnit('x+', u, y + 1.33, 1.5, 2.1);
+    }
+  }
+  for (const u of [cz - 10.4, cz - 2.3, cz + 5.8]) {
+    windowUnit('x+', u, plinth + 1.85, 1.6, 1.5);
   }
 
   // Core window column at the north end of the east face: six small grilled windows.
   for (let f = 1; f < B.floors; f++) {
-    windowUnit(balcAxis, cz + 12.4, plinth + f * storeyH + storeyH * 0.5, 1.5, 1.3);
+    windowUnit('x+', cz + 12.4, plinth + f * storeyH + storeyH * 0.5, 1.5, 1.3);
   }
-
-  // Downpipe between the balconies and the core column
-  {
-    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, topY - plinth, 8), mats.darkSteel);
-    pipe.position.set(balX + balcSide * 0.2, plinth + (topY - plinth) * 0.5, cz + 9.8);
-    group.add(pipe);
-  }
-
-  // ---- Ground floor, east face: canteen service side
-  box(0.12, 2.4, 3.0, balX + balcSide * 0.08, plinth + 1.2, cz - 9.0, mats.darkSteel, false);
-  for (let i = 0; i < 12; i++) {
-    box(0.1, 0.055, 2.95, balX + balcSide * 0.14, plinth + 0.08 + i * 0.11, cz - 9.0, mats.chromeMetal);
-  }
-  box(0.12, 2.25, 1.15, balX + balcSide * 0.06, plinth + 1.12, cz - 12.0, mats.darkBrownTrim, false);
-  windowUnit(balcAxis, cz - 2.6, plinth + 1.85, 1.5, 1.3);
-  windowUnit(balcAxis, cz + 1.6, plinth + 1.85, 1.5, 1.3);
 
   // NOTE: the CAFETERIA boards are gone, on the user's instruction. The footage does
-  // carry a teal CAFETERIA board on this face (t=90 s and t=120 s), so this is a
-  // deliberate departure from the footage, not an oversight.
+  // carry a teal CAFETERIA board on the rear wall (the frame file is even named
+  // `07_rear_balconies_cafeteria_sign.jpg`), so this is a deliberate departure from the
+  // footage, not an oversight — and it now sits on the correct wall.
 
   // =====================================================================
-  // 6. SOUTH END — plain, a few windows (the back of the block)
+  // 6. SOUTH END — the rear wall now carries the balconies (section 5 above), so this
+  // only adds the flank windows the footage shows beside them.
   //
   // These were being drawn on 'z-' — the NORTH wall — which is the entrance face, so the
   // block had two sets of windows fighting for the same wall. The rear is the south end.
   // =====================================================================
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
-    windowUnit('z+', cx - 4.6, y, 2.4, 1.7);
-    windowUnit('z+', cx + 1.2, y, 2.4, 1.7);
+    windowUnit('z+', cx - 8.1, y, 1.7, 1.8);
+    windowUnit('z+', cx + 8.1, y, 1.7, 1.8);
   }
 
   // =====================================================================

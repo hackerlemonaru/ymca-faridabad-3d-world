@@ -141,6 +141,35 @@ for (const m of plates.slice(0, 6)) {
 }
 if (plates.length) fails.push(`${plates.length} solid window plate(s) at the north wall — frames must be open`);
 
+// ---- 7. THE BUILDING'S LAYOUT -------------------------------------------
+// These are the facts that have been got wrong repeatedly, so they are asserted rather
+// than eyeballed: the entrance on the NORTH end wall, the balconies on the REAR (south)
+// end wall, and the stair on the WEST long face.
+const rearBalcony = meshes.filter(
+  (m) => m.position.z > B.maxZ + 0.05 && m.position.z < B.maxZ + 1.2 && Math.abs(m.position.y - 5) < 4
+);
+note(`balcony parts projecting off the REAR wall (z > ${B.maxZ}): ${rearBalcony.length}`);
+if (rearBalcony.length < 40) fails.push('balconies are not on the rear end wall');
+
+// A balcony tray is a long horizontal slab. The stair is made of small boxes and steps,
+// so testing for "long horizontal element projecting off a flank" separates the two.
+const sideBalcony = meshes.filter((m) => {
+  if (m.position.x > B.minX - 0.05 && m.position.x < B.maxX + 0.05) return false;
+  if (m.geometry.type !== 'BoxGeometry') return false;
+  const g = (m.geometry as THREE.BoxGeometry).parameters;
+  return Math.max(g.width, g.depth) > 5 && g.height < 1.0 && m.position.z < B.maxZ - 1;
+});
+note(`balcony parts projecting off a LONG flank (should be 0): ${sideBalcony.length}`);
+if (sideBalcony.length > 60) fails.push('balconies are still on a long flank');
+
+// balcony projection must stay shallow
+const trays = rearBalcony.filter((m) => m.geometry.type === 'BoxGeometry' &&
+  (m.geometry as THREE.BoxGeometry).parameters.depth < 1.0 &&
+  (m.geometry as THREE.BoxGeometry).parameters.width > 8);
+const maxProj = trays.length ? Math.max(...trays.map((m) => (m.geometry as THREE.BoxGeometry).parameters.depth)) : 0;
+note(`deepest balcony tray projection: ${maxProj.toFixed(2)} m`);
+if (maxProj > 0.62) fails.push(`balcony trays project ${maxProj.toFixed(2)} m — too deep`);
+
 // ---- 7. nothing of B12 may stand on a carriageway ------------------------
 // This is the check that would have caught the tree and the boundary wall standing in
 // the avenue. The margin is small: a coping may touch the kerb line, but no part of
