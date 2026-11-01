@@ -437,9 +437,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // "gap left behind them" in image-1.
   const buildRamp = (side: number) => {
     const rampHalfW = 1.15;     // 2.3 m clear width
-    const startU = 4.8;
-    const straightLen = 3.2;
-    const R = 3.0;
+    // Shorter and steeper than v12a: 11 m of run for 0.9 m of rise read as a flat apron
+    // laid on the pavers. The footage ramp climbs over about 5 m.
+    const startU = 4.2;
+    const straightLen = 1.9;
+    const R = 2.4;
 
     const plan: Array<[number, number]> = [];
     for (let i = 0; i <= 6; i++) {
@@ -468,7 +470,31 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const topAt = (i: number) => Math.max(0.06, plinth * (1 - runs[i] / total));
 
     // One watertight deck + flanks.
-    ribbonDeck(pts, rampHalfW, topAt, mats.paverGreyLight, group);
+    ribbonDeck(pts, rampHalfW, topAt, mats.graniteStepStone, group);
+    // A kerb along both edges so the deck reads as a ramp and not as paving.
+    for (const e of [-1, 1]) {
+      const kp = pts.map((p, i) => {
+        const a = pts[Math.max(0, i - 1)];
+        const b = pts[Math.min(pts.length - 1, i + 1)];
+        const dir = new THREE.Vector3().subVectors(b, a).setY(0).normalize();
+        const nrm = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((rampHalfW - 0.05) * e);
+        return new THREE.Vector3(p.x + nrm.x, topAt(i), p.z + nrm.z);
+      });
+      for (let i = 0; i < kp.length - 1; i++) {
+        const p0 = kp[i];
+        const p1 = kp[i + 1];
+        const len = p0.distanceTo(p1);
+        if (len < 0.02) continue;
+        const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, len + 0.03), mats.renderTan);
+        kerb.position.set((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5 + 0.08, (p0.z + p1.z) * 0.5);
+        kerb.rotation.order = 'YXZ';
+        kerb.rotation.y = Math.atan2(-(p1.z - p0.z), p1.x - p0.x) - Math.PI * 0.5;
+        kerb.rotation.x = -Math.atan2(p1.y - p0.y, Math.hypot(p1.x - p0.x, p1.z - p0.z));
+        kerb.name = 'b12-ramp-kerb';
+        kerb.castShadow = true;
+        group.add(kerb);
+      }
+    }
 
     // Physics: one flat slab per segment, which is good enough for walking.
     for (let i = 0; i < pts.length - 1; i++) {

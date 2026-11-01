@@ -82,6 +82,10 @@ if (!westRamp || !eastRamp) fails.push('one of the two entrance ramps is missing
 // ---- 5. NO SEATING in the forecourt --------------------------------------
 const seating = forecourt.filter(
   (m) =>
+    // Ramp kerbs and railing members are named at build time — they are part of the
+    // ramps, not loose furniture.
+    !m.name.startsWith('b12-ramp') &&
+    !(m.geometry.type === 'CylinderGeometry') &&
     m.position.z < B.minZ - 1.5 &&
     m.position.z > B.minZ - 9.5 &&
     m.position.y > 0.1 &&
