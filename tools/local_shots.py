@@ -26,9 +26,9 @@ SHOTS = [
     {"name": "v12-ramps", "pos": [-139, 3.0, -13.5], "look": [-139, 0.6, -4.0]},
     {"name": "v12-ramps-side", "pos": [-128, 4.5, -12.0], "look": [-140, 1.2, -6.5]},
     # the stair from out on the ground, i.e. the angle of image-4
-    {"name": "v12-stair-wide", "pos": [-165, 9.0, 16.0], "look": [-150.5, 9.0, 14]},
-    {"name": "v12-stair-low", "pos": [-163, 2.2, 6.0], "look": [-150, 12.0, 16]},
-    {"name": "v12-stair-top", "pos": [-160, 20.0, 24.0], "look": [-150, 16.0, 12]},
+    {"name": "v12-stair-wide", "pos": [-173, 8.5, 44.0], "look": [-150, 9.0, 14]},
+    {"name": "v12-stair-low", "pos": [-168, 2.2, 34.0], "look": [-150, 11.0, 19]},
+    {"name": "v12-stair-top", "pos": [-166, 17.0, 40.0], "look": [-150, 12.0, 18]},
     {"name": "v12-balconies", "pos": [-116, 8.0, 16.0], "look": [-129, 10.0, 12]},
     {"name": "v12-overview", "pos": [-104, 30.0, -22.0], "look": [-140, 8.0, 16]},
     {"name": "v12-overview-west", "pos": [-176, 26.0, -14.0], "look": [-145, 9.0, 14]},

@@ -556,8 +556,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // ---- The two piers that frame the stairwell, full height ------------------
   // Footage: wide sienna piers standing at the outer corners of the bay, running from
   // grade to the parapet, with the flights recessed between them.
-  for (const zc of [zIn - 0.6, zOut + 0.6]) {
-    box(finProj, topY + 0.9, 1.2, outX(finProj * 0.5), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
+  // 1.15 x 1.2 m columns standing at the OUTER corners — they frame the stairwell without
+  // walling it off. A full-depth (6.2 m) pier turned the whole stair into a red slab.
+  for (const zc of [zIn, zOut]) {
+    box(1.15, topY + 0.9, 1.2, outX(finProj - 0.58), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
   }
 
   /** Solid tan parapet with a chrome cap tube — what the footage actually has on the
