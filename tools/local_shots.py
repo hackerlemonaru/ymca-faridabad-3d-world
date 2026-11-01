@@ -18,12 +18,21 @@ import os
 URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1")
 OUT = "media/renders"
 SHOTS = [
-    {"name": "v11-entrance", "pos": [-140, 4.0, -20.0], "look": [-140, 3.0, -3]},
-    {"name": "v11-entrance-3q", "pos": [-153, 4.5, -18.0], "look": [-138, 3.5, -2]},
-    {"name": "v11-stair", "pos": [-160, 6.0, 16.0], "look": [-149, 9.0, 11]},
-    {"name": "v11-stair-low", "pos": [-156, 2.0, 4.0], "look": [-149, 10.0, 12]},
-    {"name": "v11-balconies", "pos": [-118, 8.0, 13.0], "look": [-131, 10.0, 8]},
-    {"name": "v11-overview", "pos": [-108, 28.0, -18.0], "look": [-140, 8.0, 12]},
+    # B12 v12 — FOOTPRINT 20 x 38 m (x -149..-129, z -3..35), entrance NORTH (z = -3),
+    # stair on the WEST face (x = -149, projecting to x = -154.6), balconies EAST.
+    {"name": "v12-entrance", "pos": [-139, 3.2, -22.0], "look": [-139, 3.4, -3]},
+    {"name": "v12-entrance-3q", "pos": [-154, 4.0, -19.0], "look": [-137, 4.0, -2]},
+    # the two arc ramps, seen from the steps looking along them — the "gap" shot
+    {"name": "v12-ramps", "pos": [-139, 3.0, -13.5], "look": [-139, 0.6, -4.0]},
+    {"name": "v12-ramps-side", "pos": [-128, 4.5, -12.0], "look": [-140, 1.2, -6.5]},
+    # the stair from out on the ground, i.e. the angle of image-4
+    {"name": "v12-stair-wide", "pos": [-165, 9.0, 16.0], "look": [-150.5, 9.0, 14]},
+    {"name": "v12-stair-low", "pos": [-163, 2.2, 6.0], "look": [-150, 12.0, 16]},
+    {"name": "v12-stair-top", "pos": [-160, 20.0, 24.0], "look": [-150, 16.0, 12]},
+    {"name": "v12-balconies", "pos": [-116, 8.0, 16.0], "look": [-129, 10.0, 12]},
+    {"name": "v12-overview", "pos": [-104, 30.0, -22.0], "look": [-140, 8.0, 16]},
+    {"name": "v12-overview-west", "pos": [-176, 26.0, -14.0], "look": [-145, 9.0, 14]},
+], "look": [-140, 8.0, 12]},
 ]
 
 RENDER = """(s) => {

@@ -43,10 +43,10 @@ const TIMEOUT = parseInt(getArg('timeout', '240000'), 10);
 
 /**
  * Each shot: a camera position, a look-at target, and optional override of exposure.
- * Coordinates are world metres. B12 as built now occupies x -149..-131, z -9..23:
+ * Coordinates are world metres. B12 as built now occupies x -149..-129, z -3..35:
  *   entrance on the NORTH end wall (z = -9), facing the sports ground
  *   five balconies on the WEST long face (x = -149)
- *   the open external stair projecting EAST off the long face (x -131..-127.6)
+ *   the open external stair projecting EAST off the long face (x -129..-123.4)
  */
 const SHOTS = [
   {

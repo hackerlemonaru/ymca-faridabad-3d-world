@@ -53,7 +53,7 @@ if (nan) fails.push(`${nan} mesh(es) with non-finite position`);
 
 // ---- 2. overall extents stay inside the plot we claim --------------------
 const bbox = new THREE.Box3().setFromObject(root);
-const B = { minX: -149, maxX: -131, minZ: -3, maxZ: 29 };
+const B = { minX: -149, maxX: -129, minZ: -3, maxZ: 35 };
 note(
   `extent  x ${bbox.min.x.toFixed(1)}..${bbox.max.x.toFixed(1)}  ` +
     `z ${bbox.min.z.toFixed(1)}..${bbox.max.z.toFixed(1)}  y ${bbox.min.y.toFixed(1)}..${bbox.max.y.toFixed(1)}`
@@ -107,7 +107,7 @@ const plates = meshes.filter((m) => {
   // The notice alcove on the ground floor IS a solid board (a framed notice panel
   // between the two doors), so it is the one legitimate plate at this face.
   const isNoticeBoard =
-    Math.abs(m.position.x + 140) < 0.2 &&
+    Math.abs(m.position.x - (B.minX + B.maxX) * 0.5) < 0.2 &&
     Math.abs(m.position.z - (B.minZ - 0.05)) < 0.3 &&
     Math.abs(m.position.y - 2.32) < 0.3;
   if (isNoticeBoard) return false;
@@ -125,7 +125,7 @@ const plates = meshes.filter((m) => {
 note(`solid plates at the north entrance wall (frames are 4 members, so this should be 0): ${plates.length}`);
 for (const m of plates.slice(0, 6)) {
   const g = (m.geometry as THREE.BoxGeometry).parameters;
-  note(`   at y ${m.position.y.toFixed(1)} z ${m.position.z.toFixed(1)} size ${g.width.toFixed(2)}x${g.height.toFixed(2)}x${g.depth.toFixed(2)}`);
+  note(`   at x ${m.position.x.toFixed(2)} y ${m.position.y.toFixed(1)} z ${m.position.z.toFixed(2)} size ${g.width.toFixed(2)}x${g.height.toFixed(2)}x${g.depth.toFixed(2)}`);
 }
 if (plates.length) fails.push(`${plates.length} solid window plate(s) at the north wall — frames must be open`);
 
