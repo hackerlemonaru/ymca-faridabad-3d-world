@@ -2009,7 +2009,9 @@ export class CampusBuilder {
     const benchSpots: [number, number, number][] = [
       [-63.5, -16.8, 0], [-42, -16.8, 0], [-8, -16.8, 0],
       [4.5, -31.5, 0], [9.5, -31.5, 0], [15.5, -31.5, 0],
-      [3.5, -45.5, Math.PI * 0.5], [-122, 18, -Math.PI * 0.5]
+      [3.5, -45.5, Math.PI * 0.5]
+      // the bench at [-122, 18] sat 7 m from Shri Krishna Bhawan's east face, i.e. in the
+      // middle of the stair frontage — and there is no seating there in the footage.
     ];
     const redWood = new THREE.MeshStandardMaterial({ color: 0xa8382b, roughness: 0.65 });
     for (const [bx, bz, rot] of benchSpots) {

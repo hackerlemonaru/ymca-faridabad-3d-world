@@ -131,7 +131,7 @@ export function buildCampusPlanting(): TreePlacement[] {
   // is the "trees right against the facade" that has been flagged repeatedly. Cleared to
   // 8 m all round, with the footprint itself (x -149..-129, z -3..35) the hard case.
   const clearOfB12 = (x: number, z: number) =>
-    !(x > -158 && x < -121 && z > -12 && z < 44);
+    !(x > -160 && x < -104 && z > -16 && z < 52);
 
   return placements.filter((p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z));
 }
