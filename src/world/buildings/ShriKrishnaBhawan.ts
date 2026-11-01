@@ -527,14 +527,14 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         acc += len;
         if (acc >= 1.5 || i === railPts.length - 1) {
           for (const h of [0.34, 0.68, 1.02]) {
-            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, len + 0.02, 6), mats.chromeMetal);
+            const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len + 0.02, 8), mats.chromeMetal);
             tube.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + h, (a.z + b.z) * 0.5);
             tube.rotation.order = 'YXZ';
             tube.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x);
             tube.rotation.z = Math.PI * 0.5 + Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z));
             group.add(tube);
           }
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 1.06, 6), mats.chromeMetal);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.06, 8), mats.chromeMetal);
           post.position.set(a.x, a.y + 0.53, a.z);
           group.add(post);
           acc = 0;
@@ -628,7 +628,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const yaw = Math.atan2(-dz, dx);
     const tilt = Math.atan2(dy, len);
     for (const h of [0.3, 0.53, 0.76, 1.0]) {
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, len + 0.02, 6), mats.chromeMetal);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len + 0.02, 8), mats.chromeMetal);
       tube.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + h * Math.cos(tilt), (z0 + z1) * 0.5);
       tube.rotation.order = 'YXZ';
       tube.rotation.y = yaw;
@@ -638,7 +638,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const n = Math.max(1, Math.round(len / 1.35));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), mats.chromeMetal);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), mats.chromeMetal);
       post.position.set(x0 + dx * t, y0 + dy * t + 0.5, z0 + dz * t);
       group.add(post);
     }
