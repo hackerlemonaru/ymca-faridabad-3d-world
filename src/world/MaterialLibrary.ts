@@ -658,7 +658,9 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
       // Same sink as `renderTan`: the plaster map averages 0.67, so a tint equal to the
       // measured sienna (#8a5f52) rendered as near-maroon. Lifted, and slightly desaturated.
-      color: 0xac6e51,
+      // t=120: the surround reads #a57763 against a wall of #b18e79 — a shade browner, NOT
+      // the brick red v11/v12a had. Pulled down in saturation to match.
+      color: 0xa88268,
       roughness: 0.84,
       metalness: 0.0
     });

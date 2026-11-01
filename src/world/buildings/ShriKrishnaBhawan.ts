@@ -250,8 +250,8 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   type Axis = 'z+' | 'z-' | 'x-' | 'x+';
 
   const windowUnit = (axis: Axis, u: number, y: number, w: number, h: number, grille = true) => {
-    const t = 0.2; // frame member thickness
-    const out = 0.25; // how far the frame projects from the wall
+    const t = 0.15; // frame member thickness
+    const out = 0.17; // how far the frame projects from the wall
     const wallPos = axis === 'z+' ? B.maxZ : axis === 'z-' ? B.minZ : axis === 'x-' ? B.minX : B.maxX;
     const sgn = axis === 'z+' || axis === 'x+' ? 1 : -1;
 
@@ -299,13 +299,13 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       // Vertical security bars, matched to the ~0.18 m pitch in the stills. They read
       // as thin light-grey lines in front of dark glass, which is exactly the texture
       // the facades were missing.
-      const n = Math.max(7, Math.round(w / 0.18));
+      const n = Math.max(7, Math.round(w / 0.15));
       for (let i = 0; i < n; i++) {
-        place(0.022, h - 0.05, 0.03, u - w * 0.5 + (i / (n - 1)) * w, y, 0.13, mats.securityGrilleWhite);
+        place(0.016, h - 0.05, 0.03, u - w * 0.5 + (i / (n - 1)) * w, y, 0.13, mats.securityGrilleWhite);
       }
       // Two horizontal tie bars, so the grille is a grille and not a comb.
-      place(w, 0.03, 0.03, u, y + h * 0.28, 0.145, mats.securityGrilleWhite);
-      place(w, 0.03, 0.03, u, y - h * 0.28, 0.145, mats.securityGrilleWhite);
+      place(w, 0.022, 0.03, u, y + h * 0.28, 0.145, mats.securityGrilleWhite);
+      place(w, 0.022, 0.03, u, y - h * 0.28, 0.145, mats.securityGrilleWhite);
     }
   };
 
@@ -606,17 +606,21 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
   // Window bays either side of the stair bay, on the same face.
   const stairFaceBays: Array<[number, number]> = [
-    [cz - 17.6, 2.3],
-    [cz - 13.8, 2.3],
-    [cz + 6.4, 2.3],
-    [cz + 10.2, 2.3],
-    [cz + 13.9, 1.7]
+    [cz - 18.2, 1.5],
+    [cz - 16.2, 1.5],
+    [cz - 13.6, 1.5],
+    [cz - 11.6, 1.5],
+    [cz + 6.2, 1.5],
+    [cz + 8.2, 1.5],
+    [cz + 10.6, 1.5],
+    [cz + 12.6, 1.5],
+    [cz + 14.6, 1.2]
   ];
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
-    for (const [u, w] of stairFaceBays) windowUnit('x-', u, y, w, 1.75);
+    for (const [u, w] of stairFaceBays) windowUnit('x-', u, y, w, 2.05);
   }
-  for (const [u, w] of stairFaceBays) windowUnit('x-', u, plinth + 1.8, w, 1.5);
+  for (const [u, w] of stairFaceBays) windowUnit('x-', u, plinth + 1.85, w, 1.9);
 
   // ---- The two sienna piers that frame the stairwell, grade to parapet -------
   for (const zc of [zIn + 0.55, zOut - 0.55]) {
@@ -793,8 +797,20 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       group.add(post);
     }
     // Windows behind the balcony — tall, sitting just under the slab.
-    for (const u of [cz - 10.5, cz - 5.6, cz - 0.7, cz + 4.2]) {
-      windowUnit('x+', u, y + 1.42, 1.85, 2.05);
+    // Six narrow units, not four wide ones. Measured on t=120: each window is about
+    // 0.85 m of glass in a 0.15 m surround, and there are six across the balcony bay.
+    for (const u of [cz - 10.9, cz - 7.1, cz - 3.3, cz + 0.5, cz + 4.3, cz + 8.1]) {
+      windowUnit('x+', u, y + 1.42, 1.15, 2.05);
+    }
+  }
+
+  // Small dark wall vents. In t=120 there are two or three ~0.22 m black squares per
+  // storey sitting between the window groups, and they do more for the facade reading as
+  // real than any amount of extra trim.
+  for (let f = 1; f < B.floors; f++) {
+    const y = plinth + f * storeyH;
+    for (const u of [cz - 8.9, cz - 1.4, cz + 6.3]) {
+      box(0.04, 0.24, 0.24, B.maxX + 0.02, y + 0.55, u, mats.darkBrownTrim, false);
     }
   }
 
