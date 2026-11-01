@@ -1169,7 +1169,7 @@ function buildGrounds(
     if (lawnCanvas) lawnCanvas.width = lawnCanvas.height = 512;
     const lg = lawnCanvas?.getContext('2d');
     if (lg) {
-      lg.fillStyle = '#4a5c2e';
+      lg.fillStyle = '#5c7a35';
       lg.fillRect(0, 0, 512, 512);
     }
     const lr = (n: number) => {
@@ -1180,9 +1180,9 @@ function buildGrounds(
       const x = lr(i * 1.7) * 512;
       const y = lr(i * 2.3) * 512;
       const dry = lr(i * 5.1);
-      const g0 = 78 + lr(i * 3.1) * 70;
+      const g0 = 104 + lr(i * 3.1) * 78;
       const r0 = dry > 0.82 ? 92 + lr(i * 7.7) * 40 : g0 * 0.55;
-      const b0 = 26 + lr(i * 9.7) * 26;
+      const b0 = 34 + lr(i * 9.7) * 30;
       lg.fillStyle = `rgba(${r0 | 0},${g0 | 0},${b0 | 0},${0.35 + lr(i * 11.3) * 0.45})`;
       lg.beginPath();
       lg.ellipse(x, y, 3 + lr(i * 13.1) * 9, 2 + lr(i * 17.3) * 6, lr(i * 19.7) * Math.PI, 0, Math.PI * 2);
@@ -1196,7 +1196,7 @@ function buildGrounds(
       lawnTex.anisotropy = 4;
     }
     const lawnMat = lawnTex
-      ? new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.97, metalness: 0 })
+      ? new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.97, metalness: 0, emissive: 0x13240a, emissiveIntensity: 0.35 })
       : mats.grassLawn;
 
     const lawn = new THREE.Mesh(

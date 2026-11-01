@@ -182,10 +182,10 @@ export class VegetationLibrary {
       // clump centre: random angle, radius biased to the outside, vertical spread wide
       const ang = (c / clumps) * Math.PI * 2 + this.rand(c * 3.1 + seed) * 0.9;
       const out = 0.34 + 0.52 * this.rand(c * 5.3 + seed);       // 0.34..0.86 of rx
-      const up = (this.rand(c * 7.7 + seed) - 0.42) * 1.05;      // -0.44..+0.61 of ry
+      const up = (this.rand(c * 7.7 + seed) - 0.5) * 1.75;      // -0.88..+0.88 of ry
       const ccx = Math.cos(ang) * rx * out;
       const ccz = Math.sin(ang) * rx * out;
-      const ccy = crownY + up * ry * 0.55;
+      const ccy = crownY + up * ry * 0.52;
       const cR = (species === 'ashoka' ? 0.85 : 0.7) * (0.78 + 0.5 * this.rand(c * 9.1 + seed));
 
       for (let i = 0; i < cardsPerClump; i++) {

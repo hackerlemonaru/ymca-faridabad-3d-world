@@ -148,8 +148,8 @@ export function buildCampusPlanting(): TreePlacement[] {
     let i = 0;
     for (let z = -9.0; z <= 42.0; z += 7.4 + rnd(r * 17 + i * 3.1) * 2.6, i++) {
       placements.push({
-        x: row.x + (rnd(r * 29 + i * 5.7) - 0.5) * 2.4,
-        z: z + (rnd(r * 31 + i * 7.3) - 0.5) * 2.2,
+        x: row.x + (rnd(r * 29 + i * 5.7) - 0.5) * 7.5,
+        z: z + (rnd(r * 31 + i * 7.3) - 0.5) * 4.0,
         species: row.species[i % row.species.length],
         scale: 1.0 + rnd(r * 41 + i * 2.9) * 0.45,
         rotation: rnd(r * 43 + i * 11.7) * Math.PI * 2
