@@ -1114,87 +1114,81 @@ function buildGrounds(
   // =====================================================================
   // THE EAST GARDEN — the ground "beside Shri Krishna Bhawan" that was empty
   // =====================================================================
-  // `uploads/image-17.png` (and t≈43 s of the 360 walk) is this precinct: a red-brick
-  // paver plaza, a chest-high red-brick planter wall with a pale coping holding a raised
-  // lawn, big trees inside it, and a red-brick block beyond. The east flank was a bare
-  // concrete apron, which is the "empty on left side" the user pointed at.
-  //
-  // Kept clear of the facade on purpose: the nearest kerb is 12 m off the block, so this
-  // does not re-create the grass strip + red brick boundary hugging the building that was
-  // explicitly rejected in image-3.
+  // Measured off `06_south_side_garden_bed.jpg` (t=50 s), not invented:
+  //   * a wide red-brick paver walk running the whole flank, level with the paving
+  //   * a LOW red-brick planter wall, about 0.6 m — chest height on a walking person is
+  //     wrong, in the frame it comes up to roughly knee-to-hip and you can see the lawn
+  //     over it
+  //   * a big patchy LAWN behind the wall, with mature trees standing in it, not a raised
+  //     bed with soil showing
+  //   * square piers at the wall ends, weathered whitewash at the base
+  // The precinct runs 56 m along the flank. The first pass was 34 m and read as a stub,
+  // which is the "too short" note.
   {
-    const gx0 = B.maxX + 9.0;          // -120
-    const gx1 = B.maxX + 30.0;         // -99
-    const gz0 = cz - 18.0;             // -2
-    const gz1 = cz + 16.0;             // 32
-    const bedX0 = gx0 + 3.2;
-    const bedX1 = gx1 - 2.4;
-    const bedZ0 = gz0 + 3.0;
-    const bedZ1 = gz1 - 3.0;
+    const gz0 = cz - 28.0;             // -12
+    const gz1 = cz + 28.0;             // 44
+    const walkX0 = B.maxX + 3.0;       // -126  paved walk
+    const walkX1 = B.maxX + 9.5;       // -119.5
+    const bedX0 = walkX1;              // planter wall line
+    const bedX1 = B.maxX + 30.0;       // -99   back of the lawn
+    const wallH = 0.62;
+    const wallT = 0.36;
 
-    // paver plaza under the whole precinct, so the beds sit on brick and not on concrete
-    slab(gx1 - gx0, gz1 - gz0, (gx0 + gx1) * 0.5, (gz0 + gz1) * 0.5, 0.018, mats.paverBrickRed);
+    // red brick paver walk along the flank
+    slab(walkX1 - walkX0, gz1 - gz0, (walkX0 + walkX1) * 0.5, (gz0 + gz1) * 0.5, 0.018, mats.paverBrickRed);
 
-    // raised lawn inside the planter wall
+    // the lawn. One plane, sitting just proud of the paving, so nothing else can show
+    // through and there is no "brown slab" in the bed.
     const lawn = new THREE.Mesh(
-      new THREE.PlaneGeometry(bedX1 - bedX0, bedZ1 - bedZ0),
+      new THREE.PlaneGeometry(bedX1 - bedX0, gz1 - gz0),
       mats.grassLawn
     );
     lawn.rotation.x = -Math.PI * 0.5;
-    lawn.position.set((bedX0 + bedX1) * 0.5, 0.62, (bedZ0 + bedZ1) * 0.5);
+    lawn.position.set((bedX0 + bedX1) * 0.5, 0.03, (gz0 + gz1) * 0.5);
     lawn.receiveShadow = true;
     group.add(lawn);
 
-    // the planter wall: brick face, pale coping, 0.9 m — chest height in image-17
-    const wallH = 0.9;
-    const wallT = 0.34;
-    const wallRun = (x0: number, z0: number, x1: number, z1: number) => {
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      if (len < 0.4) return;
-      const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(horiz ? len : wallT, wallH, horiz ? wallT : len),
-        mats.redBrick
-      );
-      m.position.set((x0 + x1) * 0.5, wallH * 0.5, (z0 + z1) * 0.5);
+    // planter wall: brick, low, with a weathered coping and square piers at intervals
+    const wallRun = (x: number, z0: number, z1: number) => {
+      const len = z1 - z0;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, len), mats.redBrick);
+      m.position.set(x, wallH * 0.5, (z0 + z1) * 0.5);
       m.castShadow = true;
       m.receiveShadow = true;
       group.add(m);
 
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(horiz ? len + 0.1 : wallT + 0.12, 0.09, horiz ? wallT + 0.12 : len + 0.1),
-        mats.concrete
-      );
-      cap.position.set(m.position.x, wallH + 0.045, m.position.z);
-      cap.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.10, 0.07, len), mats.concrete);
+      cap.position.set(x, wallH + 0.035, (z0 + z1) * 0.5);
+      cap.receiveShadow = true;
       group.add(cap);
+
+      // piers every ~11 m, as in the frame
+      for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / Math.max(1, Math.round(len / 11))) {
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.16, wallH + 0.16, 0.5), mats.redBrick);
+        pier.position.set(x, (wallH + 0.16) * 0.5, z);
+        pier.castShadow = true;
+        group.add(pier);
+      }
     };
-    wallRun(bedX0, bedZ0, bedX1, bedZ0);
-    wallRun(bedX0, bedZ1, bedX1, bedZ1);
-    wallRun(bedX0, bedZ0, bedX0, bedZ1);
-    wallRun(bedX1, bedZ0, bedX1, bedZ1);
+    wallRun(bedX0, gz0, gz1);
+    // returns at both ends so the bed is enclosed
+    for (const [z, dir] of [[gz0, 1], [gz1, -1]] as Array<[number, number]>) {
+      const ret = new THREE.Mesh(new THREE.BoxGeometry(3.2, wallH, wallT), mats.redBrick);
+      ret.position.set(bedX0 + dir * 1.6, wallH * 0.5, z);
+      ret.castShadow = true;
+      group.add(ret);
+    }
 
-    // soil ridge just under the lawn edge so the grass does not read as a floating sheet
-    const soilBand = new THREE.Mesh(
-      new THREE.BoxGeometry(bedX1 - bedX0 - 0.2, 0.5, bedZ1 - bedZ0 - 0.2),
-      mats.flowerBedSoil
-    );
-    soilBand.position.set((bedX0 + bedX1) * 0.5, 0.32, (bedZ0 + bedZ1) * 0.5);
-    soilBand.receiveShadow = true;
-    group.add(soilBand);
-
-    // a cross path through the lawn, as in the photo
-    slab(1.8, bedZ1 - bedZ0, (bedX0 + bedX1) * 0.5, (bedZ0 + bedZ1) * 0.5, 0.63, mats.paverBrickRed);
-
-    // drain + service lids on the plaza — the small stuff that stops a plaza reading empty
+    // manhole / service lids on the walk
     const lid = (x: number, z: number, w: number) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, w), mats.concrete);
       m.position.set(x, 0.045, z);
       m.receiveShadow = true;
       group.add(m);
     };
-    lid(gx0 + 1.6, gz0 + 2.2, 0.62);
-    lid(gx1 - 1.8, gz1 - 3.0, 0.52);
+    lid(walkX0 + 2.2, gz0 + 6.0, 0.62);
+    lid(walkX0 + 1.8, gz1 - 12.0, 0.52);
+    lid(walkX0 + 2.6, cz - 2.0, 0.58);
   }
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be

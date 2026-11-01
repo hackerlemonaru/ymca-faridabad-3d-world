@@ -136,26 +136,26 @@ export function buildCampusPlanting(): TreePlacement[] {
   const clearOfB12 = (x: number, z: number) =>
     !(x > -157 && x < -121 && z > -11 && z < 43);
 
-  // EAST GARDEN grove (image-17 / t=43 s). Two rows inside the raised lawn plus a loose
-  // ring on the plaza; every trunk is inside the bed or at least 1.5 m off its kerb.
-  for (let i = 0; i < 7; i++) {
-    placements.push({
-      x: -117.0 + (i % 3) * 5.4 + (rnd(i * 3.3) - 0.5) * 1.2,
-      z: 2.5 + Math.floor(i / 3) * 8.4 + (rnd(i * 5.9) - 0.5) * 1.4,
-      species: rotate(i, ['neem', 'peepal', 'gulmohar', 'neem']),
-      scale: 0.95 + rnd(i * 7.7) * 0.5,
-      rotation: rnd(i * 9.1) * Math.PI * 2
-    });
-  }
-  for (let i = 0; i < 5; i++) {
-    placements.push({
-      x: -101.5 + (rnd(i * 2.7) - 0.5) * 2.0,
-      z: -1.0 + i * 7.6 + (rnd(i * 4.3) - 0.5) * 2.0,
-      species: rotate(i + 2, ['ashoka', 'neem', 'peepal']),
-      scale: 0.85 + rnd(i * 6.1) * 0.4,
-      rotation: rnd(i * 8.3) * Math.PI * 2
-    });
-  }
+  // EAST GARDEN grove (06_south_side_garden_bed.jpg, t=50 s). Mature trees standing IN
+  // the lawn behind the low brick wall, three loose rows down 56 m of flank, spacing and
+  // species deliberately uneven — a planted avenue is the one thing the footage is not.
+  const gardenRows = [
+    { x: -116.0, species: ['peepal', 'neem', 'peepal', 'gulmohar'] as TreeSpecies[] },
+    { x: -108.5, species: ['neem', 'gulmohar', 'peepal', 'neem'] as TreeSpecies[] },
+    { x: -101.0, species: ['gulmohar', 'peepal', 'neem', 'ashoka'] as TreeSpecies[] }
+  ];
+  gardenRows.forEach((row, r) => {
+    let i = 0;
+    for (let z = -9.0; z <= 42.0; z += 7.4 + rnd(r * 17 + i * 3.1) * 2.6, i++) {
+      placements.push({
+        x: row.x + (rnd(r * 29 + i * 5.7) - 0.5) * 2.4,
+        z: z + (rnd(r * 31 + i * 7.3) - 0.5) * 2.2,
+        species: row.species[i % row.species.length],
+        scale: 1.0 + rnd(r * 41 + i * 2.9) * 0.45,
+        rotation: rnd(r * 43 + i * 11.7) * Math.PI * 2
+      });
+    }
+  });
 
   return placements.filter((p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z));
 }

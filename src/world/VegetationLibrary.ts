@@ -163,87 +163,104 @@ export class VegetationLibrary {
   ): THREE.BufferGeometry {
     const parts: THREE.BufferGeometry[] = [];
     const seed = variant * 37 + species.length * 11;
-    const cards = species === 'palm' ? 22 : 52;
-    const crownY = profile.trunkH + profile.height * 0.55;
-    const rx = profile.spread * (species === 'ashoka' ? 0.72 : 1.0);
-    const ry = profile.height * (species === 'ashoka' ? 1.25 : 1.0);
+    const crownY = profile.trunkH + profile.height * 0.62;
+    const rx = profile.spread * (species === 'ashoka' ? 0.62 : 1.0);
+    const ry = profile.height * (species === 'ashoka' ? 1.3 : 1.0);
 
+    // WHY CLUMPS, NOT A SPHERE. Cards spread evenly over one sphere of radius R produce a
+    // silhouette that is, exactly, a circle — which is why the first card version read as
+    // "weirdly circled trees" from the air. Real crowns are 3-6 overlapping leaf masses at
+    // different heights and radii, so that is what is built: each clump gets its own
+    // centre, its own radius, and its own card fan, and the clumps drift outward from the
+    // crown axis at uneven angles.
+    const clumps = species === 'palm' ? 7 : 4 + Math.floor(this.rand(seed * 1.7) * 3);
     const Z = new THREE.Vector3(0, 0, 1);
     const tint = new THREE.Color();
+    const cardsPerClump = species === 'palm' ? 8 : 11;
 
-    for (let i = 0; i < cards; i++) {
-      // even distribution on a sphere — no clustering, no bald patches
-      const t = (i + 0.5) / cards;
-      const yy = 1 - 2 * t;
-      const rad = Math.sqrt(Math.max(0, 1 - yy * yy));
-      const phi = i * 2.399963 + seed * 0.11;
-      const dir = new THREE.Vector3(rad * Math.cos(phi), yy, rad * Math.sin(phi));
+    for (let c = 0; c < clumps; c++) {
+      // clump centre: random angle, radius biased to the outside, vertical spread wide
+      const ang = (c / clumps) * Math.PI * 2 + this.rand(c * 3.1 + seed) * 0.9;
+      const out = 0.34 + 0.52 * this.rand(c * 5.3 + seed);       // 0.34..0.86 of rx
+      const up = (this.rand(c * 7.7 + seed) - 0.42) * 1.05;      // -0.44..+0.61 of ry
+      const ccx = Math.cos(ang) * rx * out;
+      const ccz = Math.sin(ang) * rx * out;
+      const ccy = crownY + up * ry * 0.55;
+      const cR = (species === 'ashoka' ? 0.8 : 0.62) * (0.72 + 0.5 * this.rand(c * 9.1 + seed));
 
-      const shell = 0.62 + 0.34 * this.rand(i * 3.7 + seed);
-      const pos = new THREE.Vector3(
-        dir.x * rx * shell,
-        crownY + dir.y * ry * shell * 0.88,
-        dir.z * rx * shell
-      );
+      for (let i = 0; i < cardsPerClump; i++) {
+        // RANDOM direction, not a lattice: the lattice was the other half of the "ball"
+        // look, because even coverage means an even horizon.
+        const u = this.rand(c * 31 + i * 7.3 + seed) * 2 - 1;
+        const th = this.rand(c * 17 + i * 3.7 + seed) * Math.PI * 2;
+        const rr = Math.sqrt(Math.max(0, 1 - u * u));
+        const dir = new THREE.Vector3(rr * Math.cos(th), u * 0.82, rr * Math.sin(th));
 
-      // face outward, then spin the card about its own normal so the leaf pattern never
-      // lines up between neighbours
-      const q = new THREE.Quaternion().setFromUnitVectors(Z, dir.clone().normalize());
-      const roll = new THREE.Quaternion().setFromAxisAngle(Z, this.rand(i * 7.1 + seed) * Math.PI * 2);
-      q.multiply(roll);
+        // droop: cards low in the clump hang down as well as out, which is what gives a
+        // ficus its ragged underside
+        if (dir.y < -0.35) dir.y *= 1.25;
 
-      // Card size is the leaf-scale dial: at ~0.62 x spread the individual leaves came out
-      // half a metre across, which reads as a houseplant the size of a bus. 0.40 puts a
-      // leaf at roughly 12-18 cm, which is what a neem or jacaranda actually looks like.
-      const size = (species === 'palm' ? 1.2 : 1.55) * (0.8 + 0.45 * this.rand(i * 5.3 + seed));
-      const m = new THREE.Matrix4().compose(
-        pos,
-        q,
-        new THREE.Vector3(size * profile.spread * 0.46, size * profile.spread * 0.40, 1)
-      );
+        const shell = 0.55 + 0.45 * this.rand(c * 13 + i * 2.9 + seed);
+        const pos = new THREE.Vector3(
+          ccx + dir.x * cR * profile.spread * shell,
+          ccy + dir.y * cR * profile.height * 0.78 * shell,
+          ccz + dir.z * cR * profile.spread * shell
+        );
 
-      const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
-      plane.applyMatrix4(m);
+        const q = new THREE.Quaternion().setFromUnitVectors(Z, dir.clone().normalize());
+        q.multiply(
+          new THREE.Quaternion().setFromAxisAngle(Z, this.rand(c * 11 + i * 5.5 + seed) * Math.PI * 2)
+        );
 
-      // underside darker, crown top lighter, per-card jitter — cheap fake AO
-      const hFrac = THREE.MathUtils.clamp(
-        (pos.y - profile.trunkH) / Math.max(0.001, profile.height * 1.6),
-        0,
-        1
-      );
-      const jitter = (this.rand(i * 9.7 + seed) - 0.5) * profile.variance * 3.0;
-      const lum = 0.62 + hFrac * 0.55 + jitter;
-      tint.setRGB(lum, lum * (1 + jitter * 0.5), lum * 0.94);
-      const colors = new Float32Array(4 * 3);
-      for (let v = 0; v < 4; v++) {
-        colors[v * 3] = tint.r;
-        colors[v * 3 + 1] = tint.g;
-        colors[v * 3 + 2] = tint.b;
+        const size = 1.35 * (0.7 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
+        const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
+        plane.applyMatrix4(
+          new THREE.Matrix4().compose(
+            pos,
+            q,
+            new THREE.Vector3(
+              size * profile.spread * 0.34,
+              size * profile.spread * 0.30,
+              1
+            )
+          )
+        );
+
+        // underside of the crown darker, top lighter, plus per-card jitter
+        const hFrac = THREE.MathUtils.clamp(
+          (pos.y - profile.trunkH) / Math.max(0.001, profile.height * 1.7),
+          0,
+          1
+        );
+        const jitter = (this.rand(c * 23 + i * 6.3 + seed) - 0.5) * profile.variance * 3.4;
+        const lum = 0.55 + hFrac * 0.62 + jitter;
+        tint.setRGB(lum, lum * (1 + jitter * 0.55), lum * 0.93);
+        const colors = new Float32Array(4 * 3);
+        for (let v = 0; v < 4; v++) {
+          colors[v * 3] = tint.r;
+          colors[v * 3 + 1] = tint.g;
+          colors[v * 3 + 2] = tint.b;
+        }
+        plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        parts.push(plane);
       }
-      plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      parts.push(plane);
     }
 
-    // Interior filler: a few cards through the middle of the crown so looking up from
-    // under the tree shows leaves instead of sky.
-    for (let i = 0; i < 6; i++) {
+    // A couple of cards through the middle so the crown is not hollow from underneath.
+    for (let i = 0; i < 5; i++) {
       const dir = new THREE.Vector3(
         this.rand(i * 2.3 + seed) - 0.5,
-        this.rand(i * 4.1 + seed) * 0.7 - 0.2,
+        this.rand(i * 4.1 + seed) * 0.6 - 0.1,
         this.rand(i * 6.7 + seed) - 0.5
       ).normalize();
-      const pos = new THREE.Vector3(
-        dir.x * rx * 0.3,
-        crownY + dir.y * ry * 0.3,
-        dir.z * rx * 0.3
-      );
+      const pos = new THREE.Vector3(dir.x * rx * 0.28, crownY + dir.y * ry * 0.28, dir.z * rx * 0.28);
       const q = new THREE.Quaternion().setFromUnitVectors(Z, dir);
-      const size = profile.spread * 0.78;
+      const size = profile.spread * 0.7;
       const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
       plane.applyMatrix4(
-        new THREE.Matrix4().compose(pos, q, new THREE.Vector3(size, size * 0.9, 1))
+        new THREE.Matrix4().compose(pos, q, new THREE.Vector3(size, size * 0.85, 1))
       );
-      const colors = new Float32Array(4 * 3).fill(0.42);
+      const colors = new Float32Array(4 * 3).fill(0.4);
       plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       parts.push(plane);
     }
