@@ -673,26 +673,25 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     }
   };
 
+  // Half-level loop. k counts HALF storeys, and the landing at level k alternates ends:
+  // south for even k, north for odd k. Every flight therefore starts on a landing that
+  // exists and ends on the next one — v12e put the landings on a fixed end per floor, so
+  // each flight arrived at a landing drawn at the OTHER end. That is the "floating bands"
+  // in the last render.
+  const zS = zIn - landDeep;
+  const zN = zOut + landDeep;
+  for (let k = 0; k < B.floors * 2; k++) {
+    const y = plinth + k * rise;
+    const south = k % 2 === 0;
+    landing(y, south ? zIn - landDeep * 0.5 : zOut + landDeep * 0.5);
+
+    const yn = y + rise;
+    if (south) flight(zS, zN, y, yn);
+    else flight(zN, zS, y, yn);
+  }
+
   for (let f = 0; f < B.floors; f++) {
     const y0 = plinth + f * storeyH;
-    const yMid = y0 + rise;
-    const y1 = y0 + storeyH;
-
-    // Landings alternate ends each half-storey, exactly like the footage.
-    const landNorth = (f % 2 === 0) ? yMid : y0;
-    const landSouth = (f % 2 === 0) ? y0 : yMid;
-    landing(landNorth, zOut + landDeep * 0.5);
-    landing(landSouth, zIn - landDeep * 0.5);
-
-    const zN = zOut + landDeep;
-    const zS = zIn - landDeep;
-    if (f % 2 === 0) {
-      flight(zS, zN, y0, yMid);       // south landing -> north landing
-      flight(zN, zS, yMid, y1);       // north landing -> next south landing
-    } else {
-      flight(zS, zN, yMid, y1);
-      flight(zN, zS, y0, yMid);
-    }
 
     // ---- DOORWAY INTO THE BLOCK, at every floor --------------------------
     const doorW = 1.7;
