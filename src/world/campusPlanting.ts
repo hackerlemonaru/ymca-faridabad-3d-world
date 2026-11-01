@@ -125,7 +125,15 @@ export function buildCampusPlanting(): TreePlacement[] {
   // filter is what actually keeps them out of the scene, with a 1.5 m margin so no
   // trunk or low canopy overhangs the tarmac (which is what read as "a tree standing
   // on the main road" from the air).
-  return placements.filter((p) => !insideRoad(p.x, p.z, 1.5));
+  // No tree may stand against Shri Krishna Bhawan either. The block's long faces are at
+  // x = -129 and x = -149 and its stair now projects east of x = -129; the loose cluster
+  // and the sports-ground avenue both used to put trunks within 3 m of those faces, which
+  // is the "trees right against the facade" that has been flagged repeatedly. Cleared to
+  // 8 m all round, with the footprint itself (x -149..-129, z -3..35) the hard case.
+  const clearOfB12 = (x: number, z: number) =>
+    !(x > -160 && x < -104 && z > -16 && z < 52);
+
+  return placements.filter((p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z));
 }
 
 /** True if (x,z) lies within `margin` metres of any carriageway in the road table. */

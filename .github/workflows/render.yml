@@ -17,12 +17,13 @@ on:
         description: 'Render only shots whose name contains this (blank = all)'
         required: false
         default: ''
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'tools/local_shots.py'
-      - '.github/workflows/render.yml'
+      fast:
+        description: 'Checkpoint mode: 1 = half res, 4 frames only (~2 min)'
+        required: false
+        default: ''
+  # NOTE: no `push` trigger. It used to fire a full 10-minute render on every commit,
+  # including the ones we then superseded two minutes later, and it doubled every dispatch.
+  # Renders are explicit now.
 
 jobs:
   shots:
@@ -60,6 +61,7 @@ jobs:
       - name: Render
         env:
           SHOT_ONLY: ${{ inputs.only }}
+          FAST: ${{ inputs.fast }}
         run: python3 tools/local_shots.py
 
       - uses: actions/upload-artifact@v4
@@ -69,11 +71,6 @@ jobs:
           path: media/renders/*.png
           if-no-files-found: warn
 
-      - name: Commit the frames
-        continue-on-error: true
-        run: |
-          git config user.name  "render-bot"
-          git config user.email "render-bot@users.noreply.github.com"
-          git add media/renders
-          git commit -m "render: screenshots from $(git rev-parse --short HEAD)" || echo "nothing to commit"
-          git push
+      # (the old 'commit the frames' step was removed: it pushed with the default
+      # GITHUB_TOKEN, which is read-only here, and failed the run with a 403 after every
+      # successful render. Frames are committed by hand after review.)

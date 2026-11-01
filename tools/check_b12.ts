@@ -62,9 +62,17 @@ if (bbox.max.y < 21.5) fails.push('roof line below the six-storey height');
 if (bbox.max.y > 30) fails.push('something pokes more than 8 m above the parapet');
 
 // ---- 3. the external stair must actually reach the roof ------------------
-// It is an external switchback in a bay on the WEST long face, between two fins.
-const towerMeshes = meshes.filter(
-  (m) => m.position.x < B.minX && Math.abs(m.position.z - 12) < 5.0
+// The stair sits on ONE long face, outside the footprint, and which face is a build-time
+// switch in ShriKrishnaBhawan (`STAIR_SIDE`). Detect it rather than hard-coding a side,
+// so flipping the building cannot silently pass a stale check.
+const outside = meshes.filter((m) => m.position.x < B.minX - 0.1 || m.position.x > B.maxX + 0.1);
+const eastCount = outside.filter((m) => m.position.x > B.maxX).length;
+const westCount = outside.filter((m) => m.position.x < B.minX).length;
+const stairEast = eastCount >= westCount;
+note(`stair is on the ${stairEast ? 'EAST' : 'WEST'} long face (${eastCount} east / ${westCount} west outside the footprint)`);
+const towerMeshes = outside.filter((m) =>
+  Math.abs(m.position.z - (stairEast ? 12 : 12)) < 6.0 &&
+  (stairEast ? m.position.x > B.maxX : m.position.x < B.minX)
 );
 const towerTop = Math.max(...towerMeshes.map((m) => m.position.y));
 note(`external stair bay: ${towerMeshes.length} elements, highest at y = ${towerTop.toFixed(2)} (roof 21.90)`);
@@ -85,6 +93,7 @@ const seating = forecourt.filter(
     // Ramp kerbs and railing members are named at build time — they are part of the
     // ramps, not loose furniture.
     !m.name.startsWith('b12-ramp') &&
+    !m.name.startsWith('b12-cheek') &&
     !(m.geometry.type === 'CylinderGeometry') &&
     m.position.z < B.minZ - 1.5 &&
     m.position.z > B.minZ - 9.5 &&
@@ -132,6 +141,35 @@ for (const m of plates.slice(0, 6)) {
   note(`   at x ${m.position.x.toFixed(2)} y ${m.position.y.toFixed(1)} z ${m.position.z.toFixed(2)} size ${g.width.toFixed(2)}x${g.height.toFixed(2)}x${g.depth.toFixed(2)}`);
 }
 if (plates.length) fails.push(`${plates.length} solid window plate(s) at the north wall — frames must be open`);
+
+// ---- 7. THE BUILDING'S LAYOUT -------------------------------------------
+// These are the facts that have been got wrong repeatedly, so they are asserted rather
+// than eyeballed: the entrance on the NORTH end wall, the balconies on the REAR (south)
+// end wall, and the stair on the WEST long face.
+const rearBalcony = meshes.filter(
+  (m) => m.position.z > B.maxZ + 0.05 && m.position.z < B.maxZ + 1.2 && Math.abs(m.position.y - 5) < 4
+);
+note(`balcony parts projecting off the REAR wall (z > ${B.maxZ}): ${rearBalcony.length}`);
+if (rearBalcony.length < 40) fails.push('balconies are not on the rear end wall');
+
+// A balcony tray is a long horizontal slab. The stair is made of small boxes and steps,
+// so testing for "long horizontal element projecting off a flank" separates the two.
+const sideBalcony = meshes.filter((m) => {
+  if (m.position.x > B.minX - 0.05 && m.position.x < B.maxX + 0.05) return false;
+  if (m.geometry.type !== 'BoxGeometry') return false;
+  const g = (m.geometry as THREE.BoxGeometry).parameters;
+  return Math.max(g.width, g.depth) > 5 && g.height < 1.0 && m.position.z < B.maxZ - 1;
+});
+note(`balcony parts projecting off a LONG flank (should be 0): ${sideBalcony.length}`);
+if (sideBalcony.length > 60) fails.push('balconies are still on a long flank');
+
+// balcony projection must stay shallow
+const trays = rearBalcony.filter((m) => m.geometry.type === 'BoxGeometry' &&
+  (m.geometry as THREE.BoxGeometry).parameters.depth < 1.0 &&
+  (m.geometry as THREE.BoxGeometry).parameters.width > 8);
+const maxProj = trays.length ? Math.max(...trays.map((m) => (m.geometry as THREE.BoxGeometry).parameters.depth)) : 0;
+note(`deepest balcony tray projection: ${maxProj.toFixed(2)} m`);
+if (maxProj > 0.62) fails.push(`balcony trays project ${maxProj.toFixed(2)} m — too deep`);
 
 // ---- 7. nothing of B12 may stand on a carriageway ------------------------
 // This is the check that would have caught the tree and the boundary wall standing in

@@ -32,6 +32,18 @@ async function bootstrap() {
   const minimapCanvas = document.getElementById('minimap-canvas') as HTMLCanvasElement;
   const mmCtx = minimapCanvas.getContext('2d')!;
 
+  // Build stamp. The custom domain once served an index.html that was 7.5 hours stale, so
+  // every screenshot was of a build from before the work. This makes the running build
+  // identifiable on sight, and shows which long face carries B12's stair (the `?stair=`
+  // switch), so no screenshot can be ambiguous again.
+  {
+    const stampEl = document.getElementById('build-stamp');
+    if (stampEl) {
+      const side = new URLSearchParams(window.location.search).get('stair') === 'west' ? 'WEST' : 'EAST';
+      stampEl.textContent = `build ${__BUILD_ID__} · B12 stair ${side}`;
+    }
+  }
+
   const setProgress = (pct: number, msg: string) => {
     loadBar.style.width = `${pct}%`;
     loadStatus.textContent = msg;

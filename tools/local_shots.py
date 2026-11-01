@@ -17,6 +17,12 @@ from playwright.sync_api import sync_playwright
 import os
 URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1")
 OUT = "media/renders"
+# CHECKPOINT MODE. The full pass takes ~10 min on the runner because SwiftShader is
+# rasterising ~4 M triangles with post-processing at 900x520 for 14 frames. When the
+# question is only "is the layout right", that is 8 wasted minutes: FAST=1 halves the
+# resolution and keeps only one representative frame per elevation.
+FAST = os.environ.get("FAST") == "1"
+FAST_KEEP = ("entrance", "stair-wide", "balconies", "rear-3q", "sidewalk", "ramp-deck")
 SHOTS = [
     # B12 v12 — FOOTPRINT 20 x 38 m (x -149..-129, z -3..35), entrance NORTH (z = -3),
     # stair on the WEST face (x = -149, projecting to x = -154.6), balconies EAST.
@@ -26,13 +32,17 @@ SHOTS = [
     {"name": "v12-ramps", "pos": [-139, 3.0, -13.5], "look": [-139, 0.6, -4.0]},
     {"name": "v12-ramps-side", "pos": [-128, 4.5, -12.0], "look": [-140, 1.2, -6.5]},
     # the stair from out on the ground, i.e. the angle of image-4
-    {"name": "v12-stair-wide", "pos": [-173, 8.5, 44.0], "look": [-150, 9.0, 14]},
-    {"name": "v12-stair-low", "pos": [-168, 2.2, 34.0], "look": [-150, 11.0, 19]},
-    {"name": "v12-stair-top", "pos": [-166, 17.0, 40.0], "look": [-150, 12.0, 18]},
-    {"name": "v12-stair-close", "pos": [-159.5, 5.0, 25.0], "look": [-150.5, 8.0, 13]},
-    {"name": "v12-stair-front", "pos": [-152.5, 1.8, 30.0], "look": [-151.5, 12.0, 12]},
-    {"name": "v12-balconies", "pos": [-116, 8.0, 16.0], "look": [-129, 10.0, 12]},
+    {"name": "v12-stair-wide", "pos": [-171, 3.0, 42.0], "look": [-149, 10.5, 14]},
+    {"name": "v12-stair-low", "pos": [-167, 1.7, 33.0], "look": [-149.5, 11.5, 17]},
+    {"name": "v12-stair-top", "pos": [-165, 13.0, 34.0], "look": [-149, 12.0, 17]},
+    {"name": "v12-stair-close", "pos": [-164, 2.6, 22.0], "look": [-149.5, 9.0, 14]},
+    {"name": "v12-stair-front", "pos": [-159, 1.7, 26.0], "look": [-149.5, 11.0, 15]},
+    {"name": "v12-balconies", "pos": [-141, 7.0, 56.0], "look": [-140, 10.0, 35]},
     {"name": "v12-overview", "pos": [-104, 30.0, -22.0], "look": [-140, 8.0, 16]},
+    # the 0:56-1:35 side walk: red pavers, brick planter, posters, utility box
+    {"name": "v12-sidewalk", "pos": [-116, 1.75, 4.0], "look": [-131, 2.2, 22]},
+    {"name": "v12-ramp-deck", "pos": [-134, 2.2, -12.0], "look": [-141, 0.7, -4.5]},
+    {"name": "v12-rear-3q", "pos": [-118, 6.0, 62.0], "look": [-140, 9.0, 35]},
     {"name": "v12-overview-west", "pos": [-176, 26.0, -14.0], "look": [-145, 9.0, 14]},
 ]
 
@@ -75,7 +85,8 @@ def main() -> None:
                 "--ignore-gpu-blocklist",
             ]
         )
-        p = b.new_page(viewport={"width": 900, "height": 520})
+        vw, vh = (640, 370) if FAST else (900, 520)
+        p = b.new_page(viewport={"width": vw, "height": vh})
         p.on("pageerror", lambda e: print("PAGEERROR", str(e)[:300], flush=True))
         p.goto(URL, wait_until="domcontentloaded", timeout=600000)
         p.wait_for_function(
@@ -85,6 +96,8 @@ def main() -> None:
         print("world ready", flush=True)
         for shot in SHOTS:
             if only and only not in shot["name"]:
+                continue
+            if FAST and not any(k in shot["name"] for k in FAST_KEEP):
                 continue
             res = p.evaluate(RENDER, shot)
             png = base64.b64decode(res["png"].split(",", 1)[1])

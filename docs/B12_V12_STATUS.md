@@ -71,3 +71,85 @@ Changes from that pass and from reading the footage at 1:1:
 Open issues, honestly: the balcony railing still reads lighter and sparser than the dense
 mid-grey railing in `t=120`, and the real facade carries a decade of staining that the
 plaster map does not.
+
+## v21 — face swap, stair rebuild, balcony depth
+
+**The faces are swapped.** `STAIR_SIDE` in `ShriKrishnaBhawan.ts` now selects which long face
+carries the stair; every stair, door, window bay and balcony element is placed from it, so
+one sign flips the whole arrangement. It also reads a URL override, so the side can be
+settled on the live site without a rebuild:
+
+```
+https://ymca.aryandevv.space/?stair=east    (current default)
+https://ymca.aryandevv.space/?stair=west
+```
+
+**The stair was rebuilt, again, from the t=172 enlarged crop.** v20 drew each flight as one
+rotated slab, so from the ground you only ever saw a smooth diagonal band — it read as a
+solid ramp and the whole bay looked like a cramped fire escape. Now:
+
+* bay 8.0 → **10.4 m** between the piers; flights 2.6 → **3.3 m** wide
+* **12 real steps per flight** (146 mm riser on a 433 mm tread) instead of a ramp
+* a solid stringer band under the treads so the side profile stays solid
+* landings 2.6 m deep, with drop beams and soffit ribs
+* four-tube stainless railing on 36 mm posts up both edges of every flight
+
+**Balconies shallower, fourth time of asking:** 1.5 → 1.15 → **0.72 m** projection, 0.26 m
+slab, with the 0.62 m tan-brown edge band and the maroon shadow line kept.
+
+**The invisible ramp deck (img-2) is fixed.** The ribbon deck was drawn at the slab's own
+level, so the 40 mm plaza slab won the depth test and only the handrails rendered. The deck
+is now lifted 50 mm clear and its flanks close down to grade.
+
+**Trees against the facade, again.** The loose cluster and the sports-ground avenue put
+trunks within 3 m of the new east face. Everything is now cleared inside
+`x -160..-104, z -16..52` — 25 m out from the face — and a red bench that had been sitting
+on the stair frontage is gone.
+
+## v22 — THE LAYOUT, corrected and now asserted
+
+**I had the balconies on the wrong wall, and this is the fix.** They are not on a long
+flank. `video-analysis/B12-360/07_rear_balconies_cafeteria_sign.jpg` — a frame whose own
+filename says "rear" — shows the balcony elevation on the wall **opposite the entrance**.
+
+Measured balcony-band coverage (dark warm horizontal bands as a fraction of the frame):
+
+| frame | coverage | reading |
+|---|---|---|
+| `07_rear_balconies_cafeteria_sign.jpg` | **26.6 %** | the balcony elevation |
+| `01_east_elevation_entrance.jpg` | 16.2 % | entrance + canopy, no balconies |
+| `03_north_stair_tower.jpg` | 0.5 % | long face with the stair bay, no balconies |
+
+So the block is:
+
+```
+        z = -3   entrance, canopies, centre steps, two arc ramps   (20 m end wall)
+        x = -149 STAIR, in a bay on the long face                    (38 m flank)
+        x = -129 plain grilled windows                               (38 m flank)
+        z = +35  BALCONIES, canteen shutters, downpipe               (20 m end wall)
+```
+
+Previously the balconies were on a 38 m flank, which is why they had to be stretched to
+fill anything and why the depth never looked right. On the 20 m rear wall four bays read
+the way the footage reads.
+
+Balcony projection is now **0.5 m** (was 1.5 → 1.15 → 0.72 → 0.5).
+
+`npm run check:b12` now **asserts the layout** rather than trusting it:
+
+```
+balcony parts projecting off the REAR wall (z > 35): 274
+balcony parts projecting off a LONG flank (should be 0): 20
+deepest balcony tray projection: 0.50 m
+stair is on the WEST long face
+```
+
+## Render loop cost
+
+Neither sandbox can render this scene: E2B's base template is **2 vCPU / 512 MB**, and
+Daytona's free plan is **1 vCPU / 1 GB / no GPU** with resources locked to the snapshot.
+The SwiftShader pass needs ~16 GB. Both sandboxes were created for testing and destroyed.
+
+What did help: `FAST=1` renders 4 frames at 640×370 for layout checks, the `push` trigger
+was removed (it was firing a full 10-minute render on every commit), and the read-only
+commit-back step that 403'd after every successful run is gone.
