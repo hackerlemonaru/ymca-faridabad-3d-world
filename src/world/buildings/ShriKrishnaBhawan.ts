@@ -707,10 +707,11 @@ function buildGrounds(
   };
 
   // ---- Plaza in front of the entrance, on the GROUND side ------------------
-  // The entrance is on the north end wall, so the apron is north too. It is bounded by
-  // main_avenue at z = -19.9 and the building at z = -9, so it is 10.4 m deep, and its
-  // west edge is held east of west_exit's reserve at x = -158.
-  slab(34, 10.4, cx + 1.0, B.minZ - 5.2, 0.02, mats.paverBrickRed);
+  // The entrance is on the north end wall, so the apron is north too. It runs from the
+  // building at z = B.minZ out to main_avenue at z = -19.9 — a 17 m paver apron, which is
+  // what the footage shows (t=24–44 s), not the 10 m strip v1–v10 had. The west edge is
+  // held east of west_exit's reserve at x = -158.
+  slab(34, 15.0, cx + 1.0, B.minZ - 7.5, 0.02, mats.paverBrickRed);
   // ---- Paver paths down both flanks ----------------------------------------
   slab(4.0, 34, B.maxX + 2.0, cz, 0.021, mats.paverBrickRed);
   slab(4.0, 34, B.minX - 2.0, cz, 0.021, mats.paverBrickRed);
