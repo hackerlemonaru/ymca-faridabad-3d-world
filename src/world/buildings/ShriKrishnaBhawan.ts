@@ -83,7 +83,8 @@ function ribbonDeck(
   halfW: number,
   topAt: (i: number) => number,
   mat: THREE.Material,
-  group: THREE.Group
+  group: THREE.Group,
+  flankMat?: THREE.Material
 ): void {
   const n = pts.length;
   const L: THREE.Vector3[] = [];
@@ -112,8 +113,12 @@ function ribbonDeck(
   }
 
   const pos: number[] = [];
+  const flank: number[] = [];
   const push = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
     pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+  };
+  const pushF = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
+    flank.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
   };
   const foot = (v: THREE.Vector3) => new THREE.Vector3(v.x, 0, v.z);
 
@@ -127,18 +132,18 @@ function ribbonDeck(
     // both flanks down to grade
     const Lb0 = foot(L[i]);
     const Lb1 = foot(L[i + 1]);
-    push(L[i], Lb0, Lb1);
-    push(L[i], Lb1, L[i + 1]);
+    pushF(L[i], Lb0, Lb1);
+    pushF(L[i], Lb1, L[i + 1]);
     const Rb0 = foot(R[i]);
     const Rb1 = foot(R[i + 1]);
-    push(R[i], Rb1, Rb0);
-    push(R[i], R[i + 1], Rb1);
+    pushF(R[i], Rb1, Rb0);
+    pushF(R[i], R[i + 1], Rb1);
   }
   // end caps
-  push(L[0], foot(L[0]), foot(R[0]));
-  push(L[0], foot(R[0]), R[0]);
-  push(L[n - 1], foot(R[n - 1]), foot(L[n - 1]));
-  push(L[n - 1], R[n - 1], foot(R[n - 1]));
+  pushF(L[0], foot(L[0]), foot(R[0]));
+  pushF(L[0], foot(R[0]), R[0]);
+  pushF(L[n - 1], foot(R[n - 1]), foot(L[n - 1]));
+  pushF(L[n - 1], R[n - 1], foot(R[n - 1]));
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -151,6 +156,22 @@ function ribbonDeck(
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   group.add(mesh);
+
+  // The flanks (and the two end caps) can carry a different material, which is how the
+  // B12 ramp gets a black granite plinth under a pale deck — the arrangement in
+  // 05_arc_ramp_and_tree.jpg. Building them per-segment as boxes instead splays every
+  // chord corner out past the curve and reads as a row of black blocks.
+  if (flankMat) {
+    const fgeo = new THREE.BufferGeometry();
+    fgeo.setAttribute('position', new THREE.Float32BufferAttribute(flank, 3));
+    fgeo.computeVertexNormals();
+    const fmat = (flankMat as THREE.MeshStandardMaterial).clone();
+    fmat.side = THREE.DoubleSide;
+    const fmesh = new THREE.Mesh(fgeo, fmat);
+    fmesh.castShadow = true;
+    fmesh.receiveShadow = true;
+    group.add(fmesh);
+  }
 }
 
 /** A run of vertical stainless balusters under a top rail, following a curve. */
@@ -488,7 +509,14 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // The deck was drawn AT the slab's own level, so the 40 mm plaza slab won the
     // depth test and the ramp rendered as bare paving with floating handrails (img-2).
     // Lift the walking surface clear of the slab and let the flanks close down to it.
-    ribbonDeck(pts, rampHalfW, (i) => topAt(i) + 0.05, mats.graniteStepStone, group);
+    ribbonDeck(
+      pts,
+      rampHalfW,
+      (i) => topAt(i) + 0.05,
+      mats.graniteStepStone,
+      group,
+      mats.blackGranitePolished
+    );
     // A kerb along both edges so the deck reads as a ramp and not as paving.
     for (const e of [-1, 1]) {
       const kp = pts.map((p, i) => {
@@ -512,28 +540,6 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         kerb.castShadow = true;
         group.add(kerb);
       }
-    }
-
-    // SOLID CURVED BASE. In the footage the ramp is not a deck floating on legs: the
-    // arc sits on a continuous black polished-granite plinth that runs from the paving
-    // up to the walking surface (see 05_arc_ramp_and_tree.jpg, t=24 s). Without it the
-    // deck read as a thin plank hovering above the pavers.
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i];
-      const b = pts[i + 1];
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      if (len < 0.02) continue;
-      const h = Math.max(0.14, (topAt(i) + topAt(i + 1)) * 0.5);
-      const base = new THREE.Mesh(
-        new THREE.BoxGeometry(rampHalfW * 2 + 0.1, h, len + 0.07),
-        mats.blackGranitePolished
-      );
-      base.position.set((a.x + b.x) * 0.5, h * 0.5, (a.z + b.z) * 0.5);
-      base.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x) - Math.PI * 0.5;
-      base.name = 'b12-ramp-base';
-      base.castShadow = true;
-      base.receiveShadow = true;
-      group.add(base);
     }
 
     // Cheek wall. Real ramps have a solid face closing the space between the ramp and
