@@ -775,12 +775,12 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     box(balProj, balT, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
     // The deep edge band: 0.5 m of dark maroon-brown under the slab nose, which is the
     // strong horizontal line visible on every storey in t=120.
-    box(0.24, 0.46, balSpan, balX + balProj - 0.12, y - 0.06, balCZ, mats.balconyBandMaroon);
+    box(0.26, 0.72, balSpan, balX + balProj - 0.13, y - 0.02, balCZ, mats.balconyBandTan);
     for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.46, 0.24, balX + balProj * 0.5, y - 0.06, u, mats.balconyBandMaroon);
+      box(balProj, 0.72, 0.26, balX + balProj * 0.5, y - 0.02, u, mats.balconyBandTan);
     }
     // Soffit: a shade darker than the slab so the underside reads as depth.
-    box(balProj - 0.06, 0.06, balSpan - 0.1, balX + balProj * 0.5, y - balT * 0.5 - 0.03, balCZ, mats.darkBrownTrim, false);
+    box(balProj - 0.04, 0.09, balSpan - 0.1, balX + balProj * 0.5, y - 0.42, balCZ, mats.balconyBandMaroon, false);
 
     // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
     // chrome, which read as a white fence running across the facade.
