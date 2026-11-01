@@ -12,6 +12,11 @@ name: render
 
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'Render only shots whose name contains this (blank = all)'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
@@ -53,6 +58,8 @@ jobs:
           curl -sf -o /dev/null http://127.0.0.1:5173/index.html && echo "server up"
 
       - name: Render
+        env:
+          SHOT_ONLY: ${{ inputs.only }}
         run: python3 tools/local_shots.py
 
       - uses: actions/upload-artifact@v4

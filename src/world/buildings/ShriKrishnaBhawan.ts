@@ -519,7 +519,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   const outX = (d: number) => stairX - d;    // outward = away from the block
   const stairCZ = cz - 1.0;
   const clearHalf = 3.3;                     // 6.6 m clear between the columns
-  const finProj = 5.4;                       // total projection past the facade
+  // Bay must be deep enough to hold BOTH flights side by side over the landings:
+  //   1.30 back-guard + 2.4 flight + 0.30 mid gap + 2.4 flight + 0.30 outer guard = 6.7
+  // v12b had 5.4, so the outer flight hung 0.9 m past the landing edge and read as a
+  // cantilevered wedge.
+  const finProj = 6.7;                       // total projection past the facade
   const flightW = 2.4;                       // 2.4 m clear flight
   const landDeep = 2.0;                      // 2.0 m landing
   const slabT = 0.26;
@@ -626,7 +630,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const y1 = y0 + storeyH;
 
     const innerX = outX(1.30 + flightW * 0.5);
-    const outerX = outX(1.30 + flightW * 0.5 + flightW + 0.22);
+    const outerX = outX(1.30 + flightW * 0.5 + flightW + 0.30);
 
     landing(y0, zIn - landDeep * 0.5);
     landing(yMid, zOut + landDeep * 0.5);

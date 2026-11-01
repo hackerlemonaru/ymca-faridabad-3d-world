@@ -60,6 +60,7 @@ def main() -> None:
     for i, a in enumerate(args):
         if a == "--only":
             only = args[i + 1]
+    only = os.environ.get("SHOT_ONLY") or only
     os.makedirs(OUT, exist_ok=True)
     with sync_playwright() as pw:
         b = pw.chromium.launch(
