@@ -71,3 +71,37 @@ Changes from that pass and from reading the footage at 1:1:
 Open issues, honestly: the balcony railing still reads lighter and sparser than the dense
 mid-grey railing in `t=120`, and the real facade carries a decade of staining that the
 plaster map does not.
+
+## v21 — face swap, stair rebuild, balcony depth
+
+**The faces are swapped.** `STAIR_SIDE` in `ShriKrishnaBhawan.ts` now selects which long face
+carries the stair; every stair, door, window bay and balcony element is placed from it, so
+one sign flips the whole arrangement. It also reads a URL override, so the side can be
+settled on the live site without a rebuild:
+
+```
+https://ymca.aryandevv.space/?stair=east    (current default)
+https://ymca.aryandevv.space/?stair=west
+```
+
+**The stair was rebuilt, again, from the t=172 enlarged crop.** v20 drew each flight as one
+rotated slab, so from the ground you only ever saw a smooth diagonal band — it read as a
+solid ramp and the whole bay looked like a cramped fire escape. Now:
+
+* bay 8.0 → **10.4 m** between the piers; flights 2.6 → **3.3 m** wide
+* **12 real steps per flight** (146 mm riser on a 433 mm tread) instead of a ramp
+* a solid stringer band under the treads so the side profile stays solid
+* landings 2.6 m deep, with drop beams and soffit ribs
+* four-tube stainless railing on 36 mm posts up both edges of every flight
+
+**Balconies shallower, fourth time of asking:** 1.5 → 1.15 → **0.72 m** projection, 0.26 m
+slab, with the 0.62 m tan-brown edge band and the maroon shadow line kept.
+
+**The invisible ramp deck (img-2) is fixed.** The ribbon deck was drawn at the slab's own
+level, so the 40 mm plaza slab won the depth test and only the handrails rendered. The deck
+is now lifted 50 mm clear and its flanks close down to grade.
+
+**Trees against the facade, again.** The loose cluster and the sports-ground avenue put
+trunks within 3 m of the new east face. Everything is now cleared inside
+`x -160..-104, z -16..52` — 25 m out from the face — and a red bench that had been sitting
+on the stair frontage is gone.
