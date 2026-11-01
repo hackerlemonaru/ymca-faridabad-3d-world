@@ -77,6 +77,27 @@ function sharedAssetDirs(): Plugin {
           break;
         }
       }
+
+      // Only ONE reference photo is actually loaded by the app (the physical campus map
+      // board on the map kiosk). Shipping the whole 16 MB reference folder into dist made
+      // every deploy 16 MB heavier for nothing, so the rest is pruned here. Everything
+      // pruned is still in the repo and on the HF bucket.
+      const keep = new Set(['01_gates_and_300m_outside/02_official_physical_campus_map_board.jpg']);
+      const refRoot = path.join(outRoot, 'reference-images');
+      if (fs.existsSync(refRoot)) {
+        const walk = (d: string): void => {
+          for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const full = path.join(d, e.name);
+            if (e.isDirectory()) {
+              walk(full);
+              if (fs.readdirSync(full).length === 0) fs.rmdirSync(full);
+            } else if (!keep.has(path.relative(refRoot, full).split(path.sep).join('/'))) {
+              fs.unlinkSync(full);
+            }
+          }
+        };
+        walk(refRoot);
+      }
     }
   };
 }

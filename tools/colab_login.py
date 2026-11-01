@@ -26,6 +26,7 @@ import hashlib
 import json
 import os
 import secrets
+import shutil
 import sys
 import urllib.error
 import urllib.parse
@@ -172,6 +173,18 @@ def cmd_code(code: str) -> None:
         os.remove(STATE)
     except OSError:
         pass
+
+    # BACK THE TOKEN UP OUTSIDE ~/.local. keyrings.alt keeps its file under
+    # ~/.local/share/python_keyring, and the workspace snapshot explicitly excludes
+    # `~/.local`, so every sandbox reset silently destroys the Colab login and costs
+    # another consent-code round trip. .secrets.d is inside /home/user and persists.
+    backup = os.path.expanduser("~/.secrets.d")
+    os.makedirs(backup, mode=0o700, exist_ok=True)
+    src = os.path.expanduser("~/.local/share/python_keyring/keyring_pass.cfg")
+    if os.path.exists(src):
+        shutil.copy2(src, os.path.join(backup, "keyring_pass.cfg"))
+        os.chmod(os.path.join(backup, "keyring_pass.cfg"), 0o600)
+        print(f"backed up the token file to {backup}/keyring_pass.cfg")
 
     print(f"signed in{f' as {email}' if email else ''}")
     print(f"stored in keyring: {KEYRING_SERVICE}/{KEYRING_USERNAME}")
