@@ -323,3 +323,32 @@ tower in `03_north_stair_tower.jpg`.
 
 - Gate framing on the west perimeter road.
 - The west stair is still procedural, not a downloaded asset.
+
+# v26 — rebuilt from frames cut out of the actual 360 video
+
+Source: `shri-krishna-bhawan-...-how-ground-is` (URL saved in `links.txt`). 435,366,243 B,
+3840 × 2160. **Download it to `/var/tmp`, not `/tmp`** — `/tmp` in this sandbox is a
+992 MB tmpfs, so the download dies at ~48 MB and the partial file looks like a corrupt
+video. That is what blocked reading the footage last round.
+
+14 frames cut at t = 38–54 s (garden) and t = 150–177 s (stair tower) are committed to
+`video-analysis/B12-360/frames/` so this does not need re-downloading to answer a layout
+question.
+
+## What the footage showed, and what changed
+
+| Footage (t=44–50 s) | Was | Now |
+|---|---|---|
+| Garden runs the length of the flank and **stops with the building** | 34 m (stub), then 56 m (ran past both ends) | z −6…36, exactly the flank |
+| Lawn is **raised**, held by a low retaining wall | flat plane at paving level | 0.62 m soil body with a grass top |
+| Wall is ~0.6 m, split into runs with **square piers** | 0.9 m continuous | 0.62 m runs, piers every ~9 m, gap to walk through |
+| Trees stand **in the lawn**, irregular spacing | three planted rows | 13 trees at hand-placed irregular spacing |
+| Glazed **floor light** set in the paving | — | chrome-framed light + service lid |
+
+## The "slab" — actually found this time
+
+It was never the garden. The **v23 side-walk block** was still drawing its own raised bed:
+brick kerbs, a 0.5 m `flowerBedSoil` box whose top face sat proud of everything around it,
+and a 9 × 28 m paver slab overlapping the new walk. From 10 m up that soil box is exactly
+the long brown rectangle with a pale rim in image-2/image-3. Kerbs, soil and slab are
+deleted; the posters, utility box with its steel lid, floor light and drain lid are kept.
