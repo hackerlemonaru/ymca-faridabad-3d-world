@@ -210,7 +210,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // the porch, plus the corner piers. They are the strongest vertical line on the block
   // and without them the elevation reads as an unbroken sheet of plaster.
   for (const u of [cx - 6.6, cx + 6.6, B.minX + 0.5, B.maxX - 0.5]) {
-    box(0.95, topY - plinth, 0.3, u, plinth + (topY - plinth) * 0.5, entryZ + entryS * 0.15, mats.columnBandRust);
+    box(1.2, topY - plinth, 0.3, u, plinth + (topY - plinth) * 0.5, entryZ + entryS * 0.15, mats.columnBandRust);
   }
 
   // ---- Canopy: white slab on three soffit beams, blue board on the fascia

@@ -246,3 +246,37 @@ Measured colour, from these frames (k-means cluster medians, sky excluded):
 
 The gate approach was re-pulled but not re-analysed this pass; the gate/avenue geometry
 already in the build came from it in an earlier session and is unchanged by the B12 work.
+
+---
+
+## Entry 5 — the same 360 walk, re-sampled frame by frame (2026-11-01)
+
+Same file and link as Entry 3/4 (`shri-krishna-bhawan-whole-building-360-…`, 435 MB,
+3840×2160, 203.90 s). Re-pulled from the bucket and decoded at one frame every four
+seconds (51 frames, contact-sheeted 12 to a sheet), plus eleven full-width stills at the
+places that mattered. Method: `imageio-ffmpeg` + Pillow; sheets and the four key stills
+are committed under `docs/frames/`.
+
+**Why re-sample:** the earlier passes worked from a handful of pre-chosen stills, and two
+whole faces ended up swapped. Walking the video in order and writing down which face
+appears when settles it.
+
+| t | what the camera sees | consequence |
+|---|---|---|
+| 0–4 s | entrance head-on: white canopy fascia, blue **श्री कृष्णा भवन** board, two glazed doors either side of a notice panel, five granite steps, stainless rails | board sits just under the canopy edge, canopy is deep |
+| 8–20 s | tilt up the entrance elevation: **two full-height sienna pilasters** break the facade, window surrounds are a dark red-brown, upper windows are white-barred | added the pilasters |
+| 24–26 s | turn to the right: **red-brick paver plaza**, the arc ramp on the right with a tree through it, one tree beside the ramp | ramps turn OUT at the outer end and face each other |
+| 32–44 s | wide plaza, tree line, low brick kerb, boundary wall far off across a field | the block's forecourt is a wide apron, not a 10 m strip |
+| 50–72 s | narrow paver path down the block's left flank, low brick bed with one big tree | no planted beds along the entrance frontage |
+| 90–120 s | **balconies** face: five continuous open balconies, sienna slab fascias, stainless rails, small **CAFETERIA** boards at ground level | balconies are on the face reached FIRST when turning right from the entrance |
+| 152–176 s | **stair** face: open dog-leg switchback in a bay projecting past the wall, solid rendered spandrels, stainless rails, **three granite steps up to the bay**, a tree right at the corner | stair is on the face reached LAST |
+| 184–196 s | ends on the metro viaduct and car park | — |
+
+**The correction this forced.** With the entrance facing north, "turn right" means
+walking along +X, which puts the **balconies on the east face** and the **stair on the
+west face**. Every version up to v10 had them the other way round — that is the
+"stairs are on the left, they should be on the right" complaint, and it is a mirror error,
+not a placement detail.
+
+**Kept as-is:** six storeys, ~18 × 32 m footprint, 21.9 m to parapet, plinth ~0.9 m, and
+the entrance on the end that faces the sports ground.
