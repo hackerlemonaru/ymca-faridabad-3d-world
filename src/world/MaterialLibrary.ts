@@ -73,6 +73,9 @@ export class MaterialLibrary {
   public balconyBandMaroon!: THREE.MeshStandardMaterial;
   /** The wide warm tan-brown band that is the balcony slab edge on Shri Krishna Bhawan. */
   public balconyBandTan!: THREE.MeshStandardMaterial;
+  /** Light grey steel of the balcony railings — in t=120 they read as a pale grey
+   *  grating, not as black bars. */
+  public balconyRailSteel!: THREE.MeshStandardMaterial;
   public chromeMetal!: THREE.MeshStandardMaterial;
   public paintedPipeWhite!: THREE.MeshStandardMaterial;
   public fireHydrantRed!: THREE.MeshStandardMaterial;
@@ -675,6 +678,12 @@ export class MaterialLibrary {
       color: 0xb98468,
       roughness: 0.88,
       metalness: 0.0
+    });
+
+    this.balconyRailSteel = new THREE.MeshStandardMaterial({
+      color: 0xa9adae,
+      roughness: 0.42,
+      metalness: 0.55
     });
 
     this.columnBandRust = new THREE.MeshStandardMaterial({

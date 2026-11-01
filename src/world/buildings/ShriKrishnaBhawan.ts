@@ -283,9 +283,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     place(t, h, out, u - w * 0.5 - t * 0.5, y, out * 0.5, mats.columnBandRust);
     place(t, h, out, u + w * 0.5 + t * 0.5, y, out * 0.5, mats.columnBandRust);
     // Hood ledge over the head of the frame — the small shadow-caster in 172 s
-    place(w + t * 2 + 0.3, 0.09, out + 0.22, u, y + h * 0.5 + t + 0.045, (out + 0.22) * 0.5, mats.renderTan);
+    place(w + t * 2 + 0.34, 0.12, out + 0.34, u, y + h * 0.5 + t + 0.06, (out + 0.34) * 0.5, mats.renderTan);
     // Sill
-    place(w + t * 2 + 0.24, 0.1, out + 0.16, u, y - h * 0.5 - t - 0.05, (out + 0.16) * 0.5, mats.renderTan);
+    place(w + t * 2 + 0.3, 0.14, out + 0.26, u, y - h * 0.5 - t - 0.07, (out + 0.26) * 0.5, mats.renderTan);
 
     // Recessed pane, set back inside the frame. There used to be a second, opaque BLACK
     // panel 0.04 m in FRONT of the glass; that is what made every window on the block
@@ -785,14 +785,14 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
     // chrome, which read as a white fence running across the facade.
     for (const ry of [0.94, 0.5, 0.09]) {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balSpan, 6), mats.darkSteel);
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, balSpan, 6), mats.balconyRailSteel);
       rail.rotation.x = Math.PI * 0.5;
       rail.position.set(balX + balProj - 0.09, y + balT * 0.5 + ry, balCZ);
       group.add(rail);
     }
-    const nB = Math.round(balSpan / 0.14);
+    const nB = Math.round(balSpan / 0.17);
     for (let i = 0; i <= nB; i++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.06, 5), mats.darkSteel);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 1.06, 5), mats.balconyRailSteel);
       post.position.set(balX + balProj - 0.09, y + balT * 0.5 + 0.52, balZ0 + (i / nB) * balSpan);
       group.add(post);
     }
