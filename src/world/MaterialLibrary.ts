@@ -68,6 +68,9 @@ export class MaterialLibrary {
 
   // Metals, Glass, Solar & Foliage
   public darkSteel!: THREE.MeshStandardMaterial;
+  /** Deep maroon-brown band on the balcony slab edges of Shri Krishna Bhawan.
+   *  Measured off t=120: the band reads #5a3d29-#6c4a33 against a #b18e79 wall. */
+  public balconyBandMaroon!: THREE.MeshStandardMaterial;
   public chromeMetal!: THREE.MeshStandardMaterial;
   public paintedPipeWhite!: THREE.MeshStandardMaterial;
   public fireHydrantRed!: THREE.MeshStandardMaterial;
@@ -651,6 +654,15 @@ export class MaterialLibrary {
       normalScale: new THREE.Vector2(0.9, 0.9),
       color: 0xa08070,
       roughness: 0.95,
+      metalness: 0.0
+    });
+
+    this.balconyBandMaroon = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
+      // The band is a painted finish over render, not bare concrete, and it is the
+      // darkest large element on the block — measured #5a3d29 in shade, #6c4a33 in sun.
+      color: 0x7d4a33,
+      roughness: 0.88,
       metalness: 0.0
     });
 

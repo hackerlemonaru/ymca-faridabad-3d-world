@@ -775,25 +775,25 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     box(balProj, balT, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
     // The deep edge band: 0.5 m of dark maroon-brown under the slab nose, which is the
     // strong horizontal line visible on every storey in t=120.
-    box(0.2, 0.5, balSpan, balX + balProj - 0.1, y - 0.22, balCZ, mats.darkBrownTrim);
+    box(0.24, 0.62, balSpan, balX + balProj - 0.12, y - 0.14, balCZ, mats.balconyBandMaroon);
     for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.5, 0.2, balX + balProj * 0.5, y - 0.22, u, mats.darkBrownTrim);
+      box(balProj, 0.62, 0.24, balX + balProj * 0.5, y - 0.14, u, mats.balconyBandMaroon);
     }
     // Soffit: a shade darker than the slab so the underside reads as depth.
     box(balProj - 0.06, 0.06, balSpan - 0.1, balX + balProj * 0.5, y - balT * 0.5 - 0.03, balCZ, mats.darkBrownTrim, false);
 
     // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
     // chrome, which read as a white fence running across the facade.
-    for (const ry of [0.98, 0.52, 0.1]) {
+    for (const ry of [0.94, 0.5, 0.09]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balSpan, 6), mats.darkSteel);
       rail.rotation.x = Math.PI * 0.5;
-      rail.position.set(balX + balProj - 0.07, y + balT * 0.5 + ry, balCZ);
+      rail.position.set(balX + balProj - 0.09, y + balT * 0.5 + ry, balCZ);
       group.add(rail);
     }
     const nB = Math.round(balSpan / 0.14);
     for (let i = 0; i <= nB; i++) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.06, 5), mats.darkSteel);
-      post.position.set(balX + balProj - 0.07, y + balT * 0.5 + 0.53, balZ0 + (i / nB) * balSpan);
+      post.position.set(balX + balProj - 0.09, y + balT * 0.5 + 0.52, balZ0 + (i / nB) * balSpan);
       group.add(post);
     }
     // Windows behind the balcony — tall, sitting just under the slab.
