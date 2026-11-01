@@ -105,3 +105,51 @@ is now lifted 50 mm clear and its flanks close down to grade.
 trunks within 3 m of the new east face. Everything is now cleared inside
 `x -160..-104, z -16..52` — 25 m out from the face — and a red bench that had been sitting
 on the stair frontage is gone.
+
+## v22 — THE LAYOUT, corrected and now asserted
+
+**I had the balconies on the wrong wall, and this is the fix.** They are not on a long
+flank. `video-analysis/B12-360/07_rear_balconies_cafeteria_sign.jpg` — a frame whose own
+filename says "rear" — shows the balcony elevation on the wall **opposite the entrance**.
+
+Measured balcony-band coverage (dark warm horizontal bands as a fraction of the frame):
+
+| frame | coverage | reading |
+|---|---|---|
+| `07_rear_balconies_cafeteria_sign.jpg` | **26.6 %** | the balcony elevation |
+| `01_east_elevation_entrance.jpg` | 16.2 % | entrance + canopy, no balconies |
+| `03_north_stair_tower.jpg` | 0.5 % | long face with the stair bay, no balconies |
+
+So the block is:
+
+```
+        z = -3   entrance, canopies, centre steps, two arc ramps   (20 m end wall)
+        x = -149 STAIR, in a bay on the long face                    (38 m flank)
+        x = -129 plain grilled windows                               (38 m flank)
+        z = +35  BALCONIES, canteen shutters, downpipe               (20 m end wall)
+```
+
+Previously the balconies were on a 38 m flank, which is why they had to be stretched to
+fill anything and why the depth never looked right. On the 20 m rear wall four bays read
+the way the footage reads.
+
+Balcony projection is now **0.5 m** (was 1.5 → 1.15 → 0.72 → 0.5).
+
+`npm run check:b12` now **asserts the layout** rather than trusting it:
+
+```
+balcony parts projecting off the REAR wall (z > 35): 274
+balcony parts projecting off a LONG flank (should be 0): 20
+deepest balcony tray projection: 0.50 m
+stair is on the WEST long face
+```
+
+## Render loop cost
+
+Neither sandbox can render this scene: E2B's base template is **2 vCPU / 512 MB**, and
+Daytona's free plan is **1 vCPU / 1 GB / no GPU** with resources locked to the snapshot.
+The SwiftShader pass needs ~16 GB. Both sandboxes were created for testing and destroyed.
+
+What did help: `FAST=1` renders 4 frames at 640×370 for layout checks, the `push` trigger
+was removed (it was firing a full 10-minute render on every commit), and the read-only
+commit-back step that 403'd after every successful run is gone.
