@@ -661,7 +661,7 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
       // The band is a painted finish over render, not bare concrete, and it is the
       // darkest large element on the block — measured #5a3d29 in shade, #6c4a33 in sun.
-      color: 0x7d4a33,
+      color: 0x9a6249,
       roughness: 0.88,
       metalness: 0.0
     });

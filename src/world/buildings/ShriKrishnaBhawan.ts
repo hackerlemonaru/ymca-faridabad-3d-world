@@ -775,9 +775,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     box(balProj, balT, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
     // The deep edge band: 0.5 m of dark maroon-brown under the slab nose, which is the
     // strong horizontal line visible on every storey in t=120.
-    box(0.24, 0.62, balSpan, balX + balProj - 0.12, y - 0.14, balCZ, mats.balconyBandMaroon);
+    box(0.24, 0.46, balSpan, balX + balProj - 0.12, y - 0.06, balCZ, mats.balconyBandMaroon);
     for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.62, 0.24, balX + balProj * 0.5, y - 0.14, u, mats.balconyBandMaroon);
+      box(balProj, 0.46, 0.24, balX + balProj * 0.5, y - 0.06, u, mats.balconyBandMaroon);
     }
     // Soffit: a shade darker than the slab so the underside reads as depth.
     box(balProj - 0.06, 0.06, balSpan - 0.1, balX + balProj * 0.5, y - balT * 0.5 - 0.03, balCZ, mats.darkBrownTrim, false);
@@ -800,7 +800,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Six narrow units, not four wide ones. Measured on t=120: each window is about
     // 0.85 m of glass in a 0.15 m surround, and there are six across the balcony bay.
     for (const u of [cz - 10.9, cz - 7.1, cz - 3.3, cz + 0.5, cz + 4.3, cz + 8.1]) {
-      windowUnit('x+', u, y + 1.42, 1.15, 2.05);
+      windowUnit('x+', u, y + 1.32, 1.15, 2.22);
     }
   }
 
