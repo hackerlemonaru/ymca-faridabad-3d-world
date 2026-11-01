@@ -207,17 +207,17 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
   // ---- Canopy: white slab on three soffit beams, blue board on the fascia
   const canY = plinth + storeyH * 0.9; // 4.05
-  const canProj = 3.4;
-  const canSpan = 11.0;
+  const canProj = 4.4;
+  const canSpan = 13.6;
   const canCZ = entryZ + entryS * canProj * 0.5;
 
   for (const u of [cx - canSpan * 0.5 + 0.8, cx, cx + canSpan * 0.5 - 0.8]) {
     box(0.4, 0.4, canProj - 0.2, u, canY - 0.2, canCZ, mats.renderTan);
   }
   box(canSpan, 0.28, canProj, cx, canY, canCZ, mats.canopyFasciaWhite);
-  box(canSpan, 0.95, 0.14, cx, canY + 0.2, entryZ + entryS * canProj, mats.canopyFasciaWhite);
+  box(canSpan, 1.25, 0.18, cx, canY + 0.32, entryZ + entryS * canProj, mats.canopyFasciaWhite);
   for (const u of [cx - canSpan * 0.5, cx + canSpan * 0.5]) {
-    box(0.14, 0.95, canProj, u, canY + 0.2, canCZ, mats.canopyFasciaWhite);
+    box(0.18, 1.25, canProj, u, canY + 0.32, canCZ, mats.canopyFasciaWhite);
   }
   for (const u of [-4.1, -1.4, 1.4, 4.1]) {
     for (const dd of [1.0, 2.4]) {
@@ -226,7 +226,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   }
 
   const board = new THREE.Mesh(
-    new THREE.PlaneGeometry(9.4, 0.72),
+    new THREE.PlaneGeometry(12.2, 1.02),
     mats.makeSignBoardMaterial(
       '\u0936\u094D\u0930\u0940 \u0915\u0943\u0937\u094D\u0923\u093E \u092D\u0935\u0928',
       '',
@@ -236,7 +236,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     )
   );
   board.rotation.y = Math.PI;
-  board.position.set(cx, canY + 0.2, entryZ + entryS * (canProj + 0.09));
+  board.position.set(cx, canY + 0.32, entryZ + entryS * (canProj + 0.11));
   group.add(board);
 
   // ---- Glass doors either side of the notice panel
@@ -559,9 +559,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     box(0.05, doorH, doorW - 0.1, stairX + 0.06, y0 + doorH * 0.5, landZ, mats.darkBrownTrim, false);
     // Frame
     for (const dz of [-1, 1]) {
-      box(0.42, doorH, 0.1, wallX, y0 + doorH * 0.5, landZ + dz * (doorW * 0.5 - 0.05), mats.royalBlueAcp);
+      box(0.42, doorH, 0.1, wallX, y0 + doorH * 0.5, landZ + dz * (doorW * 0.5 - 0.05), mats.darkBrownTrim);
     }
-    box(0.42, 0.1, doorW, wallX, y0 + doorH - 0.05, landZ, mats.royalBlueAcp);
+    box(0.42, 0.1, doorW, wallX, y0 + doorH - 0.05, landZ, mats.darkBrownTrim);
 
     // Rails at the open outer edge of the landing.
     const railX = out(finProj - 0.16);

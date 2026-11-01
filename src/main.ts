@@ -66,7 +66,7 @@ async function bootstrap() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.03;
+  renderer.toneMappingExposure = 1.18;
   appEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -79,7 +79,7 @@ async function bootstrap() {
   // building's own shadow for most of the day — physically correct, but at 0.8 the
   // shaded wall rendered ~#6b5a52 where the stills measure ~#a3998d. Ambient bounce,
   // not sun, is what lights that face in the footage.
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 1.15);
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 1.9);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.45);
@@ -117,7 +117,7 @@ async function bootstrap() {
     sunsetEnvTex = sunHdr;
     scene.background = dayEnvTex;
     scene.environment = dayEnvTex;
-    scene.environmentIntensity = 0.56;
+    scene.environmentIntensity = 1.0;
   } catch {
     scene.background = new THREE.Color(0x9ec5e8);
   }
@@ -189,9 +189,9 @@ async function bootstrap() {
   const postFx = CAPTURE ? null : new PostFX({ renderer, scene, camera, tier: 'high' });
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.03;
+    renderer.toneMappingExposure = 1.18;
   }
-  postFx?.tune({ exposure: 1.03 });
+  postFx?.tune({ exposure: 1.18 });
 
   // Time-of-day presets
   const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
@@ -202,7 +202,7 @@ async function bootstrap() {
       if (dayEnvTex) {
         scene.background = dayEnvTex;
         scene.environment = dayEnvTex;
-        scene.environmentIntensity = 0.56;
+        scene.environmentIntensity = 1.0;
       } else {
         scene.background = new THREE.Color(0x9ec5e8);
       }
@@ -211,7 +211,7 @@ async function bootstrap() {
       sunLight.intensity = 2.45;
       sunLight.position.set(-125, 178, 112);
       hemiLight.intensity = 0.8;
-      renderer.toneMappingExposure = 1.03;
+      renderer.toneMappingExposure = 1.18;
       destruction.applyTimeOfDayLights(0.05);
       todEl.textContent = '☀ Afternoon';
     } else if (preset === 'sunset') {

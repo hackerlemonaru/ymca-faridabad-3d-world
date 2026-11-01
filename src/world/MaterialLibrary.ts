@@ -534,7 +534,10 @@ export class MaterialLibrary {
       normalMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_nor_gl_1k.jpg', 4, 4, false),
       roughnessMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_rough_1k.jpg', 4, 4, false),
       normalScale: new THREE.Vector2(0.42, 0.42),
-      color: 0xf2ece6,
+      // Warm tint: the brick_pavement map averages (79,72,65), which on its own renders
+      // grey. The footage measures #a0837a for the sunlit plaza, so the tint has to warm
+      // the map, not just lighten it.
+      color: 0xffd9c7,
       roughness: 0.9,
       metalness: 0.0
     });
