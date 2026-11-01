@@ -104,6 +104,13 @@ function sharedAssetDirs(): Plugin {
 
 export default defineConfig({
   plugins: [sharedAssetDirs()],
+  // Stamped into the HUD so a running build is always identifiable — see the note in
+  // src/main.ts. Derived from the git SHA plus the build clock.
+  define: {
+    __BUILD_ID__: JSON.stringify(
+      (process.env.GITHUB_SHA || 'local').slice(0, 7) + '-' + new Date().toISOString().slice(5, 16).replace(/[-:T]/g, '')
+    )
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,
