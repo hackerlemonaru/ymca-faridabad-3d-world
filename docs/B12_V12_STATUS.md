@@ -41,3 +41,33 @@ carriageway. It passes.
 Frames: `docs/renders/v12/*.jpg`, and `docs/renders/b12-v12-footage-vs-render.jpg` for the
 footage/render comparison sheet. Rendered on the GitHub Actions runner (SwiftShader, 16 GB)
 — the sandbox here cannot render this scene.
+
+## Facade pass, after the measurements above were trustworthy
+
+The colour was closed-loop corrected rather than eyeballed: `docs/renders/v12/v12-balconies.jpg`
+was measured with the same saturated-plaster mask as `t=120_balconies.jpg`.
+
+| | before | after |
+|---|---|---|
+| sunlit plaster, footage | `#b18e79` | — |
+| sunlit plaster, render | `#c0b1a6` (too pale, too grey) | `#b8947f` (within 3 %) |
+
+Changes from that pass and from reading the footage at 1:1:
+
+* plaster `0xdfd0bb → 0xd0b092`, sienna pilasters `0xbb8a70 → 0xac6e51`
+* window surrounds split onto their own deeper `windowSurround` material (`0x8f5c42`)
+* balcony slab deepened, with a **0.72 m warm tan-brown edge band** (`balconyBandTan`) and a
+  narrow maroon shadow line under it — the wide band *is* the slab edge in the footage; the
+  dark line is only its shadow
+* balcony railing rebuilt in pale grey steel with heavy bars at 0.3 m centres (was a black
+  comb at 0.14 m, which read as a fly-screen)
+* six narrower windows per balcony bay instead of four wide ones
+* window grilles: grey rather than white, bars at 0.22 m rather than 0.15 m
+* **glass was buried inside the wall at z-offset −0.07 and rendered as an empty frame**;
+  it now sits 0.03 m in front of the wall plane with a dark reveal behind it
+* small dark wall vents added between the window groups, as in the footage
+* sills and hoods deepened so every window casts a shadow
+
+Open issues, honestly: the balcony railing still reads lighter and sparser than the dense
+mid-grey railing in `t=120`, and the real facade carries a decade of staining that the
+plaster map does not.
