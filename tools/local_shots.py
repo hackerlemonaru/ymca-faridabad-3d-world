@@ -14,7 +14,8 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-URL = "http://127.0.0.1:5173/?capture=1"
+import os
+URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1")
 OUT = "media/renders"
 SHOTS = [
     {"name": "v11-entrance", "pos": [-140, 4.0, -20.0], "look": [-140, 3.0, -3]},

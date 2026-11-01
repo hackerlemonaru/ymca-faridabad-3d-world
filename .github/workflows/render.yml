@@ -1,0 +1,72 @@
+name: render
+
+# Visual verification, on a runner with enough RAM to do it.
+#
+# The build sandbox has 2 GB and the scene pushes Chromium's software rasteriser over
+# that line — the process gets killed part way through a frame. A GitHub runner has 16 GB,
+# which is the only thing that was missing. No GPU is needed: SwiftShader renders the
+# scene correctly, just slowly, and a still does not care about frame rate.
+#
+# The shots are committed back to media/renders/ so they can be looked at without a
+# download step.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tools/local_shots.py'
+      - '.github/workflows/render.yml'
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install deps
+        run: npm ci || npm install
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright
+        run: |
+          python3 -m pip install --quiet playwright
+          python3 -m playwright install --with-deps chromium
+
+      - name: Serve the build
+        run: |
+          nohup python3 -m http.server 5173 --bind 127.0.0.1 --directory dist > /tmp/serve.log 2>&1 &
+          sleep 3
+          curl -sf -o /dev/null http://127.0.0.1:5173/index.html && echo "server up"
+
+      - name: Render
+        run: python3 tools/local_shots.py
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: renders
+          path: media/renders/*.png
+          if-no-files-found: warn
+
+      - name: Commit the frames
+        continue-on-error: true
+        run: |
+          git config user.name  "render-bot"
+          git config user.email "render-bot@users.noreply.github.com"
+          git add media/renders
+          git commit -m "render: screenshots from $(git rev-parse --short HEAD)" || echo "nothing to commit"
+          git push

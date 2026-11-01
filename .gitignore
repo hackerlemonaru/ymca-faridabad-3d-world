@@ -21,7 +21,8 @@ tools/*.local
 
 # Colab CLI credentials — never commit
 .secrets.d/
-media/renders/
+# media/renders is committed by the render workflow so the frames can be reviewed in-repo
+# (it used to be ignored; the screenshots are the only evidence a change looks right)
 # never commit OAuth client secrets
 .colab-cli-oauth-config.json
 __pycache__/
