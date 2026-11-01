@@ -130,8 +130,32 @@ export function buildCampusPlanting(): TreePlacement[] {
   // and the sports-ground avenue both used to put trunks within 3 m of those faces, which
   // is the "trees right against the facade" that has been flagged repeatedly. Cleared to
   // 8 m all round, with the footprint itself (x -149..-129, z -3..35) the hard case.
+  // ...but the 8 m margin, not a 50 m exclusion. The old box (x -160..-104, z -16..52)
+  // sterilised the whole precinct beside the block, which is exactly why that side of the
+  // map was empty and why the east garden could not be planted.
   const clearOfB12 = (x: number, z: number) =>
-    !(x > -160 && x < -104 && z > -16 && z < 52);
+    !(x > -157 && x < -121 && z > -11 && z < 43);
+
+  // EAST GARDEN grove (image-17 / t=43 s). Two rows inside the raised lawn plus a loose
+  // ring on the plaza; every trunk is inside the bed or at least 1.5 m off its kerb.
+  for (let i = 0; i < 7; i++) {
+    placements.push({
+      x: -117.0 + (i % 3) * 5.4 + (rnd(i * 3.3) - 0.5) * 1.2,
+      z: 2.5 + Math.floor(i / 3) * 8.4 + (rnd(i * 5.9) - 0.5) * 1.4,
+      species: rotate(i, ['neem', 'peepal', 'gulmohar', 'neem']),
+      scale: 0.95 + rnd(i * 7.7) * 0.5,
+      rotation: rnd(i * 9.1) * Math.PI * 2
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    placements.push({
+      x: -101.5 + (rnd(i * 2.7) - 0.5) * 2.0,
+      z: -1.0 + i * 7.6 + (rnd(i * 4.3) - 0.5) * 2.0,
+      species: rotate(i + 2, ['ashoka', 'neem', 'peepal']),
+      scale: 0.85 + rnd(i * 6.1) * 0.4,
+      rotation: rnd(i * 8.3) * Math.PI * 2
+    });
+  }
 
   return placements.filter((p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z));
 }

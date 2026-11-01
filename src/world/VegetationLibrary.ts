@@ -1,7 +1,28 @@
 import * as THREE from 'three';
+import { assetUrl } from '../config/assets';
 import { MaterialLibrary } from './MaterialLibrary';
 
 export type TreeSpecies = 'neem' | 'peepal' | 'gulmohar' | 'ashoka' | 'palm' | 'ficus_topiary';
+
+/**
+ * Which foliage card atlas each species draws from.
+ *
+ * The cards are composed by `tools/make_leaf_cards.py` out of the CC0 Poly Haven leaf
+ * atlases (`tree_small_02`, `jacaranda_tree`, `island_tree_01`) — see
+ * `tools/fetch_tree_assets.py`. Before this, every canopy was eleven displaced spheres of
+ * flat green, which read as a pile of green rocks from any distance.
+ *
+ * Cards win on cost as well: a 26-card canopy is ~52 triangles against ~2,900 for the
+ * blobs, so the whole campus forest is cheaper AND looks like foliage.
+ */
+const CARD_SOURCE: Record<TreeSpecies, string> = {
+  neem: 'neem',
+  peepal: 'peepal',
+  gulmohar: 'gulmohar',
+  ashoka: 'neem',
+  palm: 'neem',
+  ficus_topiary: 'neem'
+};
 
 interface SpeciesProfile {
   trunkH: number;
@@ -75,6 +96,8 @@ export class VegetationLibrary {
   private geometries = new Map<string, THREE.BufferGeometry>();
   private trunkGeometries = new Map<TreeSpecies, THREE.BufferGeometry>();
   private foliageMat: THREE.MeshStandardMaterial;
+  private cardTextures = new Map<string, THREE.Texture>();
+  private cardMats = new Map<TreeSpecies, THREE.MeshStandardMaterial>();
 
   constructor(mats: MaterialLibrary) {
     this.mats = mats;
@@ -86,83 +109,142 @@ export class VegetationLibrary {
     });
   }
 
+  /**
+   * One alpha-tested foliage material per species, backed by the composed leaf card.
+   * `alphaTest` (not `transparent`) on purpose: cut-out foliage must still write depth, or
+   * every leaf sorts against every other leaf and the canopy turns into a flickering mess.
+   */
+  private getCardMaterial(species: TreeSpecies): THREE.MeshStandardMaterial {
+    const cached = this.cardMats.get(species);
+    if (cached) return cached;
+
+    const folder = CARD_SOURCE[species];
+    let tex = this.cardTextures.get(folder);
+    if (!tex) {
+      tex = new THREE.TextureLoader().load(
+        assetUrl(`game-assets/props/trees/${folder}/card.png`)
+      );
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      this.cardTextures.set(folder, tex);
+    }
+
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      vertexColors: true,
+      alphaTest: 0.42,
+      side: THREE.DoubleSide,
+      roughness: 0.92,
+      metalness: 0.0
+    });
+    this.cardMats.set(species, mat);
+    return mat;
+  }
+
   /** Deterministic pseudo-random so the campus looks the same every load but never uniform. */
   private rand(seed: number): number {
     const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
   }
 
-  private buildCanopyGeometry(profile: SpeciesProfile, variant: number): THREE.BufferGeometry {
+  /**
+   * ALPHA-CARD CANOPY.
+   *
+   * Fibonacci-sphere of crossed leaf cards, squashed to the species' crown proportions,
+   * plus a handful of interior cards so the crown is not hollow when you walk under it.
+   * Each card faces roughly outward with a random roll, and carries vertex colours that
+   * darken toward the underside of the crown — the two cues that make a stack of flat
+   * quads read as a canopy rather than a billboard.
+   */
+  private buildCanopyGeometry(
+    species: TreeSpecies,
+    profile: SpeciesProfile,
+    variant: number
+  ): THREE.BufferGeometry {
     const parts: THREE.BufferGeometry[] = [];
-    const lobes = profile.crownLobes;
-    for (let i = 0; i < lobes; i++) {
-      const a = (i / lobes) * Math.PI * 2 + variant * 0.7;
-      // Outer lobes sit lower and wider, inner ones pile up on top
-      const ringT = i / lobes;
-      const radial = profile.spread * (0.45 + 0.55 * Math.cos(ringT * Math.PI * 0.9)) * (0.72 + 0.5 * this.rand(i + variant * 13));
-      const ox = Math.cos(a) * radial * (0.6 + 0.5 * this.rand(i * 3 + variant));
-      const oz = Math.sin(a) * radial * (0.6 + 0.5 * this.rand(i * 5 + variant));
-      const oy = profile.trunkH + profile.height * (0.35 + 0.62 * this.rand(i * 7 + variant));
-      const rx = profile.spread * (0.52 + 0.34 * this.rand(i * 11 + variant));
-      const ry = rx * (0.62 + 0.45 * this.rand(i * 17 + variant));
+    const seed = variant * 37 + species.length * 11;
+    const cards = species === 'palm' ? 14 : 26;
+    const crownY = profile.trunkH + profile.height * 0.55;
+    const rx = profile.spread * (species === 'ashoka' ? 0.72 : 1.0);
+    const ry = profile.height * (species === 'ashoka' ? 1.25 : 1.0);
 
-      const sph = new THREE.SphereGeometry(1, 14, 11);
-      const pos = sph.attributes.position;
-      const colors = new Float32Array(pos.count * 3);
-      const col = new THREE.Color();
-      for (let v = 0; v < pos.count; v++) {
-        let vx = pos.getX(v);
-        let vy = pos.getY(v);
-        let vz = pos.getZ(v);
-        // Noisy displacement so no two canopies are identical blobs
-        const ripple =
-          1.0 +
-          0.16 * Math.sin(vx * 4.3 + oz + variant) * Math.cos(vz * 3.9 + ox) +
-          0.07 * Math.sin(vy * 9.0 + ox);
-        vx = vx * rx * ripple + ox;
-        vy = vy * ry * ripple + oy;
-        vz = vz * rx * ripple + oz;
-        pos.setXYZ(v, vx, vy, vz);
+    const Z = new THREE.Vector3(0, 0, 1);
+    const tint = new THREE.Color();
 
-        // Sunlit top -> shaded underside, plus per-tree hue variance
-        const sun = THREE.MathUtils.clamp((vy - profile.trunkH) / (profile.height * 1.6), 0, 1);
-        const hueVar = (this.rand(variant * 31 + i) - 0.5) * profile.variance;
-        col.setHSL(
-          profile.hue + hueVar,
-          profile.sat - sun * 0.05,
-          profile.light + sun * 0.09
-        );
-        colors[v * 3] = col.r;
-        colors[v * 3 + 1] = col.g;
-        colors[v * 3 + 2] = col.b;
+    for (let i = 0; i < cards; i++) {
+      // even distribution on a sphere — no clustering, no bald patches
+      const t = (i + 0.5) / cards;
+      const yy = 1 - 2 * t;
+      const rad = Math.sqrt(Math.max(0, 1 - yy * yy));
+      const phi = i * 2.399963 + seed * 0.11;
+      const dir = new THREE.Vector3(rad * Math.cos(phi), yy, rad * Math.sin(phi));
+
+      const shell = 0.62 + 0.34 * this.rand(i * 3.7 + seed);
+      const pos = new THREE.Vector3(
+        dir.x * rx * shell,
+        crownY + dir.y * ry * shell * 0.88,
+        dir.z * rx * shell
+      );
+
+      // face outward, then spin the card about its own normal so the leaf pattern never
+      // lines up between neighbours
+      const q = new THREE.Quaternion().setFromUnitVectors(Z, dir.clone().normalize());
+      const roll = new THREE.Quaternion().setFromAxisAngle(Z, this.rand(i * 7.1 + seed) * Math.PI * 2);
+      q.multiply(roll);
+
+      const size = (species === 'palm' ? 1.5 : 2.0) * (0.78 + 0.5 * this.rand(i * 5.3 + seed));
+      const m = new THREE.Matrix4().compose(
+        pos,
+        q,
+        new THREE.Vector3(size * profile.spread * 0.62, size * profile.spread * 0.54, 1)
+      );
+
+      const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
+      plane.applyMatrix4(m);
+
+      // underside darker, crown top lighter, per-card jitter — cheap fake AO
+      const hFrac = THREE.MathUtils.clamp(
+        (pos.y - profile.trunkH) / Math.max(0.001, profile.height * 1.6),
+        0,
+        1
+      );
+      const jitter = (this.rand(i * 9.7 + seed) - 0.5) * profile.variance * 3.0;
+      const lum = 0.62 + hFrac * 0.55 + jitter;
+      tint.setRGB(lum, lum * (1 + jitter * 0.5), lum * 0.94);
+      const colors = new Float32Array(4 * 3);
+      for (let v = 0; v < 4; v++) {
+        colors[v * 3] = tint.r;
+        colors[v * 3 + 1] = tint.g;
+        colors[v * 3 + 2] = tint.b;
       }
-      sph.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      sph.computeVertexNormals();
-      parts.push(sph);
-
-      // Gulmohar blossom clusters hugging the crown edge
-      if (profile.flowerColor !== undefined && i % 2 === 0) {
-        const flowerSph = new THREE.SphereGeometry(rx * 0.42, 8, 6);
-        const fpos = flowerSph.attributes.position;
-        const fcol = new Float32Array(fpos.count * 3);
-        const fc = new THREE.Color(profile.flowerColor);
-        for (let v = 0; v < fpos.count; v++) {
-          const jitter = 0.86 + 0.3 * this.rand(v + i * 9);
-          fpos.setXYZ(
-            v,
-            fpos.getX(v) * jitter + ox + rx * 0.4,
-            fpos.getY(v) * jitter + oy + ry * 0.3,
-            fpos.getZ(v) * jitter + oz - rx * 0.3
-          );
-          fcol[v * 3] = fc.r;
-          fcol[v * 3 + 1] = fc.g;
-          fcol[v * 3 + 2] = fc.b;
-        }
-        flowerSph.setAttribute('color', new THREE.BufferAttribute(fcol, 3));
-        flowerSph.computeVertexNormals();
-        parts.push(flowerSph);
-      }
+      plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      parts.push(plane);
     }
+
+    // Interior filler: a few cards through the middle of the crown so looking up from
+    // under the tree shows leaves instead of sky.
+    for (let i = 0; i < 6; i++) {
+      const dir = new THREE.Vector3(
+        this.rand(i * 2.3 + seed) - 0.5,
+        this.rand(i * 4.1 + seed) * 0.7 - 0.2,
+        this.rand(i * 6.7 + seed) - 0.5
+      ).normalize();
+      const pos = new THREE.Vector3(
+        dir.x * rx * 0.3,
+        crownY + dir.y * ry * 0.3,
+        dir.z * rx * 0.3
+      );
+      const q = new THREE.Quaternion().setFromUnitVectors(Z, dir);
+      const size = profile.spread * 1.05;
+      const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
+      plane.applyMatrix4(
+        new THREE.Matrix4().compose(pos, q, new THREE.Vector3(size, size * 0.9, 1))
+      );
+      const colors = new Float32Array(4 * 3).fill(0.42);
+      plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      parts.push(plane);
+    }
+
     return this.merge(parts);
   }
 
@@ -205,7 +287,7 @@ export class VegetationLibrary {
     const key = `${species}|${variant}`;
     let g = this.geometries.get(key);
     if (!g) {
-      g = this.buildCanopyGeometry(PROFILES[species], variant);
+      g = this.buildCanopyGeometry(species, PROFILES[species], variant);
       this.geometries.set(key, g);
     }
     return g;
@@ -247,7 +329,11 @@ export class VegetationLibrary {
       const canopyGeo = this.getCanopy(species, variant);
       const trunkGeo = this.getTrunk(species, variant);
 
-      const canopy = new THREE.InstancedMesh(canopyGeo, this.foliageMat, list.length);
+      const canopy = new THREE.InstancedMesh(
+        canopyGeo,
+        this.getCardMaterial(species),
+        list.length
+      );
       canopy.castShadow = true;
       canopy.receiveShadow = true;
       canopy.instanceColor = null;

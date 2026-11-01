@@ -39,3 +39,9 @@ __pycache__/
 # workspace snapshot under budget
 docs/renders/
 media/renders/
+
+# The 46 MB CC0 asset library + reference images are NOT tracked in git any more: they
+# pushed the workspace snapshot over its cap. They live in /tmp (via tools/assets_pull.sh)
+# and are mirrored on the HF Space; the render workflow pulls them before building.
+game-assets/
+reference-images/

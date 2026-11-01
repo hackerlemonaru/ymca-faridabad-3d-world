@@ -22,7 +22,7 @@ OUT = "media/renders"
 # question is only "is the layout right", that is 8 wasted minutes: FAST=1 halves the
 # resolution and keeps only one representative frame per elevation.
 FAST = os.environ.get("FAST") == "1"
-FAST_KEEP = ("entrance", "stair-wide", "balconies", "rear-3q", "sidewalk", "ramp-deck", "west-road")
+FAST_KEEP = ("entrance", "stair-wide", "balconies", "rear-3q", "sidewalk", "ramp-deck", "west-road", "garden")
 
 SHOTS = [
     # B12 v12 — FOOTPRINT 20 x 38 m (x -149..-129, z -3..35), entrance NORTH (z = -3),
@@ -45,6 +45,9 @@ SHOTS = [
     {"name": "v12-ramp-deck", "pos": [-134, 2.2, -12.0], "look": [-141, 0.7, -4.5]},
     # the image-16 view: standing ON the west perimeter road at x=-161, z=+6 — the exact
     # spot the user photographed. One shot each way down the road.
+    # the east garden precinct (image-17): brick planter wall, raised lawn, card-canopy trees
+    {"name": "v12-garden", "pos": [-100, 4.0, -8.0], "look": [-116, 2.5, 16]},
+    {"name": "v12-garden-2", "pos": [-112, 2.0, 40.0], "look": [-112, 3.0, 8]},
     {"name": "v12-west-road-n", "pos": [-161, 2.3, 6.0], "look": [-162, 2.0, -24]},
     {"name": "v12-west-road-s", "pos": [-161, 2.3, 6.0], "look": [-160, 2.2, 44]},
     {"name": "v12-rear-3q", "pos": [-118, 6.0, 62.0], "look": [-140, 9.0, 35]},

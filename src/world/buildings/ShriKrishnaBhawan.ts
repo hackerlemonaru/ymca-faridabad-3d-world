@@ -650,9 +650,17 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   const stairCZ = cz - 1.0;
   // ROOMIER, on the user's instruction: the bay goes 8.0 -> 10.4 m between the piers and
   // the flight goes 2.6 -> 3.3 m wide. v20 read as a cramped fire escape (img-1).
-  const bayHalf = 5.2;                       // 10.4 m bay between the piers
-  const landDeep = 2.6;                      // landing depth along the face
-  const flightW = 3.8;                       // 3.8 m wide flight
+  // REBUILT DIMENSION-FIRST (v24). The old numbers were chosen to fill the bay and then
+  // the flight was squeezed into whatever was left, which is why the treads came out at
+  // 433 mm — a comfortable-sounding number that renders as a shallow ramp, not a stair.
+  // Now the STEP is the primary measurement and the bay is derived from it:
+  //   12 risers of 146 mm (1.75 m storey half-flight) on 340 mm going — the standard
+  //   15/30 external-stair proportion, adjusted for a 3.5 m storey.
+  // The bay then needs 2 landings of 2.9 m plus a 4.08 m flight run = 9.88 m, and the
+  // flight is widened 3.8 -> 4.6 m as asked (breadth), which is a 21% wider stair.
+  const bayHalf = 4.94;                      // 9.88 m bay between the piers
+  const landDeep = 2.9;                      // landing depth along the face
+  const flightW = 4.6;                       // 4.6 m wide flight
   const backGap = 0.35;                      // wall -> back of the stairwell
   const outerGap = 0.25;                     // outer face -> parapet line
   const slabT = 0.24;
@@ -830,7 +838,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // Steps up to the bay at grade.
   for (let i = 0; i < 5; i++) {
     const h = plinth * (1 - i / 5);
-    box(3.4, h, bayHalf * 2 - 1.0, outX(1.7), h * 0.5, stairCZ, mats.graniteStepStone);
+    box(flightW * 0.86, h, bayHalf * 2 - 1.0, outX(flightW * 0.43), h * 0.5, stairCZ, mats.graniteStepStone);
   }
   void topY;
 
@@ -1101,6 +1109,92 @@ function buildGrounds(
 
     // red brick paving, so the walk is not the same grey concrete as the apron
     slab(9.0, zB - zA, sideX + 2.2, cz, 0.022, mats.paverBrickRed);
+  }
+
+  // =====================================================================
+  // THE EAST GARDEN — the ground "beside Shri Krishna Bhawan" that was empty
+  // =====================================================================
+  // `uploads/image-17.png` (and t≈43 s of the 360 walk) is this precinct: a red-brick
+  // paver plaza, a chest-high red-brick planter wall with a pale coping holding a raised
+  // lawn, big trees inside it, and a red-brick block beyond. The east flank was a bare
+  // concrete apron, which is the "empty on left side" the user pointed at.
+  //
+  // Kept clear of the facade on purpose: the nearest kerb is 12 m off the block, so this
+  // does not re-create the grass strip + red brick boundary hugging the building that was
+  // explicitly rejected in image-3.
+  {
+    const gx0 = B.maxX + 9.0;          // -120
+    const gx1 = B.maxX + 30.0;         // -99
+    const gz0 = cz - 18.0;             // -2
+    const gz1 = cz + 16.0;             // 32
+    const bedX0 = gx0 + 3.2;
+    const bedX1 = gx1 - 2.4;
+    const bedZ0 = gz0 + 3.0;
+    const bedZ1 = gz1 - 3.0;
+
+    // paver plaza under the whole precinct, so the beds sit on brick and not on concrete
+    slab(gx1 - gx0, gz1 - gz0, (gx0 + gx1) * 0.5, (gz0 + gz1) * 0.5, 0.018, mats.paverBrickRed);
+
+    // raised lawn inside the planter wall
+    const lawn = new THREE.Mesh(
+      new THREE.PlaneGeometry(bedX1 - bedX0, bedZ1 - bedZ0),
+      mats.grassLawn
+    );
+    lawn.rotation.x = -Math.PI * 0.5;
+    lawn.position.set((bedX0 + bedX1) * 0.5, 0.62, (bedZ0 + bedZ1) * 0.5);
+    lawn.receiveShadow = true;
+    group.add(lawn);
+
+    // the planter wall: brick face, pale coping, 0.9 m — chest height in image-17
+    const wallH = 0.9;
+    const wallT = 0.34;
+    const wallRun = (x0: number, z0: number, x1: number, z1: number) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      if (len < 0.4) return;
+      const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? len : wallT, wallH, horiz ? wallT : len),
+        mats.redBrick
+      );
+      m.position.set((x0 + x1) * 0.5, wallH * 0.5, (z0 + z1) * 0.5);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      group.add(m);
+
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? len + 0.1 : wallT + 0.12, 0.09, horiz ? wallT + 0.12 : len + 0.1),
+        mats.concrete
+      );
+      cap.position.set(m.position.x, wallH + 0.045, m.position.z);
+      cap.castShadow = true;
+      group.add(cap);
+    };
+    wallRun(bedX0, bedZ0, bedX1, bedZ0);
+    wallRun(bedX0, bedZ1, bedX1, bedZ1);
+    wallRun(bedX0, bedZ0, bedX0, bedZ1);
+    wallRun(bedX1, bedZ0, bedX1, bedZ1);
+
+    // soil ridge just under the lawn edge so the grass does not read as a floating sheet
+    const soilBand = new THREE.Mesh(
+      new THREE.BoxGeometry(bedX1 - bedX0 - 0.2, 0.5, bedZ1 - bedZ0 - 0.2),
+      mats.flowerBedSoil
+    );
+    soilBand.position.set((bedX0 + bedX1) * 0.5, 0.32, (bedZ0 + bedZ1) * 0.5);
+    soilBand.receiveShadow = true;
+    group.add(soilBand);
+
+    // a cross path through the lawn, as in the photo
+    slab(1.8, bedZ1 - bedZ0, (bedX0 + bedX1) * 0.5, (bedZ0 + bedZ1) * 0.5, 0.63, mats.paverBrickRed);
+
+    // drain + service lids on the plaza — the small stuff that stops a plaza reading empty
+    const lid = (x: number, z: number, w: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, w), mats.concrete);
+      m.position.set(x, 0.045, z);
+      m.receiveShadow = true;
+      group.add(m);
+    };
+    lid(gx0 + 1.6, gz0 + 2.2, 0.62);
+    lid(gx1 - 1.8, gz1 - 3.0, 0.52);
   }
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be

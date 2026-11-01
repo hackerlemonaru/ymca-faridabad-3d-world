@@ -40,6 +40,16 @@ jobs:
       - name: Install deps
         run: npm ci || npm install
 
+      # The asset library (46 MB of CC0 textures, HDRIs and .gltf props) is deliberately
+      # not in git — see .gitignore. Pull it back from the HF Space mirror first, or the
+      # build has no textures and every frame renders untextured.
+      - name: Restore the asset library
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python3 -m pip install --quiet huggingface_hub
+          python3 tools/hf_assets_pull.py
+
       - name: Build
         run: npm run build
 
