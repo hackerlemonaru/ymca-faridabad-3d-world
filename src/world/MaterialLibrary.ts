@@ -78,6 +78,9 @@ export class MaterialLibrary {
   public balconyRailSteel!: THREE.MeshStandardMaterial;
   /** Window security grilles: weathered light grey, not bright white. */
   public securityGrilleGrey!: THREE.MeshStandardMaterial;
+  /** Window surrounds: warmer and deeper than the sienna pilasters, matched to the
+   *  #a57763 frames measured on t=120. */
+  public windowSurround!: THREE.MeshStandardMaterial;
   public chromeMetal!: THREE.MeshStandardMaterial;
   public paintedPipeWhite!: THREE.MeshStandardMaterial;
   public fireHydrantRed!: THREE.MeshStandardMaterial;
@@ -690,6 +693,13 @@ export class MaterialLibrary {
       color: 0xb0ada4,
       roughness: 0.55,
       metalness: 0.35
+    });
+
+    this.windowSurround = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
+      color: 0x8f5c42,
+      roughness: 0.86,
+      metalness: 0.0
     });
 
     this.balconyRailSteel = new THREE.MeshStandardMaterial({

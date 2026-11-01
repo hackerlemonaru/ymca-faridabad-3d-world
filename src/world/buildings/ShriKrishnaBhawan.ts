@@ -278,10 +278,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Sienna-brown surround, not wall render: in `01_east_elevation_entrance.jpg` every
     // window on both long faces sits in a dark red-brown band ~0.2 m wide that stands
     // ~0.1 m proud of the tan wall.
-    place(w + t * 2, t, out, u, y + h * 0.5 + t * 0.5, out * 0.5, mats.columnBandRust);
-    place(w + t * 2, t, out, u, y - h * 0.5 - t * 0.5, out * 0.5, mats.columnBandRust);
-    place(t, h, out, u - w * 0.5 - t * 0.5, y, out * 0.5, mats.columnBandRust);
-    place(t, h, out, u + w * 0.5 + t * 0.5, y, out * 0.5, mats.columnBandRust);
+    place(w + t * 2, t, out, u, y + h * 0.5 + t * 0.5, out * 0.5, mats.windowSurround);
+    place(w + t * 2, t, out, u, y - h * 0.5 - t * 0.5, out * 0.5, mats.windowSurround);
+    place(t, h, out, u - w * 0.5 - t * 0.5, y, out * 0.5, mats.windowSurround);
+    place(t, h, out, u + w * 0.5 + t * 0.5, y, out * 0.5, mats.windowSurround);
     // Hood ledge over the head of the frame — the small shadow-caster in 172 s
     place(w + t * 2 + 0.34, 0.12, out + 0.34, u, y + h * 0.5 + t + 0.06, (out + 0.34) * 0.5, mats.renderTan);
     // Sill
@@ -293,7 +293,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     place(w, h, 0.06, u, y, -0.07, mats.glazingDarkRecess, false);
     // Horizontal transom, one third down: the footage shows a top-light over a
     // lower fixed panel on every window.
-    place(w, 0.1, 0.05, u, y + h * 0.5 - h * 0.34, -0.02, mats.columnBandRust, false);
+    place(w, 0.1, 0.05, u, y + h * 0.5 - h * 0.34, -0.02, mats.windowSurround, false);
 
     if (grille) {
       // Vertical security bars, matched to the ~0.18 m pitch in the stills. They read
@@ -784,23 +784,23 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
     // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
     // chrome, which read as a white fence running across the facade.
-    for (const ry of [0.94, 0.5, 0.09]) {
+    for (const ry of [0.94, 0.12]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, balSpan, 6), mats.balconyRailSteel);
       rail.rotation.x = Math.PI * 0.5;
       rail.position.set(balX + balProj - 0.09, y + balT * 0.5 + ry, balCZ);
       group.add(rail);
     }
-    const nB = Math.round(balSpan / 0.17);
+    const nB = Math.round(balSpan / 0.3);
     for (let i = 0; i <= nB; i++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0085, 0.0085, 1.06, 5), mats.balconyRailSteel);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.06, 6), mats.balconyRailSteel);
       post.position.set(balX + balProj - 0.09, y + balT * 0.5 + 0.52, balZ0 + (i / nB) * balSpan);
       group.add(post);
     }
     // Windows behind the balcony — tall, sitting just under the slab.
     // Six narrow units, not four wide ones. Measured on t=120: each window is about
     // 0.85 m of glass in a 0.15 m surround, and there are six across the balcony bay.
-    for (const u of [cz - 10.9, cz - 7.1, cz - 3.3, cz + 0.5, cz + 4.3, cz + 8.1]) {
-      windowUnit('x+', u, y + 1.32, 1.15, 2.22);
+    for (const u of [cz - 10.2, cz - 6.2, cz - 2.2, cz + 1.8, cz + 5.8, cz + 9.4]) {
+      windowUnit('x+', u, y + 1.38, 1.45, 2.05);
     }
   }
 
