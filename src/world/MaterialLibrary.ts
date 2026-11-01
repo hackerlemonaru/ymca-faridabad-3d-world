@@ -76,6 +76,8 @@ export class MaterialLibrary {
   /** Light grey steel of the balcony railings — in t=120 they read as a pale grey
    *  grating, not as black bars. */
   public balconyRailSteel!: THREE.MeshStandardMaterial;
+  /** Window security grilles: weathered light grey, not bright white. */
+  public securityGrilleGrey!: THREE.MeshStandardMaterial;
   public chromeMetal!: THREE.MeshStandardMaterial;
   public paintedPipeWhite!: THREE.MeshStandardMaterial;
   public fireHydrantRed!: THREE.MeshStandardMaterial;
@@ -650,7 +652,7 @@ export class MaterialLibrary {
       // the same mask as the footage: our sunlit plaster came out #c0b1a6 against the
       // footage's #b18e79 — too pale and too grey. Linear per-channel ratio 0.835/0.616/
       // 0.505, applied to 0xdfd0bb, gives 0xcea789. Re-measure after the next render.
-      color: 0xcea789,
+      color: 0xd0b092,
       roughness: 0.86,
       metalness: 0.0
     });
@@ -679,9 +681,15 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 3, 1, true),
       // Measured on t=120: the slab edge band reads about #a3765a in sun and #6c4a33 in
       // shade, i.e. a shade darker and browner than the wall (#b18e79), NOT maroon.
-      color: 0xb98468,
+      color: 0xa9805c,
       roughness: 0.88,
       metalness: 0.0
+    });
+
+    this.securityGrilleGrey = new THREE.MeshStandardMaterial({
+      color: 0xb0ada4,
+      roughness: 0.55,
+      metalness: 0.35
     });
 
     this.balconyRailSteel = new THREE.MeshStandardMaterial({

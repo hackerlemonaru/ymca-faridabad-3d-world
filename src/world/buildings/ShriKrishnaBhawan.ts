@@ -299,13 +299,13 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       // Vertical security bars, matched to the ~0.18 m pitch in the stills. They read
       // as thin light-grey lines in front of dark glass, which is exactly the texture
       // the facades were missing.
-      const n = Math.max(7, Math.round(w / 0.15));
+      const n = Math.max(6, Math.round(w / 0.22));
       for (let i = 0; i < n; i++) {
-        place(0.016, h - 0.05, 0.03, u - w * 0.5 + (i / (n - 1)) * w, y, 0.13, mats.securityGrilleWhite);
+        place(0.012, h - 0.05, 0.03, u - w * 0.5 + (i / (n - 1)) * w, y, 0.13, mats.securityGrilleGrey);
       }
       // Two horizontal tie bars, so the grille is a grille and not a comb.
-      place(w, 0.022, 0.03, u, y + h * 0.28, 0.145, mats.securityGrilleWhite);
-      place(w, 0.022, 0.03, u, y - h * 0.28, 0.145, mats.securityGrilleWhite);
+      place(w, 0.018, 0.03, u, y + h * 0.28, 0.145, mats.securityGrilleGrey);
+      place(w, 0.018, 0.03, u, y - h * 0.28, 0.145, mats.securityGrilleGrey);
     }
   };
 
