@@ -53,7 +53,7 @@ if (nan) fails.push(`${nan} mesh(es) with non-finite position`);
 
 // ---- 2. overall extents stay inside the plot we claim --------------------
 const bbox = new THREE.Box3().setFromObject(root);
-const B = { minX: -149, maxX: -131, minZ: -9, maxZ: 23 };
+const B = { minX: -149, maxX: -131, minZ: -3, maxZ: 29 };
 note(
   `extent  x ${bbox.min.x.toFixed(1)}..${bbox.max.x.toFixed(1)}  ` +
     `z ${bbox.min.z.toFixed(1)}..${bbox.max.z.toFixed(1)}  y ${bbox.min.y.toFixed(1)}..${bbox.max.y.toFixed(1)}`
@@ -62,16 +62,16 @@ if (bbox.max.y < 21.5) fails.push('roof line below the six-storey height');
 if (bbox.max.y > 30) fails.push('something pokes more than 8 m above the parapet');
 
 // ---- 3. the external stair must actually reach the roof ------------------
-// It is an external switchback in a bay on the EAST long face, between two fins.
+// It is an external switchback in a bay on the WEST long face, between two fins.
 const towerMeshes = meshes.filter(
-  (m) => m.position.x > B.maxX && Math.abs(m.position.z - 6) < 4.5
+  (m) => m.position.x < B.minX && Math.abs(m.position.z - 12) < 5.0
 );
 const towerTop = Math.max(...towerMeshes.map((m) => m.position.y));
 note(`external stair bay: ${towerMeshes.length} elements, highest at y = ${towerTop.toFixed(2)} (roof 21.90)`);
 if (!Number.isFinite(towerTop) || towerTop < 21.4) fails.push('external stair does not reach the roof');
 
 // ---- 4. both entrance ramps present --------------------------------------
-// The entrance is on the SOUTH end wall, so the ramps live south of B.maxZ, one either
+// The entrance is on the NORTH end wall, so the ramps live north of B.minZ, one either
 // side of the centre line.
 const forecourt = meshes.filter((m) => m.position.z < B.minZ && Math.abs(m.position.x + 140) < 12);
 const westRamp = forecourt.filter((m) => m.position.x < -140).length;

@@ -1344,7 +1344,9 @@ export class CampusBuilder {
     //
     // Canteen furnishing still needs a real enterable interior, so the block keeps its
     // envelope for the interior kit even though the exterior is now bespoke.
-    this.props.furnishCafeteria(cafeShellGroup, -149, -131, -9, 23, 0.9, 0.9 + 6 * 3.5);
+    // Footprint kept in step with B in ShriKrishnaBhawan.ts: the block moved 6 m back
+    // from the avenue, so the interior shell moves with it.
+    this.props.furnishCafeteria(cafeShellGroup, -149, -131, -3, 29, 0.9, 0.9 + 6 * 3.5);
 
     // --- B13: INDIAN OVERSEAS BANK + 24x7 ATM & ACADEMIC BRANCH (-150..-118, +66..+81 — Photo 16_34!) ---
     const bankBldg = this.kit.buildEnterableBuilding(root, {

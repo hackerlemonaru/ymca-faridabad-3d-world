@@ -51,8 +51,11 @@ export interface ShriKrishnaContext {
 const B = {
   minX: -149,
   maxX: -131,
-  minZ: -9,
-  maxZ: 23,
+  // The block sits FURTHER BACK from the avenue than v1–v10 had it. In the 360 the
+  // forecourt between the canopy and the tree line is a wide paver apron, not a 10 m
+  // strip, so the whole footprint moved 6 m away from main_avenue (z = -19.9).
+  minZ: -3,
+  maxZ: 29,
   floors: 6,
   floorH: 3.5,
   plinth: 0.9
@@ -282,57 +285,77 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     plinth
   );
 
-  // ---- TWO RAMPS flanking the steps
+  // ---- TWO RAMPS flanking the steps ---------------------------------------
   //
-  // The footage (t = 4 s) shows two ramps leaving the porch landing, sweeping OUT away
-  // from the wall and coming back to grade — a C opening toward the building. They were
-  // built with Euler angles before, which mis-aligned the handrails into disconnected
-  // white sticks; the deck and rails are now oriented with a quaternion from the segment
-  // direction, which cannot get that wrong.
+  // Straight from the porch, then a QUARTER CIRCLE at the outer end that turns AWAY
+  // from the facade and lands on the plaza — so the two arcs face each other across the
+  // steps, which is what "the circular stair should come outwards, both facing towards
+  // each other" asks for and what t=24–26 s of the 360 shows.
+  //
+  // Everything earlier used `lat = 2.4 + bulge·sin(πt)`, an S-shaped belly in the
+  // MIDDLE of the run: that is why the ramps read as bent wings hugging the wall
+  // instead of ramps turning out to the plaza.
   const Y_AXIS = new THREE.Vector3(0, 1, 0);
   const X_AXIS = new THREE.Vector3(1, 0, 0);
 
   const buildRamp = (side: number) => {
-    // Measured off `05_arc_ramp_and_tree.jpg`: the ramp is a COMPACT C wrapped around a
-    // tree, not a long flier. 7.8 m of run splayed it right across the ground-floor
-    // windows; 5.0 m keeps it inside the porch bay.
-    const rampW = 1.3;
-    const runLen = 4.6;
-    const bulge = 2.2; // how far the arc swings out from the wall at mid-run
-    const SEGS = 20;
-    const hAt = (t: number) => plinth * (1 - t);
-    const pt = (t: number) => {
-      const u = cx + side * (6.4 + t * runLen);
-      const lat = 2.4 + bulge * Math.sin(Math.PI * t);
-      return new THREE.Vector3(u, hAt(t), entryZ + entryS * lat);
-    };
+    const rampW = 1.35;
+    const startU = 4.6;         // from the centre line, just outside the steps
+    const straightLen = 3.4;
+    const R = 2.9;              // quarter-circle radius at the outer end
 
-    for (let i = 0; i < SEGS; i++) {
-      const t0 = i / SEGS;
-      const t1 = (i + 1) / SEGS;
-      const p0 = pt(t0);
-      const p1 = pt(t1);
+    // Centreline in (u, lat) space: u across the facade, lat = distance OFF the facade.
+    const plan: Array<[number, number]> = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      plan.push([startU + t * straightLen, 1.9 + t * 0.5]);
+    }
+    const endU = startU + straightLen;
+    const endLat = 1.9 + 0.5;
+    for (let i = 1; i <= 14; i++) {
+      const th = (i / 14) * Math.PI * 0.5;
+      plan.push([endU + R * Math.sin(th), endLat + R * (1 - Math.cos(th))]);
+    }
+
+    const pts = plan.map(([u, lat]) =>
+      new THREE.Vector3(cx + side * u, 0, entryZ + entryS * lat)
+    );
+    // Height falls linearly along the developed length, plinth -> grade.
+    let total = 0;
+    const seg = [];
+    for (let i = 1; i < pts.length; i++) {
+      const l = pts[i].distanceTo(pts[i - 1]);
+      seg.push(l);
+      total += l;
+    }
+    let run = 0;
+    for (let i = 0; i < pts.length; i++) {
+      if (i > 0) run += seg[i - 1];
+      pts[i].y = plinth * (1 - run / total);
+    }
+
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
       const dir = new THREE.Vector3().subVectors(p1, p0);
       const len = dir.length();
       if (len < 1e-4) continue;
       const mid = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
+      const uDir = dir.clone().normalize();
 
-      // Deck: a box whose local +X follows the run
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, 0.12, rampW), mats.paverGreyLight);
-      deck.position.copy(mid).setY(Math.max(0.05, mid.y - 0.07));
-      deck.quaternion.setFromUnitVectors(X_AXIS, dir.clone().normalize());
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.14, rampW), mats.paverGreyLight);
+      deck.position.copy(mid).setY(Math.max(0.06, mid.y - 0.06));
+      deck.quaternion.setFromUnitVectors(X_AXIS, uDir);
       deck.castShadow = true;
       deck.receiveShadow = true;
       group.add(deck);
 
-      // Solid stone base down to grade. It was `rubblePlinth` (a pink-brown rough
-      // stone), which at this size turned the whole ramp into a brown wing; the
-      // footage shows a grey concrete/stone flank.
-      const skirtH = Math.max(0.06, mid.y);
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(len + 0.05, skirtH, rampW + 0.06), mats.graniteStepStone);
-      skirt.position.copy(mid).setY(skirtH * 0.5);
-      skirt.quaternion.setFromUnitVectors(X_AXIS, dir.clone().normalize());
-      group.add(skirt);
+      // Solid flank down to grade — grey stone, not the pink rubble that read as a wing.
+      const flankH = Math.max(0.06, mid.y);
+      const flank = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, flankH, rampW + 0.05), mats.graniteStepStone);
+      flank.position.copy(mid).setY(flankH * 0.5);
+      flank.quaternion.setFromUnitVectors(X_AXIS, uDir);
+      group.add(flank);
 
       physics.addFlatSlab(
         Math.min(p0.x, p1.x) - rampW * 0.5,
@@ -342,8 +365,6 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         mid.y
       );
 
-      // Handrails: a cylinder whose local +Y follows the run, offset to each edge
-      const uDir = new THREE.Vector3().subVectors(p1, p0).normalize();
       const sideDir = new THREE.Vector3(-uDir.z, 0, uDir.x).normalize();
       for (const edge of [-1, 1]) {
         for (const [rh, r] of [[1.06, 0.028], [0.72, 0.024], [0.38, 0.022]] as const) {
@@ -366,74 +387,62 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       }
     }
   };
+
   buildRamp(1);
   buildRamp(-1);
 
-  // One tree beside the eastern ramp, and one clear of the walk — no grove in front.
-  const treeU = cx + 9.6;
-  const treeZ = entryZ + entryS * 6.4;
-  {
-    const trunkH = 7.2;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.46, trunkH, 10), mats.treeBarkPainted);
-    trunk.position.set(treeU, trunkH * 0.5, treeZ);
-    trunk.castShadow = true;
-    group.add(trunk);
-    for (let c = 0; c < 4; c++) {
-      const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.7 - c * 0.38, 10, 8), mats.foliageCanopy);
-      canopy.position.set(treeU + rng.range(-0.9, 0.9), trunkH + 0.3 + c * 1.05, treeZ + rng.range(-0.9, 0.9));
-      canopy.scale.y = 0.72;
-      canopy.castShadow = true;
-      group.add(canopy);
-    }
-    physics.addWallBox(treeU - 0.5, 0, treeZ - 0.5, treeU + 0.5, 6, treeZ + 0.5);
-  }
+  // NO TREES BESIDE THE ENTRANCE. A standalone tree used to stand here, and the two
+  // planting beds on the entrance side were each planted with three more. None of them
+  // exist in the footage: t=0–26 s shows pavers, the ramps, and the tree line thirty
+  // metres away across the plaza. Deleted.
 
   // =====================================================================
-  // 4. EAST LONG FACE — paired boxed windows + THE OPEN EXTERNAL STAIR
-  //    (footage 152–176 s)
+  // 4. WEST LONG FACE — THE OPEN EXTERNAL STAIR  (footage 152–176 s)
+  //
+  // THE STAIR MOVED FACES. Reading the 360 walk in order, the camera leaves the
+  // entrance at t≈24 s and turns round the block's RIGHT-hand corner, and the faces
+  // arrive in this sequence: paver plaza (24–44 s) -> balconies + CAFETERIA (90–120 s)
+  // -> stair (152–176 s). The entrance faces north, so "round the right-hand corner"
+  // means heading along +X, which puts the BALCONIES on the east face and the STAIR on
+  // the WEST face. Every previous version had those two the wrong way round, which is
+  // what "the stairs are on the left, they should be on the right" means.
+  //
+  // The bay is also wider and stands further proud than before, and every storey has a
+  // real doorway into the block — the flights used to arrive at a blank wall.
   // =====================================================================
-  const eastX = B.maxX;
+  const stairX = B.minX;                     // west wall plane
+  const out = (d: number) => stairX - d;     // outward = away from the block
   const stairCZ = cz - 1.0;
-  const bayHalfW = 2.35; // half-width of the stair bay along Z
+  const bayHalfW = 3.0;                      // bay is 6 m wide along Z
+  const finProj = 4.2;                       // how far the bay stands off the facade
 
-  // Two window groups either side of the stair bay
-  const eastBays: Array<[number, number]> = [
-    [cz - 13.0, 2.4],
-    [cz - 9.6, 2.4],
-    [cz + 4.4, 2.4],
-    [cz + 7.8, 2.4],
-    [cz + 11.6, 1.6]
+  // Window bays either side of the stair, on the same (west) face.
+  const stairFaceBays: Array<[number, number]> = [
+    [cz - 14.5, 2.3],
+    [cz - 11.2, 2.3],
+    [cz + 4.8, 2.3],
+    [cz + 8.1, 2.3],
+    [cz + 12.0, 1.6]
   ];
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
-    for (const [u, w] of eastBays) windowUnit('x+', u, y, w, 1.75);
+    for (const [u, w] of stairFaceBays) windowUnit('x-', u, y, w, 1.75);
   }
-  for (const [u, w] of eastBays) windowUnit('x+', u, plinth + 1.8, w, 1.5);
+  for (const [u, w] of stairFaceBays) windowUnit('x-', u, plinth + 1.8, w, 1.5);
 
-  // The bay: two full-height fins either side, projecting past the wall line, and the
-  // stair sitting between them, open to the sky and to the east.
-  // OUT, not in. The flights used to straddle the wall plane, so half the stair was
-  // buried inside the building. The bay now projects 3.4 m clear of the facade and both
-  // flights sit entirely outboard of it.
-  const finProj = 3.4;
-  const stairOuterLimit = eastX + finProj; // -127.6
+  // Two full-height fins either side of the bay, projecting past the wall line.
   for (const u of [stairCZ - bayHalfW, stairCZ + bayHalfW]) {
-    box(finProj, topY + 0.9, 0.55, eastX + finProj * 0.5, (topY + 0.9) * 0.5, u, mats.renderTan);
+    box(finProj, topY + 0.9, 0.55, out(finProj * 0.5), (topY + 0.9) * 0.5, u, mats.renderTan);
   }
-  // Projecting landings + a back wall flush with the facade, so every flight is fully
-  // outside the building envelope.
-  box(0.3, topY, bayHalfW * 2 - 0.55, eastX + 0.15, topY * 0.5, stairCZ, mats.renderTan);
 
-  // Landing slab at every level + the switchback flights between them.
-  const flightW = 1.55;
+  const flightW = 1.75;
   const risersPerFlight = 9;
   const riserH2 = storeyH / (risersPerFlight * 2);
+  const zIn = stairCZ + bayHalfW - 0.55;     // south end of the bay
+  const zOut = stairCZ - bayHalfW + 0.9;     // north end
+  const wallX = out(0.18);                   // the bay's own back wall
 
-  /**
-   * One balustrade tube between two 3-D points. The ramps taught us that setting
-   * `rotation.z` from the pitch leaves the tube pointing nowhere; orienting by the
-   * segment's own direction is the only reliable way to build a sloped rail.
-   */
+  /** One balustrade tube between two 3-D points (quaternion from the direction). */
   const railTube = (
     a: THREE.Vector3,
     b: THREE.Vector3,
@@ -450,7 +459,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     group.add(mesh);
   };
 
-  /** Three horizontal stainless rails plus posts, following a flight's pitch. */
+  /** Three stainless rails plus posts, following a flight's pitch. */
   const flightRail = (u: number, zA: number, zB: number, y0: number, y1: number) => {
     for (const h of [1.02, 0.68, 0.34]) {
       railTube(
@@ -476,11 +485,30 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       const top = y0 + (y1 - y0) * ((i + 1) / n);
       const z = zA + (zB - zA) * ((i + 0.5) / n);
       box(flightW, 0.055, stepRun + 0.02, u, top - 0.027, z, mats.graniteStepStone);
-      box(flightW, riserH2 * 0.9, 0.03, u, top - riserH2 * 0.55, z - Math.sign(zB - zA) * stepRun * 0.5, mats.renderTan);
+      box(
+        flightW,
+        riserH2 * 0.9,
+        0.03,
+        u,
+        top - riserH2 * 0.55,
+        z - Math.sign(zB - zA) * stepRun * 0.5,
+        mats.renderTan
+      );
     }
-    // Rails on BOTH sides of every flight, following the pitch to the tread.
-    flightRail(u - flightW * 0.5 - 0.07, zA, zB, y0, y1);
-    flightRail(u + flightW * 0.5 + 0.07, zA, zB, y0, y1);
+    // Solid spandrel under the flight, as in 172 s — the flights read as slabs.
+    const midY = (y0 + y1) * 0.5;
+    const spandrel = new THREE.Mesh(
+      new THREE.BoxGeometry(flightW, 0.24, Math.abs(zB - zA) + 0.2),
+      mats.renderTan
+    );
+    const dir = new THREE.Vector3(0, y1 - y0, zB - zA);
+    spandrel.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir.clone().normalize());
+    spandrel.position.set(u, midY - 0.30, (zA + zB) * 0.5);
+    spandrel.castShadow = true;
+    group.add(spandrel);
+
+    flightRail(u - flightW * 0.5 - 0.08, zA, zB, y0, y1);
+    flightRail(u + flightW * 0.5 + 0.08, zA, zB, y0, y1);
   };
 
   for (let f = 0; f < B.floors; f++) {
@@ -488,15 +516,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const yMid = y0 + storeyH * 0.5;
     const y1 = y0 + storeyH;
 
-    // Two parallel flight lines, side by side, both clear of the wall.
-    const innerU = eastX + 0.95;
-    const outerU = eastX + 2.55;
-    const zIn = stairCZ + bayHalfW - 0.45; // south end of the bay
-    const zOut = stairCZ - bayHalfW + 0.7; // north end
+    const innerU = out(1.05);
+    const outerU = out(2.95);
 
-    // A half-landing spans the full bay depth at the end you turn at.
     const halfLandingAt = (z: number, y: number) =>
-      box(finProj - 0.35, 0.16, 1.45, eastX + finProj * 0.5, y, z, mats.renderTan);
+      box(finProj - 0.45, 0.18, 1.7, out(finProj * 0.5), y, z, mats.renderTan);
 
     if (f % 2 === 0) {
       halfLandingAt(zOut, yMid);
@@ -508,41 +532,74 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       flight(innerU, zOut, zIn, yMid, y1);
     }
 
-    // Full-width landing at the floor level, on the turn side.
-    box(finProj - 0.2, 0.2, 1.6, eastX + finProj * 0.5, y0, f % 2 === 0 ? zIn : zOut, mats.renderTan);
-
-    // Flat rails at the OUTER edge of each landing, at that landing's own level. (The
-    // old code put three rings at one constant height for the whole storey, which read
-    // as hoops floating beside the stair instead of a balustrade following it.)
-    const railX = eastX + finProj - 0.14;
+    // Floor landing at y0, on the turn side, full bay depth.
     const landZ = f % 2 === 0 ? zIn : zOut;
+    box(finProj - 0.25, 0.22, 2.0, out(finProj * 0.5), y0, landZ, mats.renderTan);
+
+    // ---- DOORWAY INTO THE BLOCK ----------------------------------------
+    // None of the earlier versions had one, so the stair climbed six floors and arrived
+    // at a blank wall. Each storey now gets a real opening: two wall pieces with a
+    // lintel over a 1.5 m door, a dark reveal behind it, and a frame.
+    const doorW = 1.5;
+    const doorH = 2.35;
+    const wallSpanZ = bayHalfW * 2 - 0.3;
+    const zA = stairCZ - wallSpanZ * 0.5;
+    const zB = stairCZ + wallSpanZ * 0.5;
+    const leftLen = landZ - doorW * 0.5 - zA;
+    const rightLen = zB - (landZ + doorW * 0.5);
+    if (leftLen > 0.05) {
+      box(0.36, storeyH, leftLen, wallX, y0 + storeyH * 0.5, zA + leftLen * 0.5, mats.renderTan);
+    }
+    if (rightLen > 0.05) {
+      box(0.36, storeyH, rightLen, wallX, y0 + storeyH * 0.5, zB - rightLen * 0.5, mats.renderTan);
+    }
+    const lintelH = storeyH - doorH;
+    box(0.36, lintelH, doorW, wallX, y0 + doorH + lintelH * 0.5, landZ, mats.renderTan);
+    // Dark reveal: the block's interior, read through the opening.
+    box(0.05, doorH, doorW - 0.1, stairX + 0.06, y0 + doorH * 0.5, landZ, mats.darkBrownTrim, false);
+    // Frame
+    for (const dz of [-1, 1]) {
+      box(0.42, doorH, 0.1, wallX, y0 + doorH * 0.5, landZ + dz * (doorW * 0.5 - 0.05), mats.royalBlueAcp);
+    }
+    box(0.42, 0.1, doorW, wallX, y0 + doorH - 0.05, landZ, mats.royalBlueAcp);
+
+    // Rails at the open outer edge of the landing.
+    const railX = out(finProj - 0.16);
     for (const h of [1.02, 0.68, 0.34]) {
       railTube(
-        new THREE.Vector3(railX, y0 + h, landZ - 1.0),
-        new THREE.Vector3(railX, y0 + h, landZ + 1.0),
+        new THREE.Vector3(railX, y0 + h, landZ - 1.15),
+        new THREE.Vector3(railX, y0 + h, landZ + 1.15),
         0.021,
         mats.chromeMetal
       );
     }
     railTube(
-      new THREE.Vector3(eastX + 0.3, y0 + 1.02, landZ),
+      new THREE.Vector3(out(0.45), y0 + 1.02, landZ),
       new THREE.Vector3(railX, y0 + 1.02, landZ),
       0.021,
       mats.chromeMetal
     );
   }
-  // Roof-level guard rail so the stair visibly arrives
+
+  // Steps up to the stair bay at grade (172 s shows three grey treads at the base).
+  for (let i = 0; i < 4; i++) {
+    const h = plinth * (1 - i / 4);
+    box(2.6, h, 3.4, out(1.4), h * 0.5, stairCZ, mats.graniteStepStone);
+  }
+  // Roof-level guard rail so the stair visibly arrives.
   for (const ry of [1.05, 0.6]) {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, bayHalfW * 2, 8), mats.chromeMetal);
-    rail.rotation.x = Math.PI * 0.5;
-    rail.position.set(eastX + finProj - 0.2, topY + ry, stairCZ);
-    group.add(rail);
+    railTube(
+      new THREE.Vector3(out(finProj - 0.16), topY + ry, stairCZ - bayHalfW),
+      new THREE.Vector3(out(finProj - 0.16), topY + ry, stairCZ + bayHalfW),
+      0.028,
+      mats.chromeMetal
+    );
   }
 
   // =====================================================================
-  // 5. WEST LONG FACE — five balconies, core window column, CAFETERIA  (120–140 s)
+  // 5. EAST LONG FACE — five balconies, core window column  (90–120 s)
   // =====================================================================
-  const westX = B.minX;
+  const balX = B.maxX;
   const balProj = 1.5;
   const balZ0 = cz - 13.0;
   const balZ1 = cz + 7.6;
@@ -551,84 +608,66 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH;
-    box(balProj, 0.22, balSpan, westX - balProj * 0.5, y, balCZ, mats.renderTan);
+    box(balProj, 0.22, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
     // Dark chocolate fascia band along the slab edge (measured #513425)
-    box(0.16, 0.4, balSpan, westX - balProj + 0.08, y - 0.1, balCZ, mats.darkBrownTrim);
+    box(0.16, 0.4, balSpan, balX + balProj - 0.08, y - 0.1, balCZ, mats.darkBrownTrim);
     for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.4, 0.16, westX - balProj * 0.5, y - 0.1, u, mats.darkBrownTrim);
+      box(balProj, 0.4, 0.16, balX + balProj * 0.5, y - 0.1, u, mats.darkBrownTrim);
     }
     // Slim vertical-baluster railing, ~1.0 m
     for (const ry of [1.0, 0.02]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, balSpan, 6), mats.chromeMetal);
       rail.rotation.x = Math.PI * 0.5;
-      rail.position.set(westX - balProj + 0.07, y + ry, balCZ);
+      rail.position.set(balX + balProj - 0.07, y + ry, balCZ);
       group.add(rail);
     }
     const nB = Math.round(balSpan / 0.55);
     for (let i = 0; i <= nB; i++) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.0, 5), mats.chromeMetal);
-      post.position.set(westX - balProj + 0.07, y + 0.5, balZ0 + (i / nB) * balSpan);
+      post.position.set(balX + balProj - 0.07, y + 0.5, balZ0 + (i / nB) * balSpan);
       group.add(post);
     }
     // Windows behind the balcony
     for (const u of [cz - 10.5, cz - 5.6, cz - 0.7, cz + 4.2]) {
-      windowUnit('x-', u, y + 1.5, 2.1, 1.6);
+      windowUnit('x+', u, y + 1.5, 2.1, 1.6);
     }
   }
 
-  // Core window column at the north end of the west face: six small grilled windows,
-  // no balcony, exactly the vertical strip in 07 and 124 s.
+  // Core window column at the north end of the east face: six small grilled windows.
   for (let f = 1; f < B.floors; f++) {
-    windowUnit('x-', cz + 12.4, plinth + f * storeyH + storeyH * 0.5, 1.5, 1.3);
+    windowUnit('x+', cz + 12.4, plinth + f * storeyH + storeyH * 0.5, 1.5, 1.3);
   }
 
   // Downpipe between the balconies and the core column
   {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, topY - plinth, 8), mats.darkSteel);
-    pipe.position.set(westX - 0.2, plinth + (topY - plinth) * 0.5, cz + 9.8);
+    pipe.position.set(balX + 0.2, plinth + (topY - plinth) * 0.5, cz + 9.8);
     group.add(pipe);
   }
 
-  // ---- Ground floor, west face: canteen service side
-  box(0.12, 2.4, 3.0, westX - 0.08, plinth + 1.2, cz - 9.0, mats.darkSteel, false);
+  // ---- Ground floor, east face: canteen service side
+  box(0.12, 2.4, 3.0, balX + 0.08, plinth + 1.2, cz - 9.0, mats.darkSteel, false);
   for (let i = 0; i < 12; i++) {
-    box(0.1, 0.055, 2.95, westX - 0.14, plinth + 0.08 + i * 0.11, cz - 9.0, mats.chromeMetal);
+    box(0.1, 0.055, 2.95, balX + 0.14, plinth + 0.08 + i * 0.11, cz - 9.0, mats.chromeMetal);
   }
-  // Service door on the west face: thin in X, spanning Z. (v3 first draft had the X and
-  // Z arguments transposed here, which threw the whole bounding box to x -5, z -149.)
-  box(0.12, 2.25, 1.15, westX - 0.06, plinth + 1.12, cz - 12.0, mats.darkBrownTrim, false);
-  windowUnit('x-', cz - 2.6, plinth + 1.85, 1.5, 1.3);
-  windowUnit('x-', cz + 1.6, plinth + 1.85, 1.5, 1.3);
+  box(0.12, 2.25, 1.15, balX + 0.06, plinth + 1.12, cz - 12.0, mats.darkBrownTrim, false);
+  windowUnit('x+', cz - 2.6, plinth + 1.85, 1.5, 1.3);
+  windowUnit('x+', cz + 1.6, plinth + 1.85, 1.5, 1.3);
 
-  // CAFETERIA: teal board on a white backing, yellow cup — mounted at ground level near
-  // the north end of the west face (t=124 s).
-  {
-    const signCX = cz + 8.6;
-    box(0.08, 1.75, 6.3, westX - 0.05, plinth + 2.5, signCX, mats.champagneAcp);
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.9, 1.4),
-      mats.makeSignBoardMaterial('CAFETERIA', '', '#35a8ad', '#ffffff', '#f6c33a')
-    );
-    sign.rotation.y = -Math.PI * 0.5;
-    sign.position.set(westX - 0.12, plinth + 2.5, signCX);
-    group.add(sign);
-    // The second, smaller board below it
-    const sign2 = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.6, 0.7),
-      mats.makeSignBoardMaterial('CAFETERIA', '', '#35a8ad', '#ffffff', '#f6c33a')
-    );
-    sign2.rotation.y = -Math.PI * 0.5;
-    sign2.position.set(westX - 0.12, plinth + 1.2, cz + 10.6);
-    group.add(sign2);
-  }
+  // NOTE: the CAFETERIA boards are gone, on the user's instruction. The footage does
+  // carry a teal CAFETERIA board on this face (t=90 s and t=120 s), so this is a
+  // deliberate departure from the footage, not an oversight.
 
   // =====================================================================
-  // 6. NORTH END — plain, a few windows (the back of the block)
+  // 6. SOUTH END — plain, a few windows (the back of the block)
+  //
+  // These were being drawn on 'z-' — the NORTH wall — which is the entrance face, so the
+  // block had two sets of windows fighting for the same wall. The rear is the south end.
   // =====================================================================
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
-    windowUnit('z-', cx - 4.6, y, 2.4, 1.7);
-    windowUnit('z-', cx + 1.2, y, 2.4, 1.7);
+    windowUnit('z+', cx - 4.6, y, 2.4, 1.7);
+    windowUnit('z+', cx + 1.2, y, 2.4, 1.7);
   }
 
   // =====================================================================
@@ -683,61 +722,11 @@ function buildGrounds(
     slab(1.8, 0.16, B.maxX + 7 + i * 2.6, cz + 12.5, 0.028, mats.champagneAcp);
   }
 
-  // ---- Low brick beds with cement coping (48–72 s, 76 s) ------------------
-  const bed = (
-    [x0, z0, x1, z1]: [number, number, number, number],
-    treeCount: number,
-    grassy = false
-  ) => {
-    const w = x1 - x0;
-    const d = z1 - z0;
-    const h = 0.5;
-    const walls: Array<[number, number, number, number]> = [
-      [(x0 + x1) * 0.5, z0, w, 0.24],
-      [(x0 + x1) * 0.5, z1, w, 0.24],
-      [x0, (z0 + z1) * 0.5, 0.24, d],
-      [x1, (z0 + z1) * 0.5, 0.24, d]
-    ];
-    for (const [wx, wz, ww, wd] of walls) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(ww, h, wd), mats.redBrick);
-      wall.position.set(wx, h * 0.5, wz);
-      wall.castShadow = true;
-      wall.receiveShadow = true;
-      group.add(wall);
-      const cop = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.07, 0.055, wd + 0.07), mats.concrete);
-      cop.position.set(wx, h + 0.028, wz);
-      group.add(cop);
-    }
-    const fill = new THREE.Mesh(
-      new THREE.BoxGeometry(w - 0.3, 0.08, d - 0.3),
-      grassy ? mats.grassLawn : mats.bareCompactedEarth
-    );
-    fill.position.set((x0 + x1) * 0.5, h - 0.1, (z0 + z1) * 0.5);
-    fill.receiveShadow = true;
-    group.add(fill);
-
-    for (let i = 0; i < treeCount; i++) {
-      const tx = x0 + 1.5 + rng.next() * Math.max(0.3, w - 3.0);
-      const tz = z0 + 1.5 + rng.next() * Math.max(0.3, d - 3.0);
-      const trunkH = rng.range(5.2, 7.8);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.42, trunkH, 9), mats.treeBarkPainted);
-      trunk.position.set(tx, h + trunkH * 0.5, tz);
-      trunk.castShadow = true;
-      group.add(trunk);
-      for (let c = 0; c < 3; c++) {
-        const canopy = new THREE.Mesh(new THREE.SphereGeometry(2.4 - c * 0.3, 9, 7), mats.foliageCanopy);
-        canopy.position.set(tx + rng.range(-0.7, 0.7), h + trunkH + 0.3 + c * 0.95, tz + rng.range(-0.7, 0.7));
-        canopy.scale.y = 0.72;
-        canopy.castShadow = true;
-        group.add(canopy);
-      }
-    }
-  };
-
-  bed([B.maxX + 4.6, cz - 15.0, B.maxX + 9.0, cz - 4.0], 3);
-  bed([B.maxX + 4.6, cz + 2.0, B.maxX + 9.0, cz + 13.0], 3);
-  bed([B.minX - 7.4, cz - 13.0, B.minX - 2.6, cz - 2.0], 2, true);
-  bed([cx - 10, B.maxZ + 15.0, cx + 10, B.maxZ + 18.5], 3, true);
+  // NO PLANTING BEDS ON THE FORECOURT. These were 0.5 m red-brick boxes filled with
+  // `grassLawn`, planted with six invented trees, and from ground level they read as a
+  // long green-and-red band running along the building — the "grass and red brick
+  // boundary" that does not exist on site. Deleted. What the footage actually has is
+  // brick pavers and grey concrete paving, which the slabs above already lay.
 
   // ---- The bare soil field behind the west face (72–116 s) ----------------
   // Dry mud with weed patches and standing water, NOT lawn. Bounded to the west by
@@ -781,28 +770,9 @@ function buildGrounds(
   kerb(-157, cz + 15, B.minX - 9.6, cz + 15);
   kerb(-157, cz - 15, B.minX - 9.6, cz - 15);
 
-  // ---- Campus boundary wall beyond the plaza (36 s, 40 s) ----------------
-  const wallRun = ([x0, z0, x1, z1]: [number, number, number, number]) => {
-    const w = Math.max(0.36, x1 - x0);
-    const d = Math.max(0.36, z1 - z0);
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 2.2, d), mats.redBrick);
-    wall.position.set((x0 + x1) * 0.5, 1.1, (z0 + z1) * 0.5);
-    wall.castShadow = true;
-    wall.receiveShadow = true;
-    group.add(wall);
-    const coping = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.12, d + 0.14), mats.champagneAcp);
-    coping.position.set((x0 + x1) * 0.5, 2.26, (z0 + z1) * 0.5);
-    group.add(coping);
-    const span = Math.max(w, d);
-    const n = Math.max(1, Math.round(span / 11));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.5, 0.5), mats.redBrick);
-      pier.position.set(x0 + (x1 - x0) * t, 1.25, z0 + (z1 - z0) * t);
-      pier.castShadow = true;
-      group.add(pier);
-    }
-  };
-  wallRun([-157, cz + 15, -157, B.maxZ + 21]);
-  wallRun([-157, B.maxZ + 21, B.maxX + 12, B.maxZ + 21]);
+  // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be
+  // drawn 20 m south of the block. The real campus boundary is a long way off across the
+  // field (t=26–44 s), and drawing a second one beside the building was pure invention.
+
+
 }
