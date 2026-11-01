@@ -136,26 +136,34 @@ export function buildCampusPlanting(): TreePlacement[] {
   const clearOfB12 = (x: number, z: number) =>
     !(x > -157 && x < -121 && z > -11 && z < 43);
 
-  // EAST GARDEN grove (06_south_side_garden_bed.jpg, t=50 s). Mature trees standing IN
-  // the lawn behind the low brick wall, three loose rows down 56 m of flank, spacing and
-  // species deliberately uneven — a planted avenue is the one thing the footage is not.
-  const gardenRows = [
-    { x: -116.0, species: ['peepal', 'neem', 'peepal', 'gulmohar'] as TreeSpecies[] },
-    { x: -108.5, species: ['neem', 'gulmohar', 'peepal', 'neem'] as TreeSpecies[] },
-    { x: -101.0, species: ['gulmohar', 'peepal', 'neem', 'ashoka'] as TreeSpecies[] }
+  // EAST GARDEN grove — the raised lawn behind the low retaining wall on the east flank
+  // (360 walk, t=38-54 s). Mature trees at irregular spacing, a couple of them close
+  // together, a couple standing alone. Deliberately NOT an avenue: the footage shows a
+  // loose grove, and even spacing is what made the first attempt read as a plantation.
+  const grove: Array<[number, number, TreeSpecies, number]> = [
+    [-116.5, -2.0, 'peepal', 1.45],
+    [-112.0, 1.5, 'neem', 1.2],
+    [-107.5, -1.0, 'gulmohar', 1.1],
+    [-117.0, 6.5, 'neem', 1.3],
+    [-109.5, 8.0, 'peepal', 1.55],
+    [-114.0, 12.5, 'neem', 1.15],
+    [-107.0, 14.5, 'peepal', 1.35],
+    [-117.5, 18.0, 'gulmohar', 1.25],
+    [-111.0, 21.0, 'neem', 1.4],
+    [-106.5, 24.0, 'peepal', 1.2],
+    [-115.5, 27.5, 'neem', 1.45],
+    [-109.0, 31.0, 'gulmohar', 1.3],
+    [-113.5, 34.0, 'peepal', 1.25]
   ];
-  gardenRows.forEach((row, r) => {
-    let i = 0;
-    for (let z = -9.0; z <= 42.0; z += 7.4 + rnd(r * 17 + i * 3.1) * 2.6, i++) {
-      placements.push({
-        x: row.x + (rnd(r * 29 + i * 5.7) - 0.5) * 7.5,
-        z: z + (rnd(r * 31 + i * 7.3) - 0.5) * 4.0,
-        species: row.species[i % row.species.length],
-        scale: 1.0 + rnd(r * 41 + i * 2.9) * 0.45,
-        rotation: rnd(r * 43 + i * 11.7) * Math.PI * 2
-      });
-    }
-  });
+  for (const [x, z, species, scale] of grove) {
+    placements.push({
+      x: x + (rnd(x * 3.1 + z) - 0.5) * 1.6,
+      z: z + (rnd(x * 5.7 + z * 2.3) - 0.5) * 1.8,
+      species,
+      scale,
+      rotation: rnd(x * 7.3 + z * 3.9) * Math.PI * 2
+    });
+  }
 
   return placements.filter((p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z));
 }

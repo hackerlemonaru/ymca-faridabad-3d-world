@@ -114,7 +114,7 @@ colour of brick" is broken by construction. That spread is the macro-variation s
 | **Device** | Apple iPhone 17 Pro Max, iOS 27.0 |
 | **Captured** | **2026-10-31 08:55:42 +0530** (58 s after Entry 2) |
 | **Location** | `+28.3674, +077.3157`, ±8.9 m |
-| **Local** | not stored — pull crops from HF (below) |
+| **Local** | `/var/tmp/campus/b12_360.mov` when needed — see `links.txt` for the exact URL and the /var/tmp warning (/tmp is a 992 MB tmpfs and the file is 435 MB) |
 
 **Stills used** (all on HF, listed in `media/REMOTE_MANIFEST.txt`):
 

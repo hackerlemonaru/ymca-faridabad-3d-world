@@ -1093,30 +1093,13 @@ function buildGrounds(
       return m;
     };
     const sideX = B.maxX + 2.0;              // the paved walk runs along the east flank
-    const zA = cz - 14.0;
-    const zB = cz + 14.0;
 
-    // the raised bed: brick kerb on three sides, soil inside, set 2.6 m off the wall
-    const bedX0 = sideX + 1.6;
-    const bedX1 = sideX + 6.4;
-    const kerbH = 0.5;
-    const brickRun = (x0: number, z0: number, x1: number, z1: number) => {
-      const w = Math.max(0.24, Math.abs(x1 - x0));
-      const d = Math.max(0.24, Math.abs(z1 - z0));
-      bx(w, kerbH, d, (x0 + x1) * 0.5, kerbH * 0.5, (z0 + z1) * 0.5, mats.redBrick);
-      bx(w + 0.04, 0.06, d + 0.04, (x0 + x1) * 0.5, kerbH + 0.03, (z0 + z1) * 0.5, mats.concrete);
-    };
-    brickRun(bedX0, zA, bedX1, zA);
-    brickRun(bedX0, zB, bedX1, zB);
-    brickRun(bedX0, zA, bedX0, zB);
+    // The raised brick bed, its soil fill and the 9 x 28 m paver slab that used to live
+    // here are DELETED. The soil box was 0.5 m thick with its top face proud of everything
+    // around it, so from any distance it read as a brown slab lying in the garden — the
+    // thing flagged in image-2 and again in image-3. The east garden below replaces it.
 
-    // soil fill, lifted clear of the paving so it does not z-fight
-    const soil = new THREE.Mesh(new THREE.BoxGeometry(bedX1 - bedX0 - 0.2, 0.18, zB - zA - 0.2), mats.flowerBedSoil);
-    soil.position.set((bedX0 + bedX1) * 0.5, kerbH - 0.02, cz);
-    soil.receiveShadow = true;
-    group.add(soil);
-
-    // posters on the render, as in the frame
+    // posters on the render, as in 06_south_side_garden_bed.jpg
     for (const [pz, pw, ph, col] of [
       [cz - 6.2, 0.62, 0.86, mats.cvRamanPlum],
       [cz - 1.0, 0.54, 0.74, mats.royalBlueAcp]
@@ -1124,47 +1107,48 @@ function buildGrounds(
       bx(0.03, ph, pw, B.maxX + 0.02, B.plinth + 2.3, pz, col);
     }
 
-    // utility box + drain lid on the paving
+    // concrete utility box with its steel lid, against the wall (in the frame at t=50 s)
     bx(1.1, 0.9, 0.7, sideX - 0.2, 0.45, cz + 7.4, mats.concrete);
     bx(1.15, 0.06, 0.75, sideX - 0.2, 0.92, cz + 7.4, mats.darkSteel);
-    bx(0.62, 0.03, 0.62, sideX + 2.4, 0.035, cz - 3.2, mats.concrete);
-
-    // red brick paving, so the walk is not the same grey concrete as the apron
-    slab(9.0, zB - zA, sideX + 2.2, cz, 0.022, mats.paverBrickRed);
   }
 
   // =====================================================================
-  // THE EAST GARDEN — the ground "beside Shri Krishna Bhawan" that was empty
+  // THE EAST GARDEN — measured off the 360 walk, t=38-54 s
   // =====================================================================
-  // Measured off `06_south_side_garden_bed.jpg` (t=50 s), not invented:
-  //   * a wide red-brick paver walk running the whole flank, level with the paving
-  //   * a LOW red-brick planter wall, about 0.6 m — chest height on a walking person is
-  //     wrong, in the frame it comes up to roughly knee-to-hip and you can see the lawn
-  //     over it
-  //   * a big patchy LAWN behind the wall, with mature trees standing in it, not a raised
-  //     bed with soil showing
-  //   * square piers at the wall ends, weathered whitewash at the base
-  // The precinct runs 56 m along the flank. The first pass was 34 m and read as a stub,
-  // which is the "too short" note.
+  // What the footage shows (frames cut straight from the source video and kept in
+  // video-analysis/B12-360/frames/):
+  //   * a red-brick paver walk about 5 m wide, running along the flank
+  //   * a LOW red-brick RETAINING wall, ~0.6 m, weathered whitewash at the base, broken
+  //     into runs by square piers
+  //   * a RAISED lawn behind it, 12-14 m deep, patchy and dry in places
+  //   * tall mature trees standing IN that lawn, irregular spacing
+  //   * a glazed floor light and a concrete service box set into the paving
+  // It runs the length of the flank and stops with the building: the first pass was 34 m
+  // (a stub) and the second 56 m, which ran past both ends of the block.
   {
-    const gz0 = cz - 28.0;             // -12
-    const gz1 = cz + 28.0;             // 44
-    const walkX0 = B.maxX + 3.0;       // -126  paved walk
-    const walkX1 = B.maxX + 9.5;       // -119.5
-    const bedX0 = walkX1;              // planter wall line
-    const bedX1 = B.maxX + 30.0;       // -99   back of the lawn
+    const gz0 = B.minZ - 3.0;          // -6
+    const gz1 = B.maxZ + 1.0;          // 36
+    const walkX0 = B.maxX + 2.6;       // -126.4
+    const walkX1 = B.maxX + 9.0;       // -120   retaining-wall line
+    const lawnX1 = B.maxX + 24.0;      // -105
     const wallH = 0.62;
     const wallT = 0.36;
 
-    // red brick paver walk along the flank
-    slab(walkX1 - walkX0, gz1 - gz0, (walkX0 + walkX1) * 0.5, (gz0 + gz1) * 0.5, 0.018, mats.paverBrickRed);
+    slab(walkX1 - walkX0, gz1 - gz0, (walkX0 + walkX1) * 0.5, (gz0 + gz1) * 0.5, 0.02, mats.paverBrickRed);
 
-    // THE LAWN. `mats.grassLawn` is the campus-wide ground material and it is built on an
-    // aerial grass-and-rock photogrammetry tile — on a 20 x 56 m plane it renders as bare
-    // grey gravel, which is what the user saw instead of grass. This is a purpose-made
-    // patchy lawn instead: mottled greens with dry brown patches, as in
-    // `06_south_side_garden_bed.jpg`.
-    // (guarded: the layout check harness runs this file under plain Node, with no DOM)
+    // Raised lawn: a soil body with a grass top, because behind the wall the ground is
+    // genuinely higher than the paving in the footage.
+    const soil = new THREE.Mesh(
+      new THREE.BoxGeometry(lawnX1 - walkX1, wallH, gz1 - gz0),
+      mats.flowerBedSoil
+    );
+    soil.position.set((walkX1 + lawnX1) * 0.5, wallH * 0.5, (gz0 + gz1) * 0.5);
+    soil.receiveShadow = true;
+    group.add(soil);
+
+    // THE GRASS TOP. `mats.grassLawn` is the campus-wide ground material and it is built
+    // on an aerial grass-and-rock tile — over a plane this size it renders as bare grey
+    // gravel. This is a purpose-made patchy lawn instead.
     const lawnCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
     if (lawnCanvas) lawnCanvas.width = lawnCanvas.height = 512;
     const lg = lawnCanvas?.getContext('2d');
@@ -1181,7 +1165,7 @@ function buildGrounds(
       const y = lr(i * 2.3) * 512;
       const dry = lr(i * 5.1);
       const g0 = 92 + lr(i * 3.1) * 70;
-      const r0 = dry > 0.82 ? 92 + lr(i * 7.7) * 40 : g0 * 0.55;
+      const r0 = dry > 0.8 ? 96 + lr(i * 7.7) * 40 : g0 * 0.55;
       const b0 = 34 + lr(i * 9.7) * 30;
       lg.fillStyle = `rgba(${r0 | 0},${g0 | 0},${b0 | 0},${0.35 + lr(i * 11.3) * 0.45})`;
       lg.beginPath();
@@ -1191,7 +1175,7 @@ function buildGrounds(
     const lawnTex = lawnCanvas ? new THREE.CanvasTexture(lawnCanvas) : null;
     if (lawnTex) {
       lawnTex.wrapS = lawnTex.wrapT = THREE.RepeatWrapping;
-      lawnTex.repeat.set(7, 18);
+      lawnTex.repeat.set(6, 18);
       lawnTex.colorSpace = THREE.SRGBColorSpace;
       lawnTex.anisotropy = 4;
     }
@@ -1199,21 +1183,16 @@ function buildGrounds(
       ? new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.97, metalness: 0, emissive: 0x0d1a06, emissiveIntensity: 0.12 })
       : mats.grassLawn;
 
-    const lawn = new THREE.Mesh(
-      new THREE.PlaneGeometry(bedX1 - bedX0, gz1 - gz0),
-      lawnMat
-    );
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(lawnX1 - walkX1, gz1 - gz0), lawnMat);
     lawn.rotation.x = -Math.PI * 0.5;
-    // y = 0.05, not 0.03: the `slab()` helper draws a 40 mm box CENTRED on its y, so the
-    // concrete apron east of the block has its top face at 0.032 and was sitting 2 mm
-    // proud of the lawn, which is why the grass only showed in the strip beyond it.
-    lawn.position.set((bedX0 + bedX1) * 0.5, 0.05, (gz0 + gz1) * 0.5);
+    lawn.position.set((walkX1 + lawnX1) * 0.5, wallH + 0.012, (gz0 + gz1) * 0.5);
     lawn.receiveShadow = true;
     group.add(lawn);
 
-    // planter wall: brick, low, with a weathered coping and square piers at intervals
+    // retaining wall in runs, with piers between and a gap so the lawn is reachable
     const wallRun = (x: number, z0: number, z1: number) => {
       const len = z1 - z0;
+      if (len < 0.6) return;
       const m = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, len), mats.redBrick);
       m.position.set(x, wallH * 0.5, (z0 + z1) * 0.5);
       m.castShadow = true;
@@ -1225,33 +1204,28 @@ function buildGrounds(
       cap.receiveShadow = true;
       group.add(cap);
 
-      // piers every ~11 m, as in the frame
-      for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / Math.max(1, Math.round(len / 11))) {
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.16, wallH + 0.16, 0.5), mats.redBrick);
-        pier.position.set(x, (wallH + 0.16) * 0.5, z);
+      const nPiers = Math.max(2, Math.round(len / 9));
+      for (let k = 0; k <= nPiers; k++) {
+        const z = z0 + (len * k) / nPiers;
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.16, wallH + 0.18, 0.46), mats.redBrick);
+        pier.position.set(x, (wallH + 0.18) * 0.5, z);
         pier.castShadow = true;
         group.add(pier);
       }
     };
-    wallRun(bedX0, gz0, gz1);
-    // returns at both ends so the bed is enclosed
-    for (const [z, dir] of [[gz0, 1], [gz1, -1]] as Array<[number, number]>) {
-      const ret = new THREE.Mesh(new THREE.BoxGeometry(3.2, wallH, wallT), mats.redBrick);
-      ret.position.set(bedX0 + dir * 1.6, wallH * 0.5, z);
-      ret.castShadow = true;
-      group.add(ret);
-    }
+    wallRun(walkX1, gz0, cz - 4.5);
+    wallRun(walkX1, cz + 3.5, gz1);
 
-    // manhole / service lids on the walk
-    const lid = (x: number, z: number, w: number) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, w), mats.concrete);
-      m.position.set(x, 0.045, z);
+    // glazed floor light set into the paving, plus a service lid
+    const lid = (x: number, z: number, w: number, mat: THREE.Material, y = 0.05) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, w), mat);
+      m.position.set(x, y, z);
       m.receiveShadow = true;
       group.add(m);
     };
-    lid(walkX0 + 2.2, gz0 + 6.0, 0.62);
-    lid(walkX0 + 1.8, gz1 - 12.0, 0.52);
-    lid(walkX0 + 2.6, cz - 2.0, 0.58);
+    lid(walkX0 + 2.6, cz + 1.0, 0.70, mats.concrete, 0.05);
+    lid(walkX0 + 2.6, cz + 1.0, 0.52, mats.chromeMetal, 0.065);
+    lid(walkX0 + 2.0, gz0 + 5.0, 0.62, mats.concrete);
   }
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be

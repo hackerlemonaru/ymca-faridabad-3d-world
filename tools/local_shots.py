@@ -46,8 +46,10 @@ SHOTS = [
     # the image-16 view: standing ON the west perimeter road at x=-161, z=+6 — the exact
     # spot the user photographed. One shot each way down the road.
     # the east garden precinct (image-17): brick planter wall, raised lawn, card-canopy trees
-    {"name": "v12-garden", "pos": [-100, 4.0, -8.0], "look": [-116, 2.5, 16]},
-    {"name": "v12-garden-2", "pos": [-112, 2.0, 40.0], "look": [-112, 3.0, 8]},
+    # the garden, from the camera position of the 360 walk at t=50 s: standing on the
+    # brick walk with the raised lawn on the left and the block on the right
+    {"name": "v12-garden", "pos": [-123.0, 1.75, 4.0], "look": [-122.5, 1.9, 30]},
+    {"name": "v12-garden-2", "pos": [-112, 3.0, 40.0], "look": [-113, 2.6, 6]},
     {"name": "v12-west-road-n", "pos": [-161, 2.3, 6.0], "look": [-162, 2.0, -24]},
     {"name": "v12-west-road-s", "pos": [-161, 2.3, 6.0], "look": [-160, 2.2, 44]},
     {"name": "v12-rear-3q", "pos": [-118, 6.0, 62.0], "look": [-140, 9.0, 35]},
