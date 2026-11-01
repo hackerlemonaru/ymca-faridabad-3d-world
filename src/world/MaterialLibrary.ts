@@ -620,13 +620,21 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 4, 3, true),
       normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.2, 0.2),
+      // NB: this is approached as SINK, not albedo. See the note below.
       // MEASURED off the stills, not eyeballed. `painted_plaster_wall` averages a
       // neutral (170,162,159), so this colour IS the albedo:
       //   sunlit wall, either side of the canopy .. #a3998d / #a49e93
       //   wall between windows, upper floors ..... #ac9488
       // i.e. a warm neutral grey with a faint rose, not tan and not the saturated rose
-      // the early screenshots suggested. Albedo sits a touch under the lit value.
-      color: 0xa89a8d,
+      // the early screenshots suggested.
+      //
+      // That is the FINAL lit pixel value. This tint is multiplied by
+      // `painted_plaster_wall` (average 0.67 in display terms) and then lit, and the
+      // rendered result measured #695e5d — still well under the target even with the
+      // exposure at 1.18. So the tint is set well above the measurement: dividing the
+      // target by the map's mean gives roughly this figure. Chasing the measurement
+      // directly as a tint is what kept the block two stops dark.
+      color: 0xe8dbcc,
       roughness: 0.86,
       metalness: 0.0
     });

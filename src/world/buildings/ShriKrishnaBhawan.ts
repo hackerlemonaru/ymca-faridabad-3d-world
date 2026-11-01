@@ -205,6 +205,14 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     box(0.7, bodyH, 0.14, u, plinth + bodyH * 0.5, entryZ - 0.07, mats.renderTan);
   }
 
+  // ---- Sienna pilasters flanking the entrance -------------------------------
+  // In 01/14 s the facade is broken by two full-height sienna-brown bands either side of
+  // the porch, plus the corner piers. They are the strongest vertical line on the block
+  // and without them the elevation reads as an unbroken sheet of plaster.
+  for (const u of [cx - 6.6, cx + 6.6, B.minX + 0.55, B.maxX - 0.55]) {
+    box(1.5, topY - plinth, 0.34, u, plinth + (topY - plinth) * 0.5, entryZ + entryS * 0.17, mats.columnBandRust);
+  }
+
   // ---- Canopy: white slab on three soffit beams, blue board on the fascia
   const canY = plinth + storeyH * 0.9; // 4.05
   const canProj = 4.4;
