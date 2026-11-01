@@ -754,7 +754,13 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // 5. EAST LONG FACE — five balconies, core window column  (90–120 s)
   // =====================================================================
   const balX = B.maxX;
-  const balProj = 1.5;
+  // MEASURED off t=120: the balcony slab is 1.15 m deep, 0.34 m thick, and hangs a
+  // 0.5 m dark fascia band on a projecting edge that throws a hard shadow down the wall
+  // — that shadow band is most of what makes the real facade look like the real facade.
+  // v11 had a 1.5 m deep, 0.22 m thick plate with a 0.16 m edge, which read as a thin
+  // white line.
+  const balProj = 1.15;
+  const balT = 0.34;
   const balZ0 = cz - 13.0;
   const balZ1 = cz + 7.6;
   const balSpan = balZ1 - balZ0;
@@ -762,28 +768,33 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH;
-    box(balProj, 0.22, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
-    // Dark chocolate fascia band along the slab edge (measured #513425)
-    box(0.16, 0.4, balSpan, balX + balProj - 0.08, y - 0.1, balCZ, mats.darkBrownTrim);
+    box(balProj, balT, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
+    // The deep edge band: 0.5 m of dark maroon-brown under the slab nose, which is the
+    // strong horizontal line visible on every storey in t=120.
+    box(0.2, 0.5, balSpan, balX + balProj - 0.1, y - 0.22, balCZ, mats.darkBrownTrim);
     for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.4, 0.16, balX + balProj * 0.5, y - 0.1, u, mats.darkBrownTrim);
+      box(balProj, 0.5, 0.2, balX + balProj * 0.5, y - 0.22, u, mats.darkBrownTrim);
     }
-    // Slim vertical-baluster railing, ~1.0 m
-    for (const ry of [1.0, 0.02]) {
-      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, balSpan, 6), mats.chromeMetal);
+    // Soffit: a shade darker than the slab so the underside reads as depth.
+    box(balProj - 0.06, 0.06, balSpan - 0.1, balX + balProj * 0.5, y - balT * 0.5 - 0.03, balCZ, mats.darkBrownTrim, false);
+
+    // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
+    // chrome, which read as a white fence running across the facade.
+    for (const ry of [0.98, 0.52, 0.1]) {
+      const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balSpan, 6), mats.darkSteel);
       rail.rotation.x = Math.PI * 0.5;
-      rail.position.set(balX + balProj - 0.07, y + ry, balCZ);
+      rail.position.set(balX + balProj - 0.07, y + balT * 0.5 + ry, balCZ);
       group.add(rail);
     }
-    const nB = Math.round(balSpan / 0.55);
+    const nB = Math.round(balSpan / 0.14);
     for (let i = 0; i <= nB; i++) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.0, 5), mats.chromeMetal);
-      post.position.set(balX + balProj - 0.07, y + 0.5, balZ0 + (i / nB) * balSpan);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1.06, 5), mats.darkSteel);
+      post.position.set(balX + balProj - 0.07, y + balT * 0.5 + 0.53, balZ0 + (i / nB) * balSpan);
       group.add(post);
     }
-    // Windows behind the balcony
+    // Windows behind the balcony — tall, sitting just under the slab.
     for (const u of [cz - 10.5, cz - 5.6, cz - 0.7, cz + 4.2]) {
-      windowUnit('x+', u, y + 1.5, 2.1, 1.6);
+      windowUnit('x+', u, y + 1.42, 1.85, 2.05);
     }
   }
 

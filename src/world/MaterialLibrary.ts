@@ -634,7 +634,11 @@ export class MaterialLibrary {
       // exposure at 1.18. So the tint is set well above the measurement: dividing the
       // target by the map's mean gives roughly this figure. Chasing the measurement
       // directly as a tint is what kept the block two stops dark.
-      color: 0xdfd0bb,
+      // CLOSED LOOP, 2026-11-01. `docs/renders/v12/v12-balconies.jpg` was measured with
+      // the same mask as the footage: our sunlit plaster came out #c0b1a6 against the
+      // footage's #b18e79 — too pale and too grey. Linear per-channel ratio 0.835/0.616/
+      // 0.505, applied to 0xdfd0bb, gives 0xcea789. Re-measure after the next render.
+      color: 0xcea789,
       roughness: 0.86,
       metalness: 0.0
     });
@@ -654,7 +658,7 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
       // Same sink as `renderTan`: the plaster map averages 0.67, so a tint equal to the
       // measured sienna (#8a5f52) rendered as near-maroon. Lifted, and slightly desaturated.
-      color: 0xbb8a70,
+      color: 0xac6e51,
       roughness: 0.84,
       metalness: 0.0
     });
