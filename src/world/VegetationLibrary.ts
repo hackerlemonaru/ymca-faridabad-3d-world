@@ -163,7 +163,7 @@ export class VegetationLibrary {
   ): THREE.BufferGeometry {
     const parts: THREE.BufferGeometry[] = [];
     const seed = variant * 37 + species.length * 11;
-    const cards = species === 'palm' ? 14 : 26;
+    const cards = species === 'palm' ? 18 : 34;
     const crownY = profile.trunkH + profile.height * 0.55;
     const rx = profile.spread * (species === 'ashoka' ? 0.72 : 1.0);
     const ry = profile.height * (species === 'ashoka' ? 1.25 : 1.0);
@@ -192,11 +192,14 @@ export class VegetationLibrary {
       const roll = new THREE.Quaternion().setFromAxisAngle(Z, this.rand(i * 7.1 + seed) * Math.PI * 2);
       q.multiply(roll);
 
-      const size = (species === 'palm' ? 1.5 : 2.0) * (0.78 + 0.5 * this.rand(i * 5.3 + seed));
+      // Card size is the leaf-scale dial: at ~0.62 x spread the individual leaves came out
+      // half a metre across, which reads as a houseplant the size of a bus. 0.40 puts a
+      // leaf at roughly 12-18 cm, which is what a neem or jacaranda actually looks like.
+      const size = (species === 'palm' ? 1.2 : 1.55) * (0.8 + 0.45 * this.rand(i * 5.3 + seed));
       const m = new THREE.Matrix4().compose(
         pos,
         q,
-        new THREE.Vector3(size * profile.spread * 0.62, size * profile.spread * 0.54, 1)
+        new THREE.Vector3(size * profile.spread * 0.40, size * profile.spread * 0.35, 1)
       );
 
       const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
@@ -235,7 +238,7 @@ export class VegetationLibrary {
         dir.z * rx * 0.3
       );
       const q = new THREE.Quaternion().setFromUnitVectors(Z, dir);
-      const size = profile.spread * 1.05;
+      const size = profile.spread * 0.78;
       const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
       plane.applyMatrix4(
         new THREE.Matrix4().compose(pos, q, new THREE.Vector3(size, size * 0.9, 1))
