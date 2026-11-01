@@ -17,6 +17,12 @@ from playwright.sync_api import sync_playwright
 import os
 URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1")
 OUT = "media/renders"
+# CHECKPOINT MODE. The full pass takes ~10 min on the runner because SwiftShader is
+# rasterising ~4 M triangles with post-processing at 900x520 for 14 frames. When the
+# question is only "is the layout right", that is 8 wasted minutes: FAST=1 halves the
+# resolution and keeps only one representative frame per elevation.
+FAST = os.environ.get("FAST") == "1"
+FAST_KEEP = ("entrance", "stair-wide", "balconies", "rear-3q")
 SHOTS = [
     # B12 v12 — FOOTPRINT 20 x 38 m (x -149..-129, z -3..35), entrance NORTH (z = -3),
     # stair on the WEST face (x = -149, projecting to x = -154.6), balconies EAST.
@@ -76,7 +82,8 @@ def main() -> None:
                 "--ignore-gpu-blocklist",
             ]
         )
-        p = b.new_page(viewport={"width": 900, "height": 520})
+        vw, vh = (640, 370) if FAST else (900, 520)
+        p = b.new_page(viewport={"width": vw, "height": vh})
         p.on("pageerror", lambda e: print("PAGEERROR", str(e)[:300], flush=True))
         p.goto(URL, wait_until="domcontentloaded", timeout=600000)
         p.wait_for_function(
@@ -86,6 +93,8 @@ def main() -> None:
         print("world ready", flush=True)
         for shot in SHOTS:
             if only and only not in shot["name"]:
+                continue
+            if FAST and not any(k in shot["name"] for k in FAST_KEEP):
                 continue
             res = p.evaluate(RENDER, shot)
             png = base64.b64decode(res["png"].split(",", 1)[1])
