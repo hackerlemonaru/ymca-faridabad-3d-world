@@ -125,6 +125,10 @@ export class MaterialLibrary {
   public canopyFasciaWhite!: THREE.MeshStandardMaterial;
   public securityGrilleWhite!: THREE.MeshStandardMaterial;
   public glazingBlueTint!: THREE.MeshPhysicalMaterial;
+  /** Opaque dark glazing for the residential windows of Shri Krishna Bhawan. Behind a
+   *  deep reveal with a grille in front, these read almost black in the footage — a
+   *  semi-transparent pale blue made every window look like a lit shopfront. */
+  public glazingDarkRecess!: THREE.MeshStandardMaterial;
 
   /** Ground decal atlas + scatterer — the thing that kills the "painted" read. */
   public groundDecalMaterial!: THREE.MeshStandardMaterial;
@@ -709,6 +713,13 @@ export class MaterialLibrary {
       color: 0xeeece6,
       roughness: 0.48,
       metalness: 0.1
+    });
+
+    this.glazingDarkRecess = new THREE.MeshStandardMaterial({
+      color: 0x1c2228,
+      roughness: 0.16,
+      metalness: 0.25,
+      envMapIntensity: 0.85
     });
 
     this.glazingBlueTint = new THREE.MeshPhysicalMaterial({

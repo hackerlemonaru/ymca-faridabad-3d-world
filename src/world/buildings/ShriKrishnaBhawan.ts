@@ -290,7 +290,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Recessed pane, set back inside the frame. There used to be a second, opaque BLACK
     // panel 0.04 m in FRONT of the glass; that is what made every window on the block
     // read as a black rectangle with white sticks in front of it. Glass only now.
-    place(w, h, 0.06, u, y, -0.07, mats.glazingBlueTint, false);
+    place(w, h, 0.06, u, y, -0.07, mats.glazingDarkRecess, false);
     // Horizontal transom, one third down: the footage shows a top-light over a
     // lower fixed panel on every window.
     place(w, 0.1, 0.05, u, y + h * 0.5 - h * 0.34, -0.02, mats.columnBandRust, false);
