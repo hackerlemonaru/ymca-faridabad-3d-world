@@ -729,8 +729,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
    * The real stair has clearly contrasting treads, so now:
    *   tread  = grey granite (mats.graniteStepStone)  -> reads as a horizontal line
    *   riser  = tan render (mats.renderTan)           -> reads as the vertical step face
-   *   soffit = thin dark band tucked well under, so it no longer swallows the profile
-   */
+   *   soffit = thin dark band tucked well under, so it no longer swallows the profile   */
   const flight = (z0: number, z1: number, y0: number, y1: number) => {
     const sgn = Math.sign(z1 - z0) || 1;
     const dev = Math.hypot(runZ, rise);
@@ -741,8 +740,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const bandT = 0.34;
     const band = new THREE.Mesh(new THREE.BoxGeometry(flightW - 0.1, bandT, dev), mats.renderTan);
     band.rotation.x = sgn * pitch;
-    band.position.set(flightCX, midY - (bandT * 0.5) / Math.cos(pitch) - 0.14, (z0 + z1) * 0.5);
-    band.castShadow = true;
+    band.position.set(flightCX, midY - (bandT * 0.5) / Math.cos(pitch) - 0.14, (z0 + z1) * 0.5);    band.castShadow = true;
     band.receiveShadow = true;
     group.add(band);
 
@@ -767,8 +765,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
       // Nosing strip along the front edge of each tread.
       const nose = new THREE.Mesh(new THREE.BoxGeometry(flightW + 0.01, 0.05, 0.09), mats.graniteNosing);
-      nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));
-      group.add(nose);
+      nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));      group.add(nose);
     }
 
     for (const e of [-1, 1]) {
