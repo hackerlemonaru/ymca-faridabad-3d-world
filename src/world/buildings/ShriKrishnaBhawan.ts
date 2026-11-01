@@ -545,37 +545,41 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   //    -> 0.75 m square columns instead
   //  * rails were three floating tubes          -> balusterRun() vertical bar grilles
   // =====================================================================
+  // PLAN, finally read off the enlarged t=172 crop rather than guessed:
+  //
+  //   * ONE flight per half-storey, not two side by side. The flights zigzag along the
+  //     face: left landing -> up -> right landing -> up -> left landing ...
+  //   * the bay between the piers is ~8.0 m long, each landing takes ~2.3 m of that, so
+  //     the flight run is ~3.4 m for a 1.75 m rise (28 deg).
+  //   * the whole stair projects only ~3.5 m from the wall — v12a–d had it out at 6.2 m
+  //     with two parallel flights, which is why it read as a shelf rack of platforms.
+  //   * the balustrade is four horizontal stainless tubes on posts, sitting straight on
+  //     the flight slab. There is no solid parapet on the flights in the footage.
   const stairX = B.minX;                     // west wall plane
   const outX = (d: number) => stairX - d;    // outward = away from the block
   const stairCZ = cz - 1.0;
-  const clearHalf = 3.3;                     // 6.6 m bay between the piers
-  const flightW = 2.4;                       // 2.4 m clear flight  (footage: 2.63 m)
-  const landDeep = 2.0;                      // landing depth      (footage: 2.0 m)
+  const bayHalf = 4.0;                       // 8.0 m bay between the piers
+  const landDeep = 2.3;                      // landing depth along the face
+  const flightW = 2.6;                       // flight width = the stair's projection
+  const flightFront = 0.75;                  // wall -> outer face of the flight
   const slabT = 0.26;
-  const gapToWall = 0.9;                     // light well between wall and stairwell
-  const midGap = 0.3;                        // gap between the two flight bands
-  // stairwell = 2.4 + 0.3 + 2.4 = 5.1 wide; landing edge -> outer face of the bay
-  const bayFace = gapToWall + flightW * 2 + midGap + 0.2;   // 6.2 m
-  const finProj = bayFace;
 
-  const zIn = stairCZ + clearHalf;           // south end of the bay
-  const zOut = stairCZ - clearHalf;          // north end
-  const runZ = clearHalf * 2 - landDeep * 2; // 2.6 m flight run
+  const zIn = stairCZ + bayHalf;             // south end of the bay
+  const zOut = stairCZ - bayHalf;            // north end
+  const runZ = bayHalf * 2 - landDeep * 2;   // 3.4 m flight run
   const rise = storeyH * 0.5;                // 1.75 m per flight
   const wallX = outX(0.2);
-  const pitch = Math.atan2(rise, runZ);      // ~34 deg
-
-  const innerX = outX(gapToWall + flightW * 0.5);
-  const outerX = outX(gapToWall + flightW + midGap + flightW * 0.5);
-  const landCX = outX(gapToWall + flightW + midGap * 0.5);
+  const pitch = Math.atan2(rise, runZ);      // 27.2 deg
+  const flightCX = outX(flightFront + flightW * 0.5);
+  const bayFace = flightFront + flightW + 0.35;
 
   // Window bays either side of the stair bay, on the same face.
   const stairFaceBays: Array<[number, number]> = [
-    [cz - 16.4, 2.3],
-    [cz - 12.6, 2.3],
-    [cz + 5.6, 2.3],
-    [cz + 9.2, 2.3],
-    [cz + 13.0, 1.7]
+    [cz - 17.6, 2.3],
+    [cz - 13.8, 2.3],
+    [cz + 6.4, 2.3],
+    [cz + 10.2, 2.3],
+    [cz + 13.9, 1.7]
   ];
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
@@ -583,77 +587,64 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   }
   for (const [u, w] of stairFaceBays) windowUnit('x-', u, plinth + 1.8, w, 1.5);
 
-  // ---- The two piers that frame the stairwell, full height ------------------
-  // Footage: wide sienna piers standing at the outer corners of the bay, running from
-  // grade to the parapet, with the flights recessed between them.
-  // 1.15 x 1.2 m columns standing at the OUTER corners — they frame the stairwell without
-  // walling it off. A full-depth (6.2 m) pier turned the whole stair into a red slab.
-  for (const zc of [zIn, zOut]) {
-    box(1.15, topY + 0.9, 1.2, outX(finProj - 0.58), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
+  // ---- The two sienna piers that frame the stairwell, grade to parapet -------
+  for (const zc of [zIn + 0.55, zOut - 0.55]) {
+    box(1.2, topY + 0.9, 1.15, outX(bayFace - 0.6), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
   }
 
-  /** Solid tan parapet with a chrome cap tube — what the footage actually has on the
-   *  flights and landings, not the floating tube rails of v11. */
-  const parapet = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
+  /** Four stainless tubes on posts between two points, sat on a base height. */
+  const tubeRail = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => {
     const dx = x1 - x0;
     const dz = z1 - z0;
     const len = Math.hypot(dx, dz);
+    if (len < 0.08) return;
     const dy = y1 - y0;
-    if (len < 0.05) return;
     const yaw = Math.atan2(-dz, dx);
     const tilt = Math.atan2(dy, len);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(len, 1.05, 0.2), mats.renderTan);
-    m.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.5, (z0 + z1) * 0.5);
-    m.rotation.order = 'YXZ';
-    m.rotation.y = yaw;
-    m.rotation.z = tilt;
-    m.castShadow = true;
-    group.add(m);
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 8), mats.chromeMetal);
-    cap.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 1.0, (z0 + z1) * 0.5);
-    cap.rotation.order = 'YXZ';
-    cap.rotation.y = yaw;
-    cap.rotation.z = Math.PI * 0.5 + tilt;
-    group.add(cap);
-    // Posts
-    const n = Math.max(1, Math.round(len / 1.5));
+    for (const h of [0.3, 0.53, 0.76, 1.0]) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, len + 0.02, 6), mats.chromeMetal);
+      tube.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + h * Math.cos(tilt), (z0 + z1) * 0.5);
+      tube.rotation.order = 'YXZ';
+      tube.rotation.y = yaw;
+      tube.rotation.z = Math.PI * 0.5 + tilt;
+      group.add(tube);
+    }
+    const n = Math.max(1, Math.round(len / 1.35));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.0, 6), mats.chromeMetal);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), mats.chromeMetal);
       post.position.set(x0 + dx * t, y0 + dy * t + 0.5, z0 + dz * t);
       group.add(post);
     }
   };
 
   /**
-   * One flight, from the landing top at (z0, y0) to the next at (z1, y1).
-   * The slab's TOP face is driven exactly through both landing levels, so there is no step
-   * and no gap where a flight meets a landing.
+   * One flight, from the landing top at (z0, y0) to the next at (z1, y1). The slab's top
+   * face is driven through both landing levels, so no gap and no lip where they meet.
    */
-  const flight = (x: number, z0: number, z1: number, y0: number, y1: number) => {
+  const flight = (z0: number, z1: number, y0: number, y1: number) => {
     const sgn = Math.sign(z1 - z0) || 1;
     const len = Math.abs(z1 - z0);
-    const dev = Math.hypot(len, y1 - y0) + 0.2;
+    const dev = Math.hypot(len, y1 - y0) + 0.16;
     const centreY = (y0 + y1) * 0.5 - (slabT * 0.5) / Math.cos(pitch);
 
     const m = new THREE.Mesh(new THREE.BoxGeometry(flightW, slabT, dev), mats.renderTan);
     m.rotation.x = sgn * pitch;
-    m.position.set(x, centreY, (z0 + z1) * 0.5);
+    m.position.set(flightCX, centreY, (z0 + z1) * 0.5);
     m.castShadow = true;
     m.receiveShadow = true;
     group.add(m);
 
-    // Solid fascia under the whole flight: this is what the footage shows — each flight
-    // is a solid diagonal band, not a plank on two sticks.
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.58, dev), mats.renderTan);
-    fascia.rotation.x = sgn * pitch;
-    fascia.position.set(x, centreY - (slabT * 0.5 + 0.29) / Math.cos(pitch), (z0 + z1) * 0.5);
-    fascia.castShadow = true;
-    fascia.receiveShadow = true;
-    group.add(fascia);
+    // A solid closed soffit under the flight — in the footage you cannot see a gap under
+    // a flight, the underside is one continuous sloped face.
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.72, dev), mats.renderTan);
+    soffit.rotation.x = sgn * pitch;
+    soffit.position.set(flightCX, centreY - (slabT * 0.5 + 0.36) / Math.cos(pitch), (z0 + z1) * 0.5);
+    soffit.castShadow = true;
+    group.add(soffit);
 
     // Tread nosings.
-    const steps = 9;
+    const steps = 10;
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;
       const nose = new THREE.Mesh(
@@ -661,25 +652,24 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         mats.graniteStepStone
       );
       nose.rotation.x = sgn * pitch;
-      nose.position.set(x, y0 + (y1 - y0) * t + 0.02, z0 + (z1 - z0) * t);
+      nose.position.set(flightCX, y0 + (y1 - y0) * t + 0.02, z0 + (z1 - z0) * t);
       group.add(nose);
     }
 
-    // Parapet up both edges of the flight.
     for (const e of [-1, 1]) {
-      const xr = x + e * (flightW * 0.5 - 0.07);
-      const ext = (z1 > z0 ? 0.12 : -0.12);
-      parapet(xr, y0, z0 - ext, xr, y1, z1 + ext);
+      const xr = flightCX + e * (flightW * 0.5 - 0.08);
+      tubeRail(xr, y0, z0 - sgn * 0.06, xr, y1, z1 + sgn * 0.06);
     }
   };
 
-  /** A landing: full stairwell width, with a drop beam under its outer edge. */
+  /** A landing: full stairwell width, with its drop edge and soffit. */
   const landing = (y: number, zMid: number) => {
-    box(flightW * 2 + midGap + 0.24, 0.24, landDeep, landCX, y - 0.12, zMid, mats.renderTan);
-    box(0.24, 0.44, landDeep, outX(bayFace - 0.3), y - 0.44, zMid, mats.renderTan);
-    // soffit ribs, so the underside reads as structure rather than a floating plate
-    for (const zz of [zMid - 0.6, zMid + 0.6]) {
-      box(flightW * 2 + midGap, 0.3, 0.16, landCX, y - 0.39, zz, mats.renderTan);
+    box(flightW + 0.5, 0.24, landDeep, flightCX - 0.1, y - 0.12, zMid, mats.renderTan);
+    // leading-edge fascia
+    box(0.22, 0.46, landDeep, outX(bayFace - 0.2), y - 0.34, zMid, mats.renderTan);
+    // soffit ribs
+    for (const zz of [zMid - 0.7, zMid + 0.7]) {
+      box(flightW + 0.4, 0.34, 0.16, flightCX - 0.1, y - 0.4, zz, mats.renderTan);
     }
   };
 
@@ -688,26 +678,26 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const yMid = y0 + rise;
     const y1 = y0 + storeyH;
 
-    const landIn = zIn - landDeep * 0.5;
-    const landOut = zOut + landDeep * 0.5;
-    landing(y0, landIn);
-    landing(yMid, landOut);
+    // Landings alternate ends each half-storey, exactly like the footage.
+    const landNorth = (f % 2 === 0) ? yMid : y0;
+    const landSouth = (f % 2 === 0) ? y0 : yMid;
+    landing(landNorth, zOut + landDeep * 0.5);
+    landing(landSouth, zIn - landDeep * 0.5);
 
-    const zUp0 = zIn - landDeep;
-    const zUp1 = zOut + landDeep;
-
+    const zN = zOut + landDeep;
+    const zS = zIn - landDeep;
     if (f % 2 === 0) {
-      flight(innerX, zUp0, zUp1, y0, yMid);
-      flight(outerX, zUp1, zUp0, yMid, y1);
+      flight(zS, zN, y0, yMid);       // south landing -> north landing
+      flight(zN, zS, yMid, y1);       // north landing -> next south landing
     } else {
-      flight(outerX, zUp0, zUp1, y0, yMid);
-      flight(innerX, zUp1, zUp0, yMid, y1);
+      flight(zS, zN, yMid, y1);
+      flight(zN, zS, y0, yMid);
     }
 
     // ---- DOORWAY INTO THE BLOCK, at every floor --------------------------
     const doorW = 1.7;
     const doorH = 2.4;
-    const wallSpanZ = clearHalf * 2 + 0.4;
+    const wallSpanZ = bayHalf * 2 + 0.4;
     const wA = stairCZ - doorW * 0.5;
     const wB = stairCZ + doorW * 0.5;
     const leftLen = wA - (stairCZ - wallSpanZ * 0.5);
@@ -721,16 +711,12 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       box(0.5, doorH, 0.1, wallX, y0 + doorH * 0.5, stairCZ + dz * (doorW * 0.5 - 0.05), mats.darkBrownTrim);
     }
     box(0.5, 0.12, doorW, wallX, y0 + doorH - 0.06, stairCZ, mats.darkBrownTrim);
-
-    // Parapet along the outer edge of the south landing (the open side of each floor).
-    const px = outX(bayFace - 0.28);
-    parapet(px, y0, zIn - landDeep + 0.08, px, y0, zIn - 0.08);
   }
 
   // Steps up to the bay at grade.
   for (let i = 0; i < 4; i++) {
     const h = plinth * (1 - i / 4);
-    box(2.4, h, clearHalf * 2 - 0.6, outX(1.2), h * 0.5, stairCZ, mats.graniteStepStone);
+    box(2.6, h, bayHalf * 2 - 0.8, outX(1.3), h * 0.5, stairCZ, mats.graniteStepStone);
   }
   void topY;
 
