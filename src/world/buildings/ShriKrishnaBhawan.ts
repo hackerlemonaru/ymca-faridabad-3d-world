@@ -602,7 +602,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     if (len < 0.05) return;
     const yaw = Math.atan2(-dz, dx);
     const tilt = Math.atan2(dy, len);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(len, 1.0, 0.11), mats.renderTan);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(len, 1.05, 0.2), mats.renderTan);
     m.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.5, (z0 + z1) * 0.5);
     m.rotation.order = 'YXZ';
     m.rotation.y = yaw;
@@ -645,9 +645,9 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
     // Solid fascia under the whole flight: this is what the footage shows — each flight
     // is a solid diagonal band, not a plank on two sticks.
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.46, dev), mats.renderTan);
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.58, dev), mats.renderTan);
     fascia.rotation.x = sgn * pitch;
-    fascia.position.set(x, centreY - (slabT * 0.5 + 0.23) / Math.cos(pitch), (z0 + z1) * 0.5);
+    fascia.position.set(x, centreY - (slabT * 0.5 + 0.29) / Math.cos(pitch), (z0 + z1) * 0.5);
     fascia.castShadow = true;
     fascia.receiveShadow = true;
     group.add(fascia);
