@@ -476,7 +476,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const topAt = (i: number) => Math.max(0.06, plinth * (1 - runs[i] / total));
 
     // One watertight deck + flanks.
-    ribbonDeck(pts, rampHalfW, topAt, mats.graniteStepStone, group);
+    // The deck was drawn AT the slab's own level, so the 40 mm plaza slab won the
+    // depth test and the ramp rendered as bare paving with floating handrails (img-2).
+    // Lift the walking surface clear of the slab and let the flanks close down to it.
+    ribbonDeck(pts, rampHalfW, (i) => topAt(i) + 0.05, mats.graniteStepStone, group);
     // A kerb along both edges so the deck reads as a ramp and not as paving.
     for (const e of [-1, 1]) {
       const kp = pts.map((p, i) => {
@@ -565,7 +568,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   // metres away across the plaza. Deleted.
 
   // =====================================================================
-  // 4. WEST LONG FACE — THE OPEN EXTERNAL STAIR  (footage 152–176 s)
+  // 4. THE OPEN EXTERNAL STAIR  (footage 152–176 s)
   //
   // MEASURED off the grid overlay on t=172:
   //   storey spacing on the face .... 135 px -> 3.5 m   (1 m = 38.6 px)
@@ -592,23 +595,41 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   //     with two parallel flights, which is why it read as a shelf rack of platforms.
   //   * the balustrade is four horizontal stainless tubes on posts, sitting straight on
   //     the flight slab. There is no solid parapet on the flights in the footage.
-  const stairX = B.minX;                     // west wall plane
-  const outX = (d: number) => stairX - d;    // outward = away from the block
+  // ---- WHICH LONG FACE CARRIES WHAT -------------------------------------------
+  // The user asked, four times, for these two faces to swap: what the screenshots
+  // labelled img-3 showed (balconies) belonged on img-4's side and vice versa. Flipping
+  // this one sign moves the stair, its doors and its window bays to the other long face
+  // and the balconies to the opposite one, with everything else following automatically.
+  //   STAIR_SIDE = +1  ->  stair on the EAST face  (B.maxX), balconies WEST
+  //   STAIR_SIDE = -1  ->  stair on the WEST face  (B.minX), balconies EAST
+  const STAIR_SIDE = 1 as 1 | -1;
+  const stairSide: number = STAIR_SIDE;
+  const balcSide: number = -STAIR_SIDE;
+  const stairX = stairSide > 0 ? B.maxX : B.minX;
+  const stairAxis: Axis = stairSide > 0 ? 'x+' : 'x-';
+  const balcAxis: Axis = balcSide > 0 ? 'x+' : 'x-';
+  const outX = (d: number) => stairX + stairSide * d;    // outward = away from the block
   const stairCZ = cz - 1.0;
-  const bayHalf = 4.0;                       // 8.0 m bay between the piers
-  const landDeep = 2.3;                      // landing depth along the face
-  const flightW = 2.6;                       // flight width = the stair's projection
-  const flightFront = 0.75;                  // wall -> outer face of the flight
-  const slabT = 0.26;
+  // ROOMIER, on the user's instruction: the bay goes 8.0 -> 10.4 m between the piers and
+  // the flight goes 2.6 -> 3.3 m wide. v20 read as a cramped fire escape (img-1).
+  const bayHalf = 5.2;                       // 10.4 m bay between the piers
+  const landDeep = 2.6;                      // landing depth along the face
+  const flightW = 3.3;                       // 3.3 m wide flight
+  const backGap = 0.55;                      // wall -> back of the stairwell
+  const outerGap = 0.35;                     // outer face -> parapet line
+  const slabT = 0.24;
 
-  const zIn = stairCZ + bayHalf;             // south end of the bay
-  const zOut = stairCZ - bayHalf;            // north end
-  const runZ = bayHalf * 2 - landDeep * 2;   // 3.4 m flight run
+  const zIn = stairCZ + bayHalf;             // "south" end of the bay
+  const zOut = stairCZ - bayHalf;            // "north" end
+  const runZ = bayHalf * 2 - landDeep * 2;   // 5.2 m flight run
+  const steps = 12;                          // 12 risers of 146 mm on a 433 mm tread
   const rise = storeyH * 0.5;                // 1.75 m per flight
+  const tread = runZ / steps;
+  const riser = rise / steps;
   const wallX = outX(0.2);
-  const pitch = Math.atan2(rise, runZ);      // 27.2 deg
-  const flightCX = outX(flightFront + flightW * 0.5);
-  const bayFace = flightFront + flightW + 0.35;
+  const pitch = Math.atan2(rise, runZ);      // 18.6 deg — a real, walkable pitch
+  const flightCX = outX(backGap + flightW * 0.5);
+  const bayFace = backGap + flightW + outerGap;
 
   // Window bays either side of the stair bay, on the same face.
   const stairFaceBays: Array<[number, number]> = [
@@ -616,21 +637,21 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     [cz - 16.2, 1.5],
     [cz - 13.6, 1.5],
     [cz - 11.6, 1.5],
-    [cz + 6.2, 1.5],
-    [cz + 8.2, 1.5],
-    [cz + 10.6, 1.5],
-    [cz + 12.6, 1.5],
-    [cz + 14.6, 1.2]
+    [cz + 6.6, 1.5],
+    [cz + 8.6, 1.5],
+    [cz + 11.0, 1.5],
+    [cz + 13.0, 1.5],
+    [cz + 15.0, 1.2]
   ];
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH + storeyH * 0.56;
-    for (const [u, w] of stairFaceBays) windowUnit('x-', u, y, w, 2.05);
+    for (const [u, w] of stairFaceBays) windowUnit(stairAxis, u, y, w, 2.05);
   }
-  for (const [u, w] of stairFaceBays) windowUnit('x-', u, plinth + 1.85, w, 1.9);
+  for (const [u, w] of stairFaceBays) windowUnit(stairAxis, u, plinth + 1.85, w, 1.9);
 
   // ---- The two sienna piers that frame the stairwell, grade to parapet -------
-  for (const zc of [zIn + 0.55, zOut - 0.55]) {
-    box(1.2, topY + 0.9, 1.15, outX(bayFace - 0.6), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
+  for (const zc of [zIn + 0.6, zOut - 0.6]) {
+    box(1.25, topY + 0.9, 1.2, outX(bayFace - 0.62), (topY + 0.9) * 0.5, zc, mats.columnBandRust);
   }
 
   /** Four stainless tubes on posts between two points, sat on a base height. */
@@ -642,101 +663,96 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const dy = y1 - y0;
     const yaw = Math.atan2(-dz, dx);
     const tilt = Math.atan2(dy, len);
-    for (const h of [0.3, 0.53, 0.76, 1.0]) {
-      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, len + 0.02, 8), mats.chromeMetal);
+    for (const h of [0.32, 0.58, 0.84, 1.1]) {
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, len + 0.03, 8), mats.chromeMetal);
       tube.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + h * Math.cos(tilt), (z0 + z1) * 0.5);
       tube.rotation.order = 'YXZ';
       tube.rotation.y = yaw;
       tube.rotation.z = Math.PI * 0.5 + tilt;
+      tube.castShadow = true;
       group.add(tube);
     }
-    const n = Math.max(1, Math.round(len / 1.35));
+    const n = Math.max(1, Math.round(len / 1.4));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), mats.chromeMetal);
-      post.position.set(x0 + dx * t, y0 + dy * t + 0.5, z0 + dz * t);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.1, 8), mats.chromeMetal);
+      post.position.set(x0 + dx * t, y0 + dy * t + 0.55, z0 + dz * t);
+      post.castShadow = true;
       group.add(post);
     }
   };
 
   /**
-   * One flight, from the landing top at (z0, y0) to the next at (z1, y1). The slab's top
-   * face is driven through both landing levels, so no gap and no lip where they meet.
+   * One flight of REAL STEPS, from the landing top at (z0, y0) to the next at (z1, y1).
+   * v20 drew each flight as one rotated slab, so from the ground you only ever saw a
+   * smooth diagonal band and it read as a solid ramp — img-1. Now every tread is its own
+   * box, with a sloped stringer band underneath so the side profile stays solid, and the
+   * risers close the front so there is no gap under the steps.
    */
   const flight = (z0: number, z1: number, y0: number, y1: number) => {
     const sgn = Math.sign(z1 - z0) || 1;
-    const len = Math.abs(z1 - z0);
-    const dev = Math.hypot(len, y1 - y0) + 0.16;
-    const centreY = (y0 + y1) * 0.5 - (slabT * 0.5) / Math.cos(pitch);
+    const dev = Math.hypot(runZ, rise);
+    const midY = (y0 + y1) * 0.5;
 
-    const m = new THREE.Mesh(new THREE.BoxGeometry(flightW, slabT, dev), mats.renderTan);
-    m.rotation.x = sgn * pitch;
-    m.position.set(flightCX, centreY, (z0 + z1) * 0.5);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
+    // sloped stringer band under the treads (solid side profile)
+    const band = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.34, dev + 0.1), mats.renderTan);
+    band.rotation.x = sgn * pitch;
+    band.position.set(flightCX, midY - (0.34 * 0.5) / Math.cos(pitch) - 0.1, (z0 + z1) * 0.5);
+    band.castShadow = true;
+    band.receiveShadow = true;
+    group.add(band);
 
-    // A solid closed soffit under the flight — in the footage you cannot see a gap under
-    // a flight, the underside is one continuous sloped face.
-    const soffit = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.72, dev), mats.renderTan);
-    soffit.rotation.x = sgn * pitch;
-    soffit.position.set(flightCX, centreY - (slabT * 0.5 + 0.36) / Math.cos(pitch), (z0 + z1) * 0.5);
-    soffit.castShadow = true;
-    group.add(soffit);
-
-    // Tread nosings.
-    const steps = 10;
     for (let i = 0; i < steps; i++) {
-      const t = (i + 0.5) / steps;
-      const nose = new THREE.Mesh(
-        new THREE.BoxGeometry(flightW - 0.04, 0.045, Math.abs(z1 - z0) / steps + 0.04),
-        mats.graniteStepStone
-      );
-      nose.rotation.x = sgn * pitch;
-      nose.position.set(flightCX, y0 + (y1 - y0) * t + 0.02, z0 + (z1 - z0) * t);
+      const yTop = y0 + riser * (i + 1);
+      const zc = z0 + sgn * tread * (i + 0.5);
+      // tread, thickness measured up from the step below so the riser face is closed
+      const t = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.09, tread + 0.03), mats.renderTan);
+      t.position.set(flightCX, yTop - 0.045, zc);
+      t.castShadow = true;
+      t.receiveShadow = true;
+      group.add(t);
+      // riser
+      const r = new THREE.Mesh(new THREE.BoxGeometry(flightW - 0.02, riser + 0.02, 0.06), mats.renderTan);
+      r.position.set(flightCX, yTop - riser * 0.5, z0 + sgn * tread * i);
+      group.add(r);
+      // granite nosing
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.045, 0.1), mats.graniteStepStone);
+      nose.position.set(flightCX, yTop + 0.005, zc + sgn * (tread * 0.5 - 0.05));
       group.add(nose);
     }
 
     for (const e of [-1, 1]) {
-      const xr = flightCX + e * (flightW * 0.5 - 0.08);
-      tubeRail(xr, y0, z0 - sgn * 0.06, xr, y1, z1 + sgn * 0.06);
+      const xr = flightCX + e * (flightW * 0.5 - 0.09);
+      tubeRail(xr, y0, z0, xr, y1, z1);
     }
   };
 
-  /** A landing: full stairwell width, with its drop edge and soffit. */
+  /** A landing: full stairwell depth, with its drop edge and soffit. */
   const landing = (y: number, zMid: number) => {
-    box(flightW + 0.5, 0.24, landDeep, flightCX - 0.1, y - 0.12, zMid, mats.renderTan);
-    // leading-edge fascia
-    box(0.22, 0.46, landDeep, outX(bayFace - 0.2), y - 0.34, zMid, mats.renderTan);
-    // soffit ribs
-    for (const zz of [zMid - 0.7, zMid + 0.7]) {
-      box(flightW + 0.4, 0.34, 0.16, flightCX - 0.1, y - 0.4, zz, mats.renderTan);
+    box(flightW + 0.4, 0.24, landDeep, flightCX, y - 0.12, zMid, mats.renderTan);
+    box(0.24, 0.5, landDeep, outX(bayFace - 0.28), y - 0.37, zMid, mats.renderTan);
+    for (const zz of [zMid - 0.8, zMid + 0.8]) {
+      box(flightW + 0.3, 0.36, 0.18, flightCX, y - 0.42, zz, mats.renderTan);
     }
   };
 
   // Half-level loop. k counts HALF storeys, and the landing at level k alternates ends:
-  // south for even k, north for odd k. Every flight therefore starts on a landing that
-  // exists and ends on the next one — v12e put the landings on a fixed end per floor, so
-  // each flight arrived at a landing drawn at the OTHER end. That is the "floating bands"
-  // in the last render.
+  // south for even k, north for odd k, so every flight starts and ends on a real landing.
   const zS = zIn - landDeep;
   const zN = zOut + landDeep;
   for (let k = 0; k < B.floors * 2; k++) {
     const y = plinth + k * rise;
-    const south = k % 2 === 0;
-    landing(y, south ? zIn - landDeep * 0.5 : zOut + landDeep * 0.5);
-
-    const yn = y + rise;
-    if (south) flight(zS, zN, y, yn);
-    else flight(zN, zS, y, yn);
+    landing(y, (k % 2 === 0) ? zIn - landDeep * 0.5 : zOut + landDeep * 0.5);
+    if (k % 2 === 0) flight(zS, zN, y, y + rise);
+    else flight(zN, zS, y, y + rise);
   }
 
   for (let f = 0; f < B.floors; f++) {
     const y0 = plinth + f * storeyH;
 
     // ---- DOORWAY INTO THE BLOCK, at every floor --------------------------
-    const doorW = 1.7;
-    const doorH = 2.4;
+    const doorW = 1.9;
+    const doorH = 2.45;
     const wallSpanZ = bayHalf * 2 + 0.4;
     const wA = stairCZ - doorW * 0.5;
     const wB = stairCZ + doorW * 0.5;
@@ -746,31 +762,35 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     if (rightLen > 0.05) box(0.4, storeyH, rightLen, wallX, y0 + storeyH * 0.5, stairCZ + wallSpanZ * 0.5 - rightLen * 0.5, mats.renderTan);
     const lintelH = storeyH - doorH;
     box(0.4, lintelH, doorW, wallX, y0 + doorH + lintelH * 0.5, stairCZ, mats.renderTan);
-    box(0.09, doorH, doorW - 0.14, stairX + 0.05, y0 + doorH * 0.5, stairCZ, mats.darkBrownTrim, false);
+    box(0.09, doorH, doorW - 0.16, stairX + stairSide * 0.05, y0 + doorH * 0.5, stairCZ, mats.darkBrownTrim, false);
     for (const dz of [-1, 1]) {
-      box(0.5, doorH, 0.1, wallX, y0 + doorH * 0.5, stairCZ + dz * (doorW * 0.5 - 0.05), mats.darkBrownTrim);
+      box(0.44, doorH, 0.1, wallX, y0 + doorH * 0.5, stairCZ + dz * (doorW * 0.5 - 0.05), mats.darkBrownTrim);
     }
-    box(0.5, 0.12, doorW, wallX, y0 + doorH - 0.06, stairCZ, mats.darkBrownTrim);
+    box(0.44, 0.12, doorW, wallX, y0 + doorH - 0.06, stairCZ, mats.darkBrownTrim);
   }
 
   // Steps up to the bay at grade.
-  for (let i = 0; i < 4; i++) {
-    const h = plinth * (1 - i / 4);
-    box(2.6, h, bayHalf * 2 - 0.8, outX(1.3), h * 0.5, stairCZ, mats.graniteStepStone);
+  for (let i = 0; i < 5; i++) {
+    const h = plinth * (1 - i / 5);
+    box(3.4, h, bayHalf * 2 - 1.0, outX(1.7), h * 0.5, stairCZ, mats.graniteStepStone);
   }
   void topY;
 
   // =====================================================================
-  // 5. EAST LONG FACE — five balconies, core window column  (90–120 s)
+  // 5. THE BALCONY LONG FACE — five balconies, core window column  (90–120 s)
   // =====================================================================
-  const balX = B.maxX;
+  const balX = balcSide > 0 ? B.maxX : B.minX;
   // MEASURED off t=120: the balcony slab is 1.15 m deep, 0.34 m thick, and hangs a
   // 0.5 m dark fascia band on a projecting edge that throws a hard shadow down the wall
   // — that shadow band is most of what makes the real facade look like the real facade.
   // v11 had a 1.5 m deep, 0.22 m thick plate with a 0.16 m edge, which read as a thin
   // white line.
-  const balProj = 1.15;
-  const balT = 0.34;
+  // DEPTH REDUCED AGAIN, on the user's instruction (fourth time). v11 was 1.5 m, v19 was
+  // 1.15 m; measured against t=120 with the 37.3 px/m scale the slab overhang is ~0.55-
+  // 0.60 m past the wall face, and the railing stands ON its outer edge. 0.72 m gives the
+  // shadow and the reading without the "shelf sticking out" the screenshots kept showing.
+  const balProj = 0.72;
+  const balT = 0.26;
   const balZ0 = cz - 13.0;
   const balZ1 = cz + 7.6;
   const balSpan = balZ1 - balZ0;
@@ -778,35 +798,35 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
 
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH;
-    box(balProj, balT, balSpan, balX + balProj * 0.5, y, balCZ, mats.renderTan);
+    box(balProj, balT, balSpan, balX + balcSide * balProj * 0.5, y, balCZ, mats.renderTan);
     // The deep edge band: 0.5 m of dark maroon-brown under the slab nose, which is the
     // strong horizontal line visible on every storey in t=120.
-    box(0.26, 0.72, balSpan, balX + balProj - 0.13, y - 0.02, balCZ, mats.balconyBandTan);
+    box(0.26, 0.62, balSpan, balX + balcSide * (balProj - 0.13), y - 0.02, balCZ, mats.balconyBandTan);
     for (const u of [balZ0, balZ1]) {
-      box(balProj, 0.72, 0.26, balX + balProj * 0.5, y - 0.02, u, mats.balconyBandTan);
+      box(balProj, 0.62, 0.26, balX + balcSide * balProj * 0.5, y - 0.02, u, mats.balconyBandTan);
     }
     // Soffit: a shade darker than the slab so the underside reads as depth.
-    box(balProj - 0.04, 0.09, balSpan - 0.1, balX + balProj * 0.5, y - 0.42, balCZ, mats.balconyBandMaroon, false);
+    box(balProj - 0.04, 0.09, balSpan - 0.1, balX + balcSide * balProj * 0.5, y - 0.38, balCZ, mats.balconyBandMaroon, false);
 
     // Railing: DARK steel with dense vertical bars, exactly as in t=120 — v11 drew it in
     // chrome, which read as a white fence running across the facade.
     for (const ry of [0.94, 0.12]) {
       const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, balSpan, 6), mats.balconyRailSteel);
       rail.rotation.x = Math.PI * 0.5;
-      rail.position.set(balX + balProj - 0.09, y + balT * 0.5 + ry, balCZ);
+      rail.position.set(balX + balcSide * (balProj - 0.07), y + balT * 0.5 + ry, balCZ);
       group.add(rail);
     }
     const nB = Math.round(balSpan / 0.3);
     for (let i = 0; i <= nB; i++) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.06, 6), mats.balconyRailSteel);
-      post.position.set(balX + balProj - 0.09, y + balT * 0.5 + 0.52, balZ0 + (i / nB) * balSpan);
+      post.position.set(balX + balcSide * (balProj - 0.07), y + balT * 0.5 + 0.52, balZ0 + (i / nB) * balSpan);
       group.add(post);
     }
     // Windows behind the balcony — tall, sitting just under the slab.
     // Six narrow units, not four wide ones. Measured on t=120: each window is about
     // 0.85 m of glass in a 0.15 m surround, and there are six across the balcony bay.
     for (const u of [cz - 10.2, cz - 6.2, cz - 2.2, cz + 1.8, cz + 5.8, cz + 9.4]) {
-      windowUnit('x+', u, y + 1.38, 1.45, 2.05);
+      windowUnit(balcAxis, u, y + 1.38, 1.45, 2.05);
     }
   }
 
@@ -816,30 +836,30 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   for (let f = 1; f < B.floors; f++) {
     const y = plinth + f * storeyH;
     for (const u of [cz - 8.9, cz - 1.4, cz + 6.3]) {
-      box(0.04, 0.24, 0.24, B.maxX + 0.02, y + 0.55, u, mats.darkBrownTrim, false);
+      box(0.04, 0.24, 0.24, balX + balcSide * 0.02, y + 0.55, u, mats.darkBrownTrim, false);
     }
   }
 
   // Core window column at the north end of the east face: six small grilled windows.
   for (let f = 1; f < B.floors; f++) {
-    windowUnit('x+', cz + 12.4, plinth + f * storeyH + storeyH * 0.5, 1.5, 1.3);
+    windowUnit(balcAxis, cz + 12.4, plinth + f * storeyH + storeyH * 0.5, 1.5, 1.3);
   }
 
   // Downpipe between the balconies and the core column
   {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, topY - plinth, 8), mats.darkSteel);
-    pipe.position.set(balX + 0.2, plinth + (topY - plinth) * 0.5, cz + 9.8);
+    pipe.position.set(balX + balcSide * 0.2, plinth + (topY - plinth) * 0.5, cz + 9.8);
     group.add(pipe);
   }
 
   // ---- Ground floor, east face: canteen service side
-  box(0.12, 2.4, 3.0, balX + 0.08, plinth + 1.2, cz - 9.0, mats.darkSteel, false);
+  box(0.12, 2.4, 3.0, balX + balcSide * 0.08, plinth + 1.2, cz - 9.0, mats.darkSteel, false);
   for (let i = 0; i < 12; i++) {
-    box(0.1, 0.055, 2.95, balX + 0.14, plinth + 0.08 + i * 0.11, cz - 9.0, mats.chromeMetal);
+    box(0.1, 0.055, 2.95, balX + balcSide * 0.14, plinth + 0.08 + i * 0.11, cz - 9.0, mats.chromeMetal);
   }
-  box(0.12, 2.25, 1.15, balX + 0.06, plinth + 1.12, cz - 12.0, mats.darkBrownTrim, false);
-  windowUnit('x+', cz - 2.6, plinth + 1.85, 1.5, 1.3);
-  windowUnit('x+', cz + 1.6, plinth + 1.85, 1.5, 1.3);
+  box(0.12, 2.25, 1.15, balX + balcSide * 0.06, plinth + 1.12, cz - 12.0, mats.darkBrownTrim, false);
+  windowUnit(balcAxis, cz - 2.6, plinth + 1.85, 1.5, 1.3);
+  windowUnit(balcAxis, cz + 1.6, plinth + 1.85, 1.5, 1.3);
 
   // NOTE: the CAFETERIA boards are gone, on the user's instruction. The footage does
   // carry a teal CAFETERIA board on this face (t=90 s and t=120 s), so this is a

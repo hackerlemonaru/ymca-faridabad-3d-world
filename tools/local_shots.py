@@ -26,12 +26,12 @@ SHOTS = [
     {"name": "v12-ramps", "pos": [-139, 3.0, -13.5], "look": [-139, 0.6, -4.0]},
     {"name": "v12-ramps-side", "pos": [-128, 4.5, -12.0], "look": [-140, 1.2, -6.5]},
     # the stair from out on the ground, i.e. the angle of image-4
-    {"name": "v12-stair-wide", "pos": [-173, 8.5, 44.0], "look": [-150, 9.0, 14]},
-    {"name": "v12-stair-low", "pos": [-168, 2.2, 34.0], "look": [-150, 11.0, 19]},
-    {"name": "v12-stair-top", "pos": [-166, 17.0, 40.0], "look": [-150, 12.0, 18]},
-    {"name": "v12-stair-close", "pos": [-159.5, 5.0, 25.0], "look": [-150.5, 8.0, 13]},
-    {"name": "v12-stair-front", "pos": [-152.5, 1.8, 30.0], "look": [-151.5, 12.0, 12]},
-    {"name": "v12-balconies", "pos": [-116, 8.0, 16.0], "look": [-129, 10.0, 12]},
+    {"name": "v12-stair-wide", "pos": [-106, 8.5, 44.0], "look": [-129, 9.0, 14]},
+    {"name": "v12-stair-low", "pos": [-110, 2.2, 34.0], "look": [-128, 11.0, 19]},
+    {"name": "v12-stair-top", "pos": [-112, 17.0, 40.0], "look": [-128, 12.0, 18]},
+    {"name": "v12-stair-close", "pos": [-119.5, 5.0, 25.0], "look": [-128.5, 8.0, 13]},
+    {"name": "v12-stair-front", "pos": [-126.5, 1.8, 30.0], "look": [-127.5, 12.0, 12]},
+    {"name": "v12-balconies", "pos": [-160, 8.0, 16.0], "look": [-150, 10.0, 12]},
     {"name": "v12-overview", "pos": [-104, 30.0, -22.0], "look": [-140, 8.0, 16]},
     {"name": "v12-overview-west", "pos": [-176, 26.0, -14.0], "look": [-145, 9.0, 14]},
 ]

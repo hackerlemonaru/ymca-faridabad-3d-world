@@ -62,9 +62,17 @@ if (bbox.max.y < 21.5) fails.push('roof line below the six-storey height');
 if (bbox.max.y > 30) fails.push('something pokes more than 8 m above the parapet');
 
 // ---- 3. the external stair must actually reach the roof ------------------
-// It is an external switchback in a bay on the WEST long face, between two fins.
-const towerMeshes = meshes.filter(
-  (m) => m.position.x < B.minX && Math.abs(m.position.z - 12) < 5.0
+// The stair sits on ONE long face, outside the footprint, and which face is a build-time
+// switch in ShriKrishnaBhawan (`STAIR_SIDE`). Detect it rather than hard-coding a side,
+// so flipping the building cannot silently pass a stale check.
+const outside = meshes.filter((m) => m.position.x < B.minX - 0.1 || m.position.x > B.maxX + 0.1);
+const eastCount = outside.filter((m) => m.position.x > B.maxX).length;
+const westCount = outside.filter((m) => m.position.x < B.minX).length;
+const stairEast = eastCount >= westCount;
+note(`stair is on the ${stairEast ? 'EAST' : 'WEST'} long face (${eastCount} east / ${westCount} west outside the footprint)`);
+const towerMeshes = outside.filter((m) =>
+  Math.abs(m.position.z - (stairEast ? 12 : 12)) < 6.0 &&
+  (stairEast ? m.position.x > B.maxX : m.position.x < B.minX)
 );
 const towerTop = Math.max(...towerMeshes.map((m) => m.position.y));
 note(`external stair bay: ${towerMeshes.length} elements, highest at y = ${towerTop.toFixed(2)} (roof 21.90)`);
