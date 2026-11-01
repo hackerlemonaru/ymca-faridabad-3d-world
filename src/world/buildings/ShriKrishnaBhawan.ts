@@ -572,15 +572,15 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     if (len < 0.05) return;
     const yaw = Math.atan2(-dz, dx);
     const tilt = Math.atan2(dy, len);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.92, 0.12), mats.renderTan);
-    m.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.46, (z0 + z1) * 0.5);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(len, 1.0, 0.11), mats.renderTan);
+    m.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.5, (z0 + z1) * 0.5);
     m.rotation.order = 'YXZ';
     m.rotation.y = yaw;
     m.rotation.z = tilt;
     m.castShadow = true;
     group.add(m);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 8), mats.chromeMetal);
-    cap.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 0.95, (z0 + z1) * 0.5);
+    cap.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + 1.0, (z0 + z1) * 0.5);
     cap.rotation.order = 'YXZ';
     cap.rotation.y = yaw;
     cap.rotation.z = Math.PI * 0.5 + tilt;
@@ -589,8 +589,8 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     const n = Math.max(1, Math.round(len / 1.5));
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.92, 6), mats.chromeMetal);
-      post.position.set(x0 + dx * t, y0 + dy * t + 0.46, z0 + dz * t);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.0, 6), mats.chromeMetal);
+      post.position.set(x0 + dx * t, y0 + dy * t + 0.5, z0 + dz * t);
       group.add(post);
     }
   };
@@ -613,18 +613,14 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     m.receiveShadow = true;
     group.add(m);
 
-    // Raking stringer under each edge — the flight now hangs off something.
-    for (const e of [-1, 1]) {
-      const str = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.52, dev), mats.renderTan);
-      str.rotation.x = sgn * pitch;
-      str.position.set(
-        x + e * (flightW * 0.5 - 0.09),
-        centreY - (slabT * 0.5 + 0.24) / Math.cos(pitch),
-        (z0 + z1) * 0.5
-      );
-      str.castShadow = true;
-      group.add(str);
-    }
+    // Solid fascia under the whole flight: this is what the footage shows — each flight
+    // is a solid diagonal band, not a plank on two sticks.
+    const fascia = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.46, dev), mats.renderTan);
+    fascia.rotation.x = sgn * pitch;
+    fascia.position.set(x, centreY - (slabT * 0.5 + 0.23) / Math.cos(pitch), (z0 + z1) * 0.5);
+    fascia.castShadow = true;
+    fascia.receiveShadow = true;
+    group.add(fascia);
 
     // Tread nosings.
     const steps = 9;
@@ -642,7 +638,8 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // Parapet up both edges of the flight.
     for (const e of [-1, 1]) {
       const xr = x + e * (flightW * 0.5 - 0.07);
-      parapet(xr, y0, z0, xr, y1, z1);
+      const ext = (z1 > z0 ? 0.12 : -0.12);
+      parapet(xr, y0, z0 - ext, xr, y1, z1 + ext);
     }
   };
 
