@@ -270,7 +270,6 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   treadMat.userData.pbrName = 'concrete_cast';
   nosingMat.userData.pbrName = 'granite';
   bandMat.userData.pbrName = 'paver_aged';
-  podiumTileMat.userData.pbrName = 'paver_aged';
   bandMat.map!.repeat.set((W + D) / 2.4, bandH / 1.2);
   const plinthBand = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + plinthOut * 2 + 0.02, bandH, D + plinthOut * 2 + 0.02), bandMat));
@@ -294,6 +293,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     map: tileMap(), roughness: 0.9, metalness: 0
   });
   podiumTileMat.map!.repeat.set(W / 1.2, 1.27 / 1.2);
+  podiumTileMat.userData.pbrName = 'paver_aged';
   const podiumLedge = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + 0.62, 0.06, 1.27), podiumTileMat));
   podiumLedge.position.set(cx, plinthH + 0.03, maxZ + 0.5 + 0.575);
