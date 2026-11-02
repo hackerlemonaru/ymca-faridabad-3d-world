@@ -92,6 +92,8 @@ def main() -> int:
     if a.live:
         base = a.live.rsplit("/", 1)[0]
         for k in sorted(refs):
+            if k in ALLOW_MISSING or k.endswith("/"):
+                continue                     # deliberately absent, or a directory prefix
             live_rows.append((k, http_status(f"{base}/{k}")))
     live_bad = [r for r in live_rows if r[1] not in ("200", "206")]
 

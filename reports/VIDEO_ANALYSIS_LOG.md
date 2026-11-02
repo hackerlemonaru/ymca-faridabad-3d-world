@@ -280,3 +280,26 @@ not a placement detail.
 
 **Kept as-is:** six storeys, ~18 × 32 m footprint, 21.9 m to parapet, plinth ~0.9 m, and
 the entrance on the end that faces the sports ground.
+
+## 2026-11-02 — native-resolution survey pass (frames f75 / f95 / f115)
+
+Frames extracted at full 3840 x 2160 from `/root/video/IMG_3078.mov` (`f95` = 95 s, the
+closest look at a window the footage ever gives) and cropped to the survey regions. Full
+answers in `reports/vision/`. What changed as a result:
+
+| measured | was modelled | now |
+|---|---|---|
+| plinth 0.50-0.65 of white stained render + 0.08 red coping | a 1.05 m tall red tiled band | 0.62 m white, 0.16 m dirt skirt, 0.09 coping |
+| entrance in **polished dark granite** #2A2321 | maroon plaster | granite band 0.30 wide, 0.15 proud |
+| window opening **1.15 x 1.45**, vertically proportioned | 1.50 x 1.55 square | 1.15 x 1.45 |
+| surround #423238, 0.12 band (0.15 at sill), moulded **drip** over the head | 0.058 flat ring, #5a2f38 | as measured |
+| sub-frame **4 panes** (mullion + transom) | 2 panes | 4 |
+| grille: **22 vertical bars**, 48 mm c/c, 12 mm, **two paired flat tie bars** | 7 bars at 150 mm | as measured |
+| reveal ~0.25 deep, grille sits *inside* the opening | grille 120 mm off the wall | surround 110 proud, grille 125 |
+| balcony parapet 1.05 / 0.23, slab fascia 0.35, rail 4 bars at 0.18 c/c | approximate | parapet OK, rail still to fix |
+| soffit fittings are **surface linear**, not recessed downlights | 5 round downlights | to fix |
+| plinth **slope**: 0.50 at one end, 0.65 at the other | flat | decision pending |
+
+The single most useful correction: the trims are all *off-white cream* (#D6D3C9) that reads
+**gold in low sun**. Two passes had modelled the window frames as cream-white and assumed the
+gold was the material; it is the light.
