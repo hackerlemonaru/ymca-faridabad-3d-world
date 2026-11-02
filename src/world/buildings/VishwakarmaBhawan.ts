@@ -46,13 +46,13 @@ const FLOOR_H = 3.55;
 const PLINTH = 0.95;
 
 /** Weathered white plaster: base coat, blotches, and vertical rain streaks. */
-function plasterMaterial(seed: number): THREE.MeshStandardMaterial {
+function plasterMaterial(seed: number, grime = 0): THREE.MeshStandardMaterial {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d')!;
 
-  g.fillStyle = '#e9e6df';
+  g.fillStyle = grime > 0 ? '#d6d2c8' : '#e4e0d7';
   g.fillRect(0, 0, S, S);
 
   const rnd = (n: number) => {
@@ -61,7 +61,7 @@ function plasterMaterial(seed: number): THREE.MeshStandardMaterial {
   };
 
   // broad tonal blotches — a wall this old is never one white
-  for (let i = 0; i < 220; i++) {
+  for (let i = 0; i < 220 + grime * 260; i++) {
     const x = rnd(i * 1.3) * S;
     const y = rnd(i * 2.7) * S;
     const r = 18 + rnd(i * 3.9) * 90;
@@ -73,7 +73,7 @@ function plasterMaterial(seed: number): THREE.MeshStandardMaterial {
   }
 
   // vertical rain streaks — the dominant mark on the real elevations
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 90 + grime * 90; i++) {
     const x = rnd(i * 2.1) * S;
     const w = 1.5 + rnd(i * 4.3) * 7;
     const top = rnd(i * 6.1) * S * 0.7;
@@ -203,10 +203,15 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // ---------------------------------------------------------------------------
   const bodyTop = plinthH + floors * floorH;
 
-  const core = add(
-    new THREE.Mesh(new THREE.BoxGeometry(W, floors * floorH, D), plaster)
-  );
-  core.position.set(cx, plinthH + (floors * floorH) / 2, cz);
+  // The real block is two clean storeys on top of two filthy ones - the wet, spalled
+  // lower half is where every bit of the staining lives. Splitting the mass lets the
+  // lower half take a grubbier plaster map without a decal or a second material pass.
+  const lowerH = 1.6 * floorH;
+  const upperH = floors * floorH - lowerH;
+  const lower = add(new THREE.Mesh(new THREE.BoxGeometry(W, lowerH, D), plasterMaterial(5.3, 1)));
+  lower.position.set(cx, plinthH + lowerH / 2, cz);
+  const upper = add(new THREE.Mesh(new THREE.BoxGeometry(W, upperH, D), plaster));
+  upper.position.set(cx, plinthH + lowerH + upperH / 2, cz);
 
   // plinth — grey, one step proud of the wall
   const plinth = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.22, plinthH, D + 0.22), mats.rubblePlinth));
@@ -277,10 +282,18 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   };
 
   // long faces: a regular rhythm, 2.6 m centres
-  const nLong = Math.max(4, Math.floor(W / 2.9));
+  // Bays are 3.9 m, not the 2.9 m first used: at 2.9 m the elevation read as an office
+  // curtain wall. The footage has wide piers between windows, and whole bays with nothing
+  // in them at all — the blank stretches are what make it look institutional and old.
+  const nLong = Math.max(4, Math.floor(W / 3.9));
+  const blankBay = (i: number) => {
+    const v = Math.sin(i * 91.7 + 4.2) * 43758.5453;
+    return (v - Math.floor(v)) < 0.22;
+  };
   for (let f = 1; f <= floors; f++) {
     const y = plinthH + (f - 1) * floorH + sillAboveFloor + winH / 2;
     for (let i = 0; i < nLong; i++) {
+      if (blankBay(i) && f !== 2) continue;
       const x = minX + (W / nLong) * (i + 0.5);
       windowAt('n', x, y);
       windowAt('s', x, y);
