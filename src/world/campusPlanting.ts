@@ -141,19 +141,18 @@ export function buildCampusPlanting(): TreePlacement[] {
   // together, a couple standing alone. Deliberately NOT an avenue: the footage shows a
   // loose grove, and even spacing is what made the first attempt read as a plantation.
   const grove: Array<[number, number, TreeSpecies, number]> = [
-    [-116.5, -2.0, 'peepal', 1.45],
-    [-112.0, 1.5, 'neem', 1.2],
-    [-107.5, -1.0, 'gulmohar', 1.1],
-    [-117.0, 6.5, 'neem', 1.3],
-    [-109.5, 8.0, 'peepal', 1.55],
-    [-114.0, 12.5, 'neem', 1.15],
-    [-107.0, 14.5, 'peepal', 1.35],
-    [-117.5, 18.0, 'gulmohar', 1.25],
-    [-111.0, 21.0, 'neem', 1.4],
-    [-106.5, 24.0, 'peepal', 1.2],
-    [-115.5, 27.5, 'neem', 1.45],
-    [-109.0, 31.0, 'gulmohar', 1.3],
-    [-113.5, 34.0, 'peepal', 1.25]
+    // inside the bed: x -118..-101, z -1..19  (23 m x 21 m)
+    [-116.0, 1.0, 'peepal', 1.5],
+    [-109.5, 0.0, 'neem', 1.2],
+    [-103.0, 2.5, 'gulmohar', 1.1],
+    [-114.5, 7.0, 'neem', 1.3],
+    [-106.5, 6.0, 'peepal', 1.55],
+    [-101.5, 9.5, 'neem', 1.15],
+    [-117.0, 12.5, 'gulmohar', 1.25],
+    [-110.0, 12.0, 'neem', 1.4],
+    [-104.0, 15.5, 'peepal', 1.2],
+    [-115.5, 17.5, 'neem', 1.35],
+    [-108.0, 18.0, 'gulmohar', 1.2]
   ];
   for (const [x, z, species, scale] of grove) {
     placements.push({

@@ -1126,11 +1126,15 @@ function buildGrounds(
   // It runs the length of the flank and stops with the building: the first pass was 34 m
   // (a stub) and the second 56 m, which ran past both ends of the block.
   {
-    const gz0 = B.minZ - 3.0;          // -6
-    const gz1 = B.maxZ + 1.0;          // 36
+    // LENGTH: about 60 % of the flank, measured off the walk. The footage's bed ends
+    // part-way down the block (g54_t: the return pier and the wall stop, then open
+    // ground), so 42 m was roughly double. 23 m from the entrance end.
+    // WIDTH: wider than the first pass — the lawn runs 21 m back from the retaining wall.
+    const gz0 = B.minZ + 1.0;          // -2
+    const gz1 = B.maxZ - 15.0;         // 20   (23 m, ~60 % of the 38 m flank)
     const walkX0 = B.maxX + 2.6;       // -126.4
     const walkX1 = B.maxX + 9.0;       // -120   retaining-wall line
-    const lawnX1 = B.maxX + 24.0;      // -105
+    const lawnX1 = B.maxX + 30.0;      // -99    back boundary
     const wallH = 0.62;
     const wallT = 0.36;
 
@@ -1215,6 +1219,40 @@ function buildGrounds(
     };
     wallRun(walkX1, gz0, cz - 4.5);
     wallRun(walkX1, cz + 3.5, gz1);
+
+    // BOUNDARIES. The bed is enclosed on all four sides: the retaining wall along the
+    // walk (above), a low brick boundary along the back edge, and returns across both
+    // ends, each with a pier. That is what the walk shows — you cannot step into the lawn
+    // from the paving except through the gap.
+    const boundaryRun = (x0: number, z0: number, x1: number, z1: number) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      if (len < 0.6) return;
+      const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? len : wallT, wallH - 0.06, horiz ? wallT : len),
+        mats.redBrick
+      );
+      m.position.set((x0 + x1) * 0.5, (wallH - 0.06) * 0.5, (z0 + z1) * 0.5);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      group.add(m);
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? len + 0.08 : wallT + 0.1, 0.07, horiz ? wallT + 0.1 : len + 0.08),
+        mats.concrete
+      );
+      cap.position.set(m.position.x, wallH - 0.06 + 0.035, m.position.z);
+      cap.receiveShadow = true;
+      group.add(cap);
+    };
+    boundaryRun(lawnX1, gz0, lawnX1, gz1);        // back edge
+    boundaryRun(walkX1, gz0, lawnX1, gz0);        // entrance-side end
+    boundaryRun(walkX1, gz1, lawnX1, gz1);        // far end
+    for (const [px, pz] of [[lawnX1, gz0], [lawnX1, gz1]] as Array<[number, number]>) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.18, wallH + 0.2, wallT + 0.18), mats.redBrick);
+      pier.position.set(px, (wallH + 0.2) * 0.5, pz);
+      pier.castShadow = true;
+      group.add(pier);
+    }
 
     // glazed floor light set into the paving, plus a service lid
     const lid = (x: number, z: number, w: number, mat: THREE.Material, y = 0.05) => {
