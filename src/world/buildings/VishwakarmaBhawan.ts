@@ -300,7 +300,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
 
   // interior filler so the box is not hollow when seen through openings
   const filler = add(new THREE.Mesh(new THREE.BoxGeometry(W - wallT * 2, bodyH, D - wallT * 2),
-    new THREE.MeshStandardMaterial({ color: 0xbdb8ae, roughness: 1 })));
+    new THREE.MeshStandardMaterial({ color: 0x6d6860, roughness: 1 })));
   filler.position.set(cx, plinthH + bodyH / 2, cz);
   filler.castShadow = false;
 
@@ -422,17 +422,21 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
         cheek.position.set(bx0 + dx, by + floorH / 2, maxZ - balconyDepth / 2);
       }
       // solid parapet at the face
-      const par = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 1.02, 0.16), plasterUpper));
-      par.position.set(bx0 + balconyW / 2, by + 0.18 + 0.51, maxZ - 0.08);
+      // back panel so the recess reads as a room, not a hole onto a white filler
+      const back = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, floorH, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 1 })));
+      back.position.set(bx0 + balconyW / 2, by + floorH / 2, maxZ - balconyDepth + 0.03);
+      const par = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.92, 0.16), plasterUpper));
+      par.position.set(bx0 + balconyW / 2, by + 0.18 + 0.46, maxZ - 0.08);
       // steel tube railing on top of the parapet
-      const railY = by + 0.18 + 1.02 + 0.45;
+      const railY = by + 0.18 + 0.92 + 0.40;
       const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balconyW, 8), mats.chromeMetal));
       top.rotation.z = Math.PI / 2;
       top.position.set(bx0 + balconyW / 2, railY, maxZ - 0.08);
       for (let k = 0; k <= 4; k++) {
         const px = bx0 + (balconyW * k) / 4;
         const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.45, 6), mats.chromeMetal));
-        post.position.set(px, by + 0.18 + 1.02 + 0.225, maxZ - 0.08);
+        post.position.set(px, by + 0.18 + 0.92 + 0.20, maxZ - 0.08);
       }
       // grille infill panel on some balconies (the "balcony with grills" in the footage)
       if (b % 2 === 1) {
