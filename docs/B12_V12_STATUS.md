@@ -580,3 +580,38 @@ red fire-hose reel on its riser pipe, blue notice board, sign board over the can
 - The recessed balconies still look shallow
 - **Separately:** the T&P block next door is rendering large brown boxes projecting from its
   face — that is a pre-existing fault, not part of this building
+
+# v35 — Vishwakarma Bhawan: pulled back, projecting balconies, two window types
+
+## Fixed from image-17/18/19
+
+| fault | fix |
+|---|---|
+| stairs standing on the road | block pulled back 4 m: z 66…81 → **62…77**; the porch and podium now finish at ~80.6, clear of the Gate-2 carriageway at 81.6 |
+| fire reel on the wrong side | moved to the **right** of the door (entX + porchW/2 + 0.75) |
+| windows "shining and flickering" | glazing swapped from `mats.glassWindow` (semi-reflective) to a **matte** dark material, roughness 0.88, metalness 0. A wall of reflective glass was crawling as the camera moved |
+| base "outside coming very less" | plinth overhang 0.34 → **0.45 m** all round plus a **1.15 m podium** on the road face, both capped in terracotta tile |
+| balconies wrong | **projecting**, not recessed: cantilevered 1.35 m slab, white fascia, steel-tube rail on top, deep shadow under |
+
+## What deep frame analysis added
+
+Frames now committed every 20 s in `video-analysis/vishwakarma/`.
+
+- The building has **two different window treatments**. The road face uses the maroon
+  surround + cream sub-frame + vertical grille from image-14. The rear/side faces use a
+  **wider, shorter, rust-framed window with a thin concrete chajja hood** (135 s, 155 s).
+  Using the entrance treatment on every face is a large part of why it looked wrong.
+- Balconies are **projecting**, confirmed at 75 s looking up.
+- The **name plate** is a dark board with white Devanagari mounted beside the door at
+  first-floor level, with the blue notice board below it.
+- The entrance porch is a **deep recess** with a white canopy slab and ceiling downlights.
+
+## Still wrong, and next
+
+- The balconies are still too shallow and the railings too light
+- Grille density still off; at 20 m they read darker than the real ones
+- Plaster still far too clean
+- No ceiling downlights, no AC units on the road face, no potted plants
+
+Next pass works **element by element** — plinth, then window, then balcony, then entrance —
+with a matched camera angle per element, instead of re-shooting the whole block each time.
