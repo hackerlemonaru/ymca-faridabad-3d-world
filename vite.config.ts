@@ -68,13 +68,17 @@ function sharedAssetDirs(): Plugin {
     closeBundle() {
       // Mirror the shared folders into dist/ so `vite preview` works standalone too.
       const outRoot = path.resolve(import.meta.dirname, 'dist');
+      // MERGE every root, don't take the first one that exists. With `break`, a repo
+      // that had a stale `game-assets/` (characters + props only) shadowed the authoring
+      // workspace's `game-assets/` and `textures_pbr/` never reached dist/ — which is why
+      // the PBR pass never showed up in a render or on the live site. Parent first, project
+      // last, so the repo copy always wins on a name clash.
       for (const dir of shared) {
         const to = path.join(outRoot, dir);
-        for (const root of roots) {
+        for (const root of [...roots].reverse()) {
           const from = path.join(root, dir);
           if (!fs.existsSync(from)) continue;
           fs.cpSync(from, to, { recursive: true, force: true, dereference: true });
-          break;
         }
       }
 
