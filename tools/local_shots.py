@@ -52,7 +52,7 @@ SHOTS = [
     # north-east corner, looking down the flank, bed a good distance ahead
     # t=26 s standing point: on the footpath at the block's north end, looking down the
     # flank with the bed/road/boundary on the near-left and the block on the right
-      // Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
+    # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
     {"name": "v12-vishwakarma", "pos": [-136.0, 1.70, 56.0], "look": [-136.0, 9.0, 74.0]},
     {"name": "v12-vishwakarma-end", "pos": [-158.0, 2.0, 60.0], "look": [-150.5, 9.0, 74.0]},
   {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
