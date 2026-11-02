@@ -479,3 +479,24 @@ Changed `west_exit` from 7.5 m paver to **14 m concrete apron**, widened entirel
 * the apron's concrete reads blown-out white in the render — needs a real slab texture and
   a darker measured tone
 * the ground beyond the road is very dark; the campus ground material is wrong there
+
+# v32 — the carriageway I wrongly added is gone
+
+v31 put a road BETWEEN the footpath and the garden bed. That was a misreading of "the
+boundary is near to road and footpath in mid": the footpath is in the MIDDLE, i.e. between
+the block and the garden, and the boundary and road are on the FAR side of the bed.
+
+image-2 settles it — the brick paving runs straight up to the garden's retaining wall, and
+the person is sitting on that wall with the lawn behind her. No carriageway in between.
+
+## Section now
+
+    B12 | brick footpath 4.2 m | LOW BRICK WALL -> raised bed, 21 m deep, trees |
+        |   boundary wall + road on the FAR side of the bed
+
+Bed 21 m × 22 m, starting at the block (z −2 … 20), 12 trees at irregular spacing across
+its full depth. `check_b12` PASSED, 4355 meshes / 51 slabs.
+
+**Lesson recorded:** I have now twice "corrected" this garden without checking the change
+against the photograph before rendering. The bed's neighbours — what is on each side of it —
+come first, before its dimensions.
