@@ -218,7 +218,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // windows it made the whole elevation shimmer and crawl as the camera moved. The real
   // windows here are dark and dirty — you cannot see a reflection in them at all.
   const matteGlass = new THREE.MeshStandardMaterial({
-    color: 0x2f3439, roughness: 0.88, metalness: 0.0
+    color: 0x2f3439, roughness: 0.88, metalness: 0.0,
+    polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2
   });
   const grilleTex = grilleMap();
   const grilleMat = new THREE.MeshStandardMaterial({
@@ -267,7 +268,9 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
 
   // balcony bays (indices) — recessed openings on the north face, floors 2 and 3
   const balconyBays = new Set([1, 3].filter((b) => b < nBays));
-  const entranceBay = Math.min(nBays - 1, Math.floor(nBays * 0.36));
+  // CENTRE of the elevation, as image-22 and the footage both show — not 36 % along,
+  // which is where it sat and read as "towards the corner".
+  const entranceBay = Math.floor((nBays - 1) / 2);
 
   const balconyDepth = 1.45;
   const balconyW = step * 0.86;
@@ -334,7 +337,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const windowUnit = (x: number, y: number, facing: 1 | -1 | 2 | -2) => {
     const t = 0.16;                     // surround band width
     const proj = 0.045;                 // how far the band stands off the plaster
-    const depth = 0.22;                 // reveal depth
+    const depth = 0.30;                 // reveal depth (deeper = more real shadow)
     const isX = facing === 1 || facing === -1;
     const faceZ = maxZ;
     const dir = isX ? facing : 0;
@@ -380,15 +383,15 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       [0.05, subH, 0, 0] // centre mullion, sliding sash
     ] as Array<[number, number, number, number]>) {
       const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), creamFrame));
-      m.position.set(x + dx, y + dy, faceZ - dir * 0.11);
+      m.position.set(x + dx, y + dy, faceZ - dir * 0.185);
     }
     // glass
     const glass = add(new THREE.Mesh(new THREE.BoxGeometry(subW - 0.1, subH - 0.1, 0.02), matteGlass));
-    glass.position.set(x, y, faceZ - dir * 0.16);
+    glass.position.set(x, y, faceZ - dir * 0.265);
 
     // vertical-bar grille, in front of the glass
     const gr = add(new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), grilleMat));
-    gr.position.set(x, y, faceZ + dir * 0.060);
+    gr.position.set(x, y, faceZ + dir * 0.105);
     gr.rotation.y = dir === 1 ? 0 : Math.PI;
 
     // maroon sill band under the opening, projecting like the surround
