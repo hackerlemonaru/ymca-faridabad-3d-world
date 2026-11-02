@@ -687,3 +687,22 @@ faults that no full-elevation shot could ever show.
 - `docs/renders/v37/closeups.jpg` — entrance, steps, window unit, plinth corner.
 
 Deployed: `assets/index-DOeH5PP8.js` (verified against the origin).
+
+## Research halt — tooling & texture investigation
+
+Building work stopped on request. Findings and verified capabilities are in
+`docs/RESEARCH_TOOLING_2026.md`. Headlines:
+
+- **The 360 footage cannot texture the walls.** 3840×2160 equirect = 10.67 px/deg, so a
+  surface at 10 m gets 61 px/m and at 20 m 31 px/m, against ~1024 px/m for a 2K tiling
+  texture on a 2 m repeat. Use the footage to *measure* and to crop close-pass props; use
+  CC0 scans for surfaces.
+- **Verified working on the VPS** (6 vCPU / 15 GB / 292 GB free, ffmpeg 6.1.1 with `v360`,
+  no GPU): ambientCG API + downloads (3.66 MB for a 1K full PBR set), Poly Haven API,
+  `apt` Blender 4.3.2, `apt` COLMAP 3.10, lavapipe + Xvfb, rembg 2.0.86 wheel.
+- **Poly Haven ships photoscanned trees** (`jacaranda_tree`, `island_tree_01–03`,
+  `pine_tree_01`), each 3.68 M verts / 208 MB raw with separate trunk / branch / leaf
+  albedo+normal+ARM and a leaf alpha — i.e. the answer to "trees read as circles", after
+  decimation in headless Blender.
+- Recommended order: material palette from CC0 scans colour-graded to the measured footage
+  → grime/decal layer → scanned trees with LODs → photo-cut props → Colab extras last.
