@@ -623,14 +623,17 @@ export class MaterialLibrary {
 
     // Poured-concrete stair treads for the external tower. Slightly darker than the render
     // so the sawtooth reads, but the same family — NOT grey granite, which striped it.
+    // NO TEXTURE MAP. `concrete_floor_02` is an outdoor concrete slab with moss and staining
+    // in it, and at stair scale it turned the flights a dark green-brown. The real flights
+    // are clean pale poured concrete, read from the shadow under each nosing rather than
+    // from any surface pattern.
     this.concreteStepTread = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/concrete_floor_02_diff_1k.jpg', 1, 1, true),
-      color: 0xb8ada0,
-      roughness: 0.9,
+      color: 0xc8bda9,
+      roughness: 0.94,
       metalness: 0.0
     });
     this.concreteStepNosing = new THREE.MeshStandardMaterial({
-      color: 0x9a8f80,
+      color: 0x8e8474,
       roughness: 0.85,
       metalness: 0.0
     });
