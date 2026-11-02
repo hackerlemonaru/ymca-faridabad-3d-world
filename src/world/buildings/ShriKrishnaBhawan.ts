@@ -1210,69 +1210,56 @@ function buildGrounds(
   // It runs the length of the flank and stops with the building: the first pass was 34 m
   // (a stub) and the second 56 m, which ran past both ends of the block.
   {
-    // POSITION — this is the correction (image-7, 360 walk t=26 s).
-    // The bed used to START at the building's north-east corner (z = -2), so at the
-    // corner you were already standing beside it. The footage says the opposite: at t=26 s
-    // you are on a wide open brick plaza with the bed a good twenty metres ahead, and you
-    // walk most of the plaza (t=26-40) before the retaining wall comes up alongside at
-    // t≈44-56, narrowing to the walk. So the whole bed is TRANSLATED 14 m south along the
-    // flank — same accepted 23 m length, shifted forward — and the ground it used to stand
-    // on becomes the paving that is actually there.
-    const GARDEN_SHIFT = 20.0;
-    // LENGTH: about 60 % of the flank, measured off the walk. The footage's bed ends
-    // part-way down the block (g54_t: the return pier and the wall stop, then open
-    // ground), so 42 m was roughly double. 23 m, now ending with the block at z=35.
-    // WIDTH: wider than the first pass — the lawn runs 21 m back from the retaining wall.
-    // 20 m, not 14: walking the source at ~1.2 m/s from the t=26 s standing point to the
-    // moment the retaining wall is alongside (t≈44 s) is about 20 m of plaza, and that is
-    // how far ahead of the corner the bed has to start. It now runs 23 m from z=18 and
-    // finishes 6 m past the block's south end, which is what the t=48-56 s frames show —
-    // the wall is still there once the building has run out.
-    const gz0 = B.minZ + 1.0 + GARDEN_SHIFT;   // 18
-    const gz1 = B.maxZ - 15.0 + GARDEN_SHIFT;  // 41  (23 m)
-    const walkX0 = B.maxX + 2.6;       // -126.4
-    const walkX1 = B.maxX + 9.0;       // -120   retaining-wall line
-    const lawnX1 = B.maxX + 30.0;      // -99    back boundary
+    // =================================================================
+    // REBUILT FROM THE CROSS-SECTION, t=26 s and t=48 s
+    // =================================================================
+    // Reading the 26 s frame left to right gives the whole section outward from the
+    // block, and it is nothing like a 21 m lawn:
+    //
+    //   B12  |  brick footpath  |  low brick bed with the trees  |  road  |  red brick
+    //        |                  |                              |        |  boundary + hedge
+    //
+    // The user's words: "the boundary is near to road and footpath in mid". That is the
+    // order above — footpath in the middle, boundary wall out by the road. What had been
+    // built was a 21 m deep lawn with a boundary 30 m out, which read as a field, and
+    // then a 20 m translation of it put the field in front of the camera.
+    //
+    // Widths, from the footage: the footpath at t=48-56 s is a proper four-metre walk
+    // between the retaining wall and the plinth; the bed is the depth of about one
+    // tree-spacing, ~7 m; the carriageway beyond it is a standard campus two-lane, ~7 m.
+    const walkX0 = B.maxX + 2.2;       // -126.8  (footpath against the block)
+    const bedX0  = B.maxX + 6.4;       // -122.6  retaining wall
+    const bedX1  = B.maxX + 13.4;      // -115.6  back of the bed
+    const roadX0 = bedX1;              // -115.6
+    const roadX1 = bedX1 + 7.0;        // -108.6  far kerb
+    const bndX   = roadX1 + 0.45;      // -108.15 boundary wall, right by the road
+    const lawnX1 = bndX + 16.0;        // -92.15  lawn beyond the wall
+
+    const gz0 = B.minZ + 1.0;          // -2   starts with the block, as the walk shows
+    const gz1 = B.maxZ - 15.0;         // 20   (22 m of bed)
     const wallH = 0.62;
     const wallT = 0.36;
 
-    slab(walkX1 - walkX0, gz1 - gz0, (walkX0 + walkX1) * 0.5, (gz0 + gz1) * 0.5, 0.02, mats.paverBrickRed);
+    // --- the footpath -------------------------------------------------------------
+    slab(bedX0 - walkX0, gz1 - gz0,
+         (walkX0 + bedX0) * 0.5, (gz0 + gz1) * 0.5, 0.02, mats.paverBrickRed);
 
-    // THE PLAZA the bed vacated. At t=26-40 s the whole north-east corner is one open
-    // field of red-brick paving, wide enough that the bed reads as an island across it
-    // rather than a wall at your shoulder. Without this the vacated strip would be bare
-    // campus ground and the bed would still look shoved against the corner.
-    slab(lawnX1 - walkX0, gz0 - (B.minZ + 1.0),
-         (walkX0 + lawnX1) * 0.5, (B.minZ + 1.0 + gz0) * 0.5, 0.02, mats.paverBrickRed);
-
-    // Raised lawn: a soil body with a grass top, because behind the wall the ground is
-    // genuinely higher than the paving in the footage.
-    const soil = new THREE.Mesh(
-      new THREE.BoxGeometry(lawnX1 - walkX1, wallH, gz1 - gz0),
-      mats.flowerBedSoil
-    );
-    soil.position.set((walkX1 + lawnX1) * 0.5, wallH * 0.5, (gz0 + gz1) * 0.5);
+    // --- the bed: raised soil, grass top, low brick wall on the walk side ----------
+    const bedW = bedX1 - bedX0;
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(bedW, wallH, gz1 - gz0), mats.flowerBedSoil);
+    soil.position.set((bedX0 + bedX1) * 0.5, wallH * 0.5, (gz0 + gz1) * 0.5);
     soil.receiveShadow = true;
     group.add(soil);
 
-    // THE GRASS TOP. `mats.grassLawn` is the campus-wide ground material and it is built
-    // on an aerial grass-and-rock tile — over a plane this size it renders as bare grey
-    // gravel. This is a purpose-made patchy lawn instead.
+    // patchy lawn top — `mats.grassLawn` is an aerial photogrammetry tile that renders as
+    // grey gravel over a plane this size, so the top gets its own canvas.
     const lawnCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
     if (lawnCanvas) lawnCanvas.width = lawnCanvas.height = 512;
     const lg = lawnCanvas?.getContext('2d');
-    if (lg) {
-      lg.fillStyle = '#4e672e';
-      lg.fillRect(0, 0, 512, 512);
-    }
-    const lr = (n: number) => {
-      const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-      return v - Math.floor(v);
-    };
+    if (lg) { lg.fillStyle = '#4e672e'; lg.fillRect(0, 0, 512, 512); }
+    const lr = (n: number) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
     for (let i = 0; lg && i < 2600; i++) {
-      const x = lr(i * 1.7) * 512;
-      const y = lr(i * 2.3) * 512;
-      const dry = lr(i * 5.1);
+      const x = lr(i * 1.7) * 512, y = lr(i * 2.3) * 512, dry = lr(i * 5.1);
       const g0 = 92 + lr(i * 3.1) * 70;
       const r0 = dry > 0.8 ? 96 + lr(i * 7.7) * 40 : g0 * 0.55;
       const b0 = 34 + lr(i * 9.7) * 30;
@@ -1284,35 +1271,31 @@ function buildGrounds(
     const lawnTex = lawnCanvas ? new THREE.CanvasTexture(lawnCanvas) : null;
     if (lawnTex) {
       lawnTex.wrapS = lawnTex.wrapT = THREE.RepeatWrapping;
-      lawnTex.repeat.set(6, 18);
+      lawnTex.repeat.set(3, 14);
       lawnTex.colorSpace = THREE.SRGBColorSpace;
       lawnTex.anisotropy = 4;
     }
     const lawnMat = lawnTex
       ? new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.97, metalness: 0, emissive: 0x0d1a06, emissiveIntensity: 0.12 })
       : mats.grassLawn;
-
-    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(lawnX1 - walkX1, gz1 - gz0), lawnMat);
+    const lawn = new THREE.Mesh(new THREE.PlaneGeometry(bedW, gz1 - gz0), lawnMat);
     lawn.rotation.x = -Math.PI * 0.5;
-    lawn.position.set((walkX1 + lawnX1) * 0.5, wallH + 0.012, (gz0 + gz1) * 0.5);
+    lawn.position.set((bedX0 + bedX1) * 0.5, wallH + 0.012, (gz0 + gz1) * 0.5);
     lawn.receiveShadow = true;
     group.add(lawn);
 
-    // retaining wall in runs, with piers between and a gap so the lawn is reachable
+    // retaining wall along the walk, in runs with piers
     const wallRun = (x: number, z0: number, z1: number) => {
       const len = z1 - z0;
       if (len < 0.6) return;
       const m = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, len), mats.redBrick);
       m.position.set(x, wallH * 0.5, (z0 + z1) * 0.5);
-      m.castShadow = true;
-      m.receiveShadow = true;
+      m.castShadow = true; m.receiveShadow = true;
       group.add(m);
-
       const cap = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.10, 0.07, len), mats.concrete);
       cap.position.set(x, wallH + 0.035, (z0 + z1) * 0.5);
       cap.receiveShadow = true;
       group.add(cap);
-
       const nPiers = Math.max(2, Math.round(len / 9));
       for (let k = 0; k <= nPiers; k++) {
         const z = z0 + (len * k) / nPiers;
@@ -1322,56 +1305,73 @@ function buildGrounds(
         group.add(pier);
       }
     };
-    wallRun(walkX1, gz0, cz - 4.5);
-    wallRun(walkX1, cz + 3.5, gz1);
+    wallRun(bedX0, gz0, cz - 4.5);
+    wallRun(bedX0, cz + 3.5, gz1);
 
-    // BOUNDARIES. The bed is enclosed on all four sides: the retaining wall along the
-    // walk (above), a low brick boundary along the back edge, and returns across both
-    // ends, each with a pier. That is what the walk shows — you cannot step into the lawn
-    // from the paving except through the gap.
-    const boundaryRun = (x0: number, z0: number, x1: number, z1: number) => {
-      const len = Math.hypot(x1 - x0, z1 - z0);
-      if (len < 0.6) return;
-      const horiz = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-      const m = new THREE.Mesh(
-        new THREE.BoxGeometry(horiz ? len : wallT, wallH - 0.06, horiz ? wallT : len),
-        mats.redBrick
-      );
-      m.position.set((x0 + x1) * 0.5, (wallH - 0.06) * 0.5, (z0 + z1) * 0.5);
-      m.castShadow = true;
-      m.receiveShadow = true;
+    // brick returns across both ends of the bed
+    const returnRun = (z: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bedW, wallH - 0.06, wallT), mats.redBrick);
+      m.position.set((bedX0 + bedX1) * 0.5, (wallH - 0.06) * 0.5, z);
+      m.castShadow = true; m.receiveShadow = true;
       group.add(m);
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(horiz ? len + 0.08 : wallT + 0.1, 0.07, horiz ? wallT + 0.1 : len + 0.08),
-        mats.concrete
-      );
-      cap.position.set(m.position.x, wallH - 0.06 + 0.035, m.position.z);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(bedW + 0.08, 0.07, wallT + 0.1), mats.concrete);
+      cap.position.set(m.position.x, wallH - 0.06 + 0.035, z);
       cap.receiveShadow = true;
       group.add(cap);
     };
-    boundaryRun(lawnX1, gz0, lawnX1, gz1);        // back edge
-    boundaryRun(walkX1, gz0, lawnX1, gz0);        // entrance-side end
-    boundaryRun(walkX1, gz1, lawnX1, gz1);        // far end
-    for (const [px, pz] of [[lawnX1, gz0], [lawnX1, gz1]] as Array<[number, number]>) {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.18, wallH + 0.2, wallT + 0.18), mats.redBrick);
-      pier.position.set(px, (wallH + 0.2) * 0.5, pz);
-      pier.castShadow = true;
-      group.add(pier);
+    returnRun(gz0); returnRun(gz1);
+
+    // --- the road the bed runs alongside -------------------------------------------
+    // This is the road the 26 s frame shows immediately beyond the bed, with a white
+    // edge line and the boundary wall on its far side. It did not exist in the world at
+    // all, which is a large part of why the garden had nothing to sit against.
+    slab(roadX1 - roadX0, gz1 - gz0 + 26,
+         (roadX0 + roadX1) * 0.5, (gz0 + gz1) * 0.5 + 13, 0.015, mats.roadAsphalt);
+    const edgeLine = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.012, gz1 - gz0 + 26),
+      mats.roadPaintWhite
+    );
+    edgeLine.position.set(roadX0 + 0.55, 0.035, (gz0 + gz1) * 0.5 + 13);
+    edgeLine.receiveShadow = true;
+    group.add(edgeLine);
+    for (const [x, w] of [[roadX0, 0.30], [roadX1, 0.30]] as Array<[number, number]>) {
+      const kerb = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, gz1 - gz0 + 26), mats.concrete);
+      kerb.position.set(x, 0.07, (gz0 + gz1) * 0.5 + 13);
+      kerb.castShadow = true; kerb.receiveShadow = true;
+      group.add(kerb);
     }
 
-    // glazed floor light set into the paving, plus a service lid
+    // --- the boundary: red brick wall + hedge, right by the road --------------------
+    const bwall = new THREE.Mesh(new THREE.BoxGeometry(wallT, 1.05, gz1 - gz0 + 26), mats.redBrick);
+    bwall.position.set(bndX, 0.525, (gz0 + gz1) * 0.5 + 13);
+    bwall.castShadow = true; bwall.receiveShadow = true;
+    group.add(bwall);
+    const bcop = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.12, 0.09, gz1 - gz0 + 26), mats.concrete);
+    bcop.position.set(bndX, 1.095, (gz0 + gz1) * 0.5 + 13);
+    bcop.receiveShadow = true;
+    group.add(bcop);
+    const hedge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.15, gz1 - gz0 + 26), mats.hedgeLeaf);
+    hedge.position.set(bndX + 0.75, 1.72, (gz0 + gz1) * 0.5 + 13);
+    hedge.castShadow = true; hedge.receiveShadow = true;
+    group.add(hedge);
+
+    // lawn and trees beyond the boundary
+    const farLawn = new THREE.Mesh(new THREE.PlaneGeometry(lawnX1 - bndX - 1.2, gz1 - gz0 + 26), mats.grassLawn);
+    farLawn.rotation.x = -Math.PI * 0.5;
+    farLawn.position.set((bndX + 1.2 + lawnX1) * 0.5, 0.03, (gz0 + gz1) * 0.5 + 13);
+    farLawn.receiveShadow = true;
+    group.add(farLawn);
+
+    // service lids in the footpath, as in the footage
     const lid = (x: number, z: number, w: number, mat: THREE.Material, y = 0.05) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, w), mat);
       m.position.set(x, y, z);
       m.receiveShadow = true;
       group.add(m);
     };
-    lid(walkX0 + 2.6, cz + 1.0, 0.70, mats.concrete, 0.05);
-    lid(walkX0 + 2.6, cz + 1.0, 0.52, mats.chromeMetal, 0.065);
-    lid(walkX0 + 2.0, gz0 + 5.0, 0.62, mats.concrete);
-    // service lids out on the open plaza — the 26 s frame has two in the near foreground
-    lid(walkX0 + 3.4, B.minZ + 7.0, 0.78, mats.concrete);
-    lid(walkX0 + 9.0, B.minZ + 11.5, 0.66, mats.chromeMetal, 0.055);
+    lid(walkX0 + 2.1, cz + 1.0, 0.70, mats.concrete, 0.05);
+    lid(walkX0 + 2.1, cz + 1.0, 0.52, mats.chromeMetal, 0.065);
+    lid(walkX0 + 1.4, gz0 + 6.0, 0.62, mats.concrete);
   }
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be

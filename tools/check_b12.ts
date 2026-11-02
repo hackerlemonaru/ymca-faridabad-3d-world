@@ -156,6 +156,10 @@ if (rearBalcony.length < 40) fails.push('balconies are not on the rear end wall'
 // so testing for "long horizontal element projecting off a flank" separates the two.
 const sideBalcony = meshes.filter((m) => {
   if (m.position.x > B.minX - 0.05 && m.position.x < B.maxX + 0.05) return false;
+  // Ground-level horizontal slabs are paving, kerbs, road, soil beds and lawn edging —
+  // not balconies. Without this the check counts the east road's kerbs and slab and
+  // reports a balcony failure that does not exist. A balcony tray is always elevated.
+  if (m.position.y < 2.5) return false;
   if (m.geometry.type !== 'BoxGeometry') return false;
   const g = (m.geometry as THREE.BoxGeometry).parameters;
   return Math.max(g.width, g.depth) > 5 && g.height < 1.0 && m.position.z < B.maxZ - 1;

@@ -50,7 +50,11 @@ SHOTS = [
     # brick walk with the raised lawn on the left and the block on the right
     # matched to the 360 walk at t=26 s: standing on the open plaza at the block's
     # north-east corner, looking down the flank, bed a good distance ahead
-    {"name": "v12-garden", "pos": [-123.2, 1.68, 1.5], "look": [-123.8, 1.85, 26]},
+    # t=26 s standing point: on the footpath at the block's north end, looking down the
+    # flank with the bed/road/boundary on the near-left and the block on the right
+    {"name": "v12-garden", "pos": [-124.6, 1.68, 0.0], "look": [-123.5, 1.62, 26]},
+    # across the section: modelling the same cross-section the 26 s frame shows
+    {"name": "v12-garden-x", "pos": [-124.0, 1.70, 12.0], "look": [-108.0, 1.30, 14.0]},
     {"name": "v12-garden-2", "pos": [-112, 3.0, 40.0], "look": [-113, 2.6, 6]},
     {"name": "v12-west-road-n", "pos": [-161, 2.3, 6.0], "look": [-162, 2.0, -24]},
     {"name": "v12-west-road-s", "pos": [-161, 2.3, 6.0], "look": [-160, 2.2, 44]},
