@@ -162,10 +162,11 @@ async function bootstrap() {
   const pbrCount = await pbr.loadAll();
   if (pbrCount > 0) {
     const swapped = pbr.applyToLibrary(mats as unknown as Record<string, unknown>);
+    const tagged = pbr.applyTagged(scene);
     const retiled = retileScene(scene, pbr);
     // eslint-disable-next-line no-console
     console.log(
-      `[pbr] ${pbrCount} texture sets loaded, ${swapped.length}/${Object.keys(MATERIAL_TO_TEXTURE).length} materials mapped, ${retiled} meshes re-UV'd`
+      `[pbr] ${pbrCount} sets, ${swapped.length}/${Object.keys(MATERIAL_TO_TEXTURE).length} library materials, ${tagged} tagged materials, ${retiled} meshes re-UV'd`
     );
   }
 

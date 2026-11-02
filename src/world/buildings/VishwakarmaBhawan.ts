@@ -255,6 +255,22 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     new THREE.BoxGeometry(W + plinthOut * 2, baseH, D + plinthOut * 2), plinthFaceMat));
   plinthBase.position.set(cx, baseH / 2, cz);
   const bandMat = new THREE.MeshStandardMaterial({ map: tileMap(), roughness: 0.88, metalness: 0 });
+
+  /* ---- photoscanned surfaces (tags read by PbrLibrary.applyTagged) ----
+   * The building keeps its own local materials so it still works standalone, but each one
+   * declares what it IS. The scan library then supplies albedo/normal/roughness at runtime;
+   * painted elements keep their tint because `pbrKeepColor` makes the map multiply it. */
+  plasterUpper.userData.pbrName = 'plaster_white';
+  plasterLower.userData.pbrName = 'plaster_algae';      // darker, stained at grade
+  maroon.userData.pbrName = 'plaster_fine';
+  maroon.userData.pbrKeepColor = true;
+  creamFrame.userData.pbrName = 'metal_painted';
+  creamFrame.userData.pbrKeepColor = true;
+  cementMat.userData.pbrName = 'concrete_cast';
+  treadMat.userData.pbrName = 'concrete_cast';
+  nosingMat.userData.pbrName = 'granite';
+  bandMat.userData.pbrName = 'paver_aged';
+  podiumTileMat.userData.pbrName = 'paver_aged';
   bandMat.map!.repeat.set((W + D) / 2.4, bandH / 1.2);
   const plinthBand = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + plinthOut * 2 + 0.02, bandH, D + plinthOut * 2 + 0.02), bandMat));

@@ -163,7 +163,7 @@ export class PbrLibrary {
    * measured sRGB colours in the palette are *lit pixel values*, not albedos — they belong
    * in the texture, and multiplying them again tints the scan twice.
    */
-  public apply(mat: THREE.Material | undefined, name: string): boolean {
+  public apply(mat: THREE.Material | undefined, name: string, keepColor = false): boolean {
     const set = this.sets.get(name);
     if (!mat || !set) return false;
     const m = mat as THREE.MeshStandardMaterial;
@@ -177,12 +177,43 @@ export class PbrLibrary {
       m.roughness = 1.0;          // the map carries the variation now
       m.metalness = Math.min(m.metalness ?? 0, 0.08);
     }
-    m.color.setRGB(1, 1, 1);
+    // Painted elements (maroon window surrounds, doors, blue boards) want the scan's
+    // surface detail but NOT its colour: the map multiplies the base colour, so the tint
+    // survives. Unpainted surfaces go white, because the scan already carries the albedo.
+    if (!keepColor) m.color.setRGB(1, 1, 1);
     m.needsUpdate = true;
     m.userData.isTiling = true;
     m.userData.tileM = set.tile_m;
     this.applied.add(m);
     return true;
+  }
+
+  /**
+   * Apply materials that opted in by tagging `userData.pbrName` on themselves. This is how
+   * a building module (which builds its own plaster/tread/paint materials locally) reaches
+   * the scan library without being rewritten: it declares what each surface IS, and the
+   * library supplies the surface. `userData.pbrKeepColor` keeps a painted tint.
+   */
+  public applyTagged(root: THREE.Object3D): number {
+    const seen = new Map<THREE.Material, string>();
+    let n = 0;
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.material) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        const name = (mat.userData as Record<string, unknown>).pbrName as string | undefined;
+        if (!name) continue;
+        const key = `${name}|${(mat.userData as Record<string, unknown>).pbrKeepColor ? 1 : 0}`;
+        if (seen.get(mat) === key) continue;
+        const keep = Boolean((mat.userData as Record<string, unknown>).pbrKeepColor);
+        if (this.apply(mat, name, keep)) {
+          seen.set(mat, key);
+          n++;
+        }
+      }
+    });
+    return n;
   }
 
   /** Apply every mapping to a MaterialLibrary-shaped object. */
