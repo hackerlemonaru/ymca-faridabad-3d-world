@@ -541,3 +541,42 @@ do not both claim to be Vishwakarma Bhawan — **this needs confirming with the 
 
 The staining is still far too light, and the windows want deeper reveals with darker
 grilles. Both are one more material pass.
+
+# v34 — Vishwakarma Bhawan: gate moved to the road side, windows rebuilt
+
+## The side error
+
+The block's NORTH face (z = maxZ = 81) is the one the **Gate-2 exit driveway runs along**
+(`gate2_drive`, z 81.6 … 87.4). That is the face the gate belongs on. Every earlier pass
+put the porch on z = minZ — the back of the building — which is why the gate faced away
+from the road in image-13. Entrance, fire-hose reel, notice board and sign board are now
+all on the road face.
+
+## Copying the details instead of approximating them
+
+**Window (image-14 close-up).** Rebuilt as a genuine opening, not a patch on a wall:
+- 0.22 m deep reveal, dark inside
+- **thick dark-maroon surround**, standing 45 mm proud of the plaster, as a four-bar frame
+- cream timber sub-frame inside it, with a centre mullion (sliding sash)
+- **VERTICAL-bar** steel grille in front — horizontal bars were wrong
+- maroon sill band under the opening, projecting like the surround
+
+**Plinth (image-16).** The top is laid in **red terracotta tiles**; the face is whitewashed
+concrete, heavily peeled and grey-mottled. Built as a separate tiled ledge plus a mottled
+plinth-face material — not the flat red band that was floating there before.
+
+**Balconies.** Recessed (inward) on the road face, floors 2 and 3: cut-back bay, deep white
+floor and soffit slabs, solid white parapet at the face, steel tube railing on top, and a
+grille infill panel on alternate balconies.
+
+**Entrance.** Steps up to the plinth, canopy slab on two columns, dark recessed doorway,
+red fire-hose reel on its riser pipe, blue notice board, sign board over the canopy.
+
+## Still not right
+
+- The plaster is still too clean and even; the real building is far dirtier
+- The window surrounds read as flat picture frames — the reveal needs to be deeper and the
+  grille needs real shadows
+- The recessed balconies still look shallow
+- **Separately:** the T&P block next door is rendering large brown boxes projecting from its
+  face — that is a pre-existing fault, not part of this building
