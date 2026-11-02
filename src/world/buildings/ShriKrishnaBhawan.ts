@@ -1234,14 +1234,28 @@ function buildGrounds(
     const roadX1 = roadX0 + 7.0;       //  -93.7
     const lawnX1 = roadX1 + 16.0;      //  -77.7
 
-    const gz0 = B.minZ + 1.0;          // -2
-    const gz1 = B.maxZ - 15.0;         // 20   (22 m of bed)
+    // THE BED MOVED FORWARD 14 m. It used to start 1 m from the block's north-east
+    // corner, so the retaining wall stood in the near foreground the moment you walked
+    // out of the entrance. In the 360 walk (t=26-34 s) the near ground is OPEN PAVED
+    // PLAZA and the wall does not begin until you have walked well along the flank.
+    // The bed keeps its 23 m length; it is translated, not shrunk.
+    const gz0 = B.minZ + 15.0;         // 12
+    const gz1 = B.maxZ;                // 35   (23 m of bed)
+    // the side road, boundary wall and far lawn are NOT tied to the bed: they keep their
+    // original extent so the road does not get shorter when the bed moves.
+    const roadZ0 = B.minZ + 1.0;       // -2
+    const roadZ1 = roadZ0 + 44.0;      // 42
     const wallH = 0.62;
     const wallT = 0.36;
 
     // --- the footpath: paving that runs right up to the garden wall -----------------
     slab(bedX0 - walkX0, gz1 - gz0,
          (walkX0 + bedX0) * 0.5, (gz0 + gz1) * 0.5, 0.02, mats.paverBrickRed);
+    // --- the OPEN PLAZA in front of the bed: brick paving across the full depth the bed
+    // used to occupy, running from the footpath out to the side road. This is the ground
+    // the entrance walk-out actually stands on.
+    slab(roadX0 - walkX0, gz0 - roadZ0,
+         (walkX0 + roadX0) * 0.5, (roadZ0 + gz0) * 0.5, 0.021, mats.paverBrickRed);
 
     // --- the raised bed: soil body, patchy lawn top, low brick wall on the walk side --
     const bedW = bedX1 - bedX0;
@@ -1320,7 +1334,7 @@ function buildGrounds(
 
     // --- the FAR side: boundary wall + hedge, screened trees, then the road ---------
     const bwall = new THREE.Mesh(new THREE.BoxGeometry(wallT, 1.05, gz1 - gz0), mats.redBrick);
-    bwall.position.set(bndX, 0.525, (gz0 + gz1) * 0.5);
+    bwall.position.set(bndX, 0.525, (gz0 + gz1) * 0.5);   // follows the bed it screens
     bwall.castShadow = true; bwall.receiveShadow = true;
     group.add(bwall);
     const bcop = new THREE.Mesh(new THREE.BoxGeometry(wallT + 0.12, 0.09, gz1 - gz0), mats.concrete);
@@ -1328,18 +1342,18 @@ function buildGrounds(
     bcop.receiveShadow = true;
     group.add(bcop);
 
-    slab(roadX1 - roadX0, gz1 - gz0 + 22,
-         (roadX0 + roadX1) * 0.5, (gz0 + gz1) * 0.5 + 11, 0.015, mats.roadAsphalt);
+    slab(roadX1 - roadX0, roadZ1 - roadZ0,
+         (roadX0 + roadX1) * 0.5, (roadZ0 + roadZ1) * 0.5, 0.015, mats.roadAsphalt);
     const edgeLine = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.012, gz1 - gz0 + 22), mats.roadPaintWhite);
-    edgeLine.position.set(roadX0 + 0.55, 0.035, (gz0 + gz1) * 0.5 + 11);
+      new THREE.BoxGeometry(0.12, 0.012, roadZ1 - roadZ0), mats.roadPaintWhite);
+    edgeLine.position.set(roadX0 + 0.55, 0.035, (roadZ0 + roadZ1) * 0.5);
     edgeLine.receiveShadow = true;
     group.add(edgeLine);
 
     const farLawn = new THREE.Mesh(
-      new THREE.PlaneGeometry(lawnX1 - roadX1, gz1 - gz0 + 22), mats.grassLawn);
+      new THREE.PlaneGeometry(lawnX1 - roadX1, roadZ1 - roadZ0), mats.grassLawn);
     farLawn.rotation.x = -Math.PI * 0.5;
-    farLawn.position.set((roadX1 + lawnX1) * 0.5, 0.03, (gz0 + gz1) * 0.5 + 11);
+    farLawn.position.set((roadX1 + lawnX1) * 0.5, 0.03, (roadZ0 + roadZ1) * 0.5);
     farLawn.receiveShadow = true;
     group.add(farLawn);
 
@@ -1353,6 +1367,7 @@ function buildGrounds(
     lid(walkX0 + 2.1, cz + 1.0, 0.70, mats.concrete, 0.05);
     lid(walkX0 + 2.1, cz + 1.0, 0.52, mats.chromeMetal, 0.065);
     lid(walkX0 + 1.4, gz0 + 6.0, 0.62, mats.concrete);
+    lid(walkX0 + 3.6, roadZ0 + 5.0, 0.70, mats.concrete, 0.05);
   }
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be

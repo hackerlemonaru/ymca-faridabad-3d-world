@@ -146,19 +146,19 @@ export function buildCampusPlanting(): TreePlacement[] {
   // not an avenue, because even spacing is what made the first attempt read as a
   // plantation.
   const grove: Array<[number, number, TreeSpecies, number]> = [
-    // inside the bed: x -122.6..-101.6, z -2..20
-    [-119.5, 0.5, 'peepal', 1.5],
-    [-113.0, -0.5, 'neem', 1.2],
-    [-106.5, 1.8, 'gulmohar', 1.1],
-    [-118.0, 6.0, 'neem', 1.3],
-    [-110.5, 5.0, 'peepal', 1.55],
-    [-104.0, 7.5, 'neem', 1.15],
-    [-120.0, 11.5, 'gulmohar', 1.25],
-    [-113.5, 10.5, 'neem', 1.4],
-    [-107.0, 13.5, 'peepal', 1.2],
-    [-118.5, 16.0, 'neem', 1.35],
-    [-111.0, 17.5, 'gulmohar', 1.2],
-    [-104.5, 18.0, 'neem', 1.1]
+    // inside the bed: x -122.6..-101.6, z 12..35 (the bed moved forward 14 m)
+    [-119.5, 14.5, 'peepal', 1.5],
+    [-113.0, 13.5, 'neem', 1.2],
+    [-106.5, 15.8, 'gulmohar', 1.1],
+    [-118.0, 20, 'neem', 1.3],
+    [-110.5, 19, 'peepal', 1.55],
+    [-104.0, 21.5, 'neem', 1.15],
+    [-120.0, 25.5, 'gulmohar', 1.25],
+    [-113.5, 24.5, 'neem', 1.4],
+    [-107.0, 27.5, 'peepal', 1.2],
+    [-118.5, 30, 'neem', 1.35],
+    [-111.0, 31.5, 'gulmohar', 1.2],
+    [-104.5, 32, 'neem', 1.1]
   ];
   for (const [x, z, species, scale] of grove) {
     placements.push({

@@ -62,6 +62,7 @@ SHOTS = [
     {"name": "v12-vk-entrance", "pos": [-136, 2.2, 79.5], "look": [-136, 2.2, 72]},
     {"name": "v12-vk-steps", "pos": [-136, 1.35, 78.4], "look": [-136, 0.55, 72], "fov": 55},
     {"name": "v12-vk-plinth", "pos": [-143.5, 0.85, 76.2], "look": [-148, 0.75, 72.2], "fov": 60},
+    {"name": "v12-garden-plaza", "pos": [-122.0, 1.65, 0.5], "look": [-124.0, 1.70, 24.0]},
     # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
     {"name": "v12-vishwakarma", "pos": [-131, 1.8, 83], "look": [-145, 7, 72]},
     {"name": "v12-vishwakarma-end", "pos": [-134, 1.7, 84], "look": [-136, 9.5, 72]},

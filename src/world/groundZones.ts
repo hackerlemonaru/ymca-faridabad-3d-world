@@ -41,7 +41,12 @@ export const GROUND_ZONES: GroundZone[] = [
   // ---- Grey concrete (vehicle aprons, measured rgb(142,139,138))
   { kind: 'concrete', rect: [-186, -34, -160, -14], label: 'Gate 1 entrance plaza' },
   { kind: 'concrete', rect: [-152, -6, -128, 24], label: 'cafeteria forecourt' },
-  { kind: 'concrete', rect: [-150, 62, -86, 100], label: 'bank / T&P / CCSD apron' },
+  // The CCSD apron, split so the ring in front of Vishwakarma Bhawan can be brick
+  // pavers as in IMG_3078 (115 s shows brick-red paving up to the steps).
+  { kind: 'concrete', rect: [-118, 62, -86, 100], label: 'bank / T&P apron' },
+  { kind: 'concrete', rect: [-150, 81.4, -118, 100], label: 'CCSD north apron' },
+  { kind: 'concrete', rect: [-150, 62, -118, 71.9], label: 'CCSD footprint' },
+  { kind: 'paver', rect: [-150, 71.9, -118, 81.4], label: 'Vishwakarma forecourt' },
   { kind: 'concrete', rect: [34, -20, 92, 20], label: 'east courtyard apron' },
   { kind: 'concrete', rect: [-72, 76, 34, 82], label: 'Mechanical forecourt' }
 ];
