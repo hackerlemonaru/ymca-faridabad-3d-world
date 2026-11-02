@@ -55,6 +55,8 @@ SHOTS = [
     {"name": "v12-garden", "pos": [-124.6, 1.68, 0.0], "look": [-123.5, 1.62, 26]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.0, 1.70, 12.0], "look": [-108.0, 1.30, 14.0]},
+    # plan view of the rebuilt section — building, footpath, bed, road, boundary
+    {"name": "v12-garden-plan", "pos": [-114.0, 26.0, -26.0], "look": [-119.0, 0.0, 8.0]},
     {"name": "v12-garden-2", "pos": [-112, 3.0, 40.0], "look": [-113, 2.6, 6]},
     {"name": "v12-west-road-n", "pos": [-161, 2.3, 6.0], "look": [-162, 2.0, -24]},
     {"name": "v12-west-road-s", "pos": [-161, 2.3, 6.0], "look": [-160, 2.2, 44]},

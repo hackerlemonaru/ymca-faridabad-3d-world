@@ -58,9 +58,17 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'west_exit',
     name: 'Right-Hand West Road (Gate 1 → Cafeteria → Gate 2)',
-    rect: [-165.5, -20, -158, 110.5],
-    surface: 'paver',
-    kerbs: ['west', 'east'],
+    // WIDENED from 7.5 m to 14 m. IMG_3076 (main gate → Mother Dairy corner) shows this is
+    // not a kerbed two-lane road at all: it is one broad open apron of cracked concrete
+    // slab, wide enough for a car to park broadside-on under the trees with room to pass
+    // on the far side, and the trees and boundary wall stand along its west edge. Our 7.5 m
+    // kerbed paver strip is what read as "so thin".
+    //
+    // Widened entirely WESTWARD (east edge held at -158.5, i.e. unchanged) so the west
+    // stair tower that projects off B12 keeps its full clearance and no footprint moves.
+    rect: [-172.5, -20, -158.5, 110.5],
+    surface: 'concrete',
+    kerbs: ['west'],
     footpathW: 1.7,
     // NO PLANTER on the east side. That side faces Shri Krishna Bhawan, and the red-brick
     // planter + hedge ran the length of the block's west face, which is the "red brick
