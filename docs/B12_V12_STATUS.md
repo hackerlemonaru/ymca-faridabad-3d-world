@@ -373,3 +373,36 @@ So the bed ends part-way down the flank, not at the far corner. 42 m was roughly
   a pier at each back corner. Previously the back and the far end were open.
 
 Grove re-laid to fit: 11 trees inside the bed at irregular spacing.
+
+# v29 — the stair, rebuilt against close frames of the actual tower
+
+Frames cut from the source video on the VPS and committed: `video-analysis/B12-360/frames/`
+(`s2_154/158/162/166/170/174/178`), plus crops `z_flight.jpg`, `zoom_rail*.png`.
+
+## What the footage shows
+
+| | footage | was | now |
+|---|---|---|---|
+| Railing fill | **4 horizontal tubes**, wide gaps | vertical bar grille | 4 horizontal tubes, 240 mm gaps |
+| Top rail | thick tube, ~2× the fill bars | same as fill | 30 mm vs 16 mm |
+| Posts | slender, ~2 m apart | balusters every 150 mm | 26 mm, 1.9 m |
+| Flight | **one solid cast wedge** | stack of tread/riser/stringer boxes | single extruded staircase profile |
+| Flight sides | solid — steps visible on top only | treads poking out like a comb | closed by the solid body |
+| Tread | same concrete as structure | grey granite, striped | pale poured concrete + nosing shadow |
+| Landing | deep slab with heavy edge band | 0.34 m band | 0.72 m of fascia + rust-brown nose band |
+| Under-soffit | chamfered wedge | flat band | tilted soffit wedge tucked inside |
+
+## Two structural rewrites
+
+1. **`tubeRailRun()` replaces `balusterRun()`.** The railing on the arc ramps *and* the
+   tower is horizontal fill — visible unambiguously in `05_arc_ramp_and_tree.jpg`. The
+   vertical grille had been wrong since v23 and was what made the portico read as white
+   piping.
+2. **The flight is one extruded solid.** `ExtrudeGeometry` on a staircase profile in (z,y),
+   laid across the flight width. Building it from separate tread/riser/stringer boxes could
+   never produce a solid side, which is why the flights kept reading as combs.
+
+## Also
+
+Removed the concrete utility box that was standing in the middle of the garden walk
+(image-6). It belongs flush against the render, not out on the paving.
