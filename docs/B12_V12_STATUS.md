@@ -654,3 +654,36 @@ The 75 s frame looks straight up at **three long continuous balconies** running 
 the elevation. The previous pass put six short trays on the face. Replaced with one
 continuous run per floor: full-width slab, white fascia, end returns, continuous top and
 mid rail, posts every 1.15 m, plus soffit downlights.
+
+## v37 — the close-up pass (entrance, steps, window unit)
+
+The user rejected v36 and asked directly whether the video was the problem or my method.
+It was the method: every pass so far had been judged on 900×520 shots of a 32 m building,
+where a window is 2–3 px. This pass was done entirely at element scale, and it found
+faults that no full-elevation shot could ever show.
+
+| Found at element scale | Cause | Fix |
+|---|---|---|
+| Windows rendered as black holes with bars | the "reveal" was a **solid box** spanning the full 0.30 m depth, so the frame and glass were physically inside an opaque block and what showed through was the wall's own plaster | back panel only, and every layer now sits **proud** of the wall in measured order: back 6 mm / glass 22 / sub-frame 42 / maroon surround 58 / grille 120 |
+| Window 3 m wide with a shutter over it | doorway was `porchW - 0.6` = 4.0 m | 1.90 m double-leaf timber door, 2.45 m head, panels + brass pulls |
+| Fire hose reel was a red ball on a post | sphere/cylinder | red drum 0.52 m on a bracket with a collar, inside a red cabinet, RIGHT of the door |
+| Steps looked like timber blocks | they used `mats.concrete`, which is olive wood grain at this size | local cement/tread materials; 5 risers × 0.21 m, 0.30 m goings, 3.6 m wide, nosing strips, brick side cheeks |
+| The flight was invisible | every tread was built out to the same front edge `stepZ1`, so the tallest box drew one blank face | each tread gets its own front edge (`stepZ1 - s*going`) |
+| Porch columns ran to the ground | height computed from 0, not from the plinth | columns stand ON the plinth, plus column plinths |
+| Plinth read as a painted pink stripe | all-white plaster face with a 60 mm tile cap | stained base 0.45 m + **red tiled band 0.60 m** + projecting red coping |
+| Podium/plinth ledge striped | 1.27 m-deep ledge sharing a tiled material whose repeat was set for 16 m | own material at its own repeat |
+| Balcony was over-deep | `balcProj = 1.42` | **0.95 m**, continuous full width per floor, solid 0.45 m parapet + dark painted steel tube above |
+| Railings invisible | bright chrome on a white sky | dark painted steel, 48 mm top rail / 30 mm posts |
+| Notice board sat on top of a window | placed at `porchW/2 + 1.55` from the door centre — beyond the 3.9 m bay | moved inside the entrance bay at `entX - 1.35`, 0.72 × 0.95 |
+| Forecourt was blank grey concrete, zebra at the bottom step | block ended at z = 77, kerb at 81.6 | block pulled back to **z = 72**; brick paver forecourt zone `[-150, 71.9, -118, 81.4]`; ~7 m of setback to the kerb |
+
+### Also changed
+- **East garden moved forward 14 m** (`gz0 = B.minZ + 15`, `gz1 = B.maxZ`, bed keeps its
+  23 m length). The retaining wall used to stand 1 m from the north-east corner, so it sat
+  in the near foreground of the entrance walk-out. Now the near ground is **open brick
+  plaza** out to the side road, and the wall only begins once you have walked along the
+  flank. The side road, boundary wall and far lawn keep their own extents so the road does
+  not get shorter. The 12-tree grove moved with the bed.
+- `docs/renders/v37/closeups.jpg` — entrance, steps, window unit, plinth corner.
+
+Deployed: `assets/index-DOeH5PP8.js` (verified against the origin).
