@@ -56,6 +56,10 @@ SHOTS = [
     # depth-fighting artefact, not parallax at that distance.
     {"name": "v12-flicker-a", "pos": [-131.0, 1.80, 88.0], "look": [-145.0, 7.0, 77.0]},
     {"name": "v12-flicker-b", "pos": [-131.02, 1.80, 88.0], "look": [-145.02, 7.0, 77.0]},
+    # CLOSE-UPS. At 900x520 across a 32 m block a window is 2-3 px, which is why six
+    # passes of "fixing" it produced nothing. These frame ONE element at 4-8 m.
+    {"name": "v12-vk-window", "pos": [-140.0, 2.90, 81.5], "look": [-140.0, 2.90, 77.0]},
+    {"name": "v12-vk-entrance", "pos": [-136.0, 2.20, 84.5], "look": [-136.0, 2.20, 77.0]},
     # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
     {"name": "v12-vishwakarma", "pos": [-131.0, 1.80, 88.0], "look": [-145.0, 7.0, 77.0]},
     {"name": "v12-vishwakarma-end", "pos": [-134.0, 1.70, 89.0], "look": [-136.0, 9.5, 77.0]},
