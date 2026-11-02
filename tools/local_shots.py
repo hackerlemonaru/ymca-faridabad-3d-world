@@ -52,7 +52,10 @@ SHOTS = [
     # north-east corner, looking down the flank, bed a good distance ahead
     # t=26 s standing point: on the footpath at the block's north end, looking down the
     # flank with the bed/road/boundary on the near-left and the block on the right
-    {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
+      // Vishwakarma Bhawan from the road in front — the IMG_3078 standing point
+    {"name": "v12-vishwakarma", "pos": [-136.0, 1.70, 56.0], "look": [-136.0, 9.0, 74.0]},
+    {"name": "v12-vishwakarma-end", "pos": [-158.0, 2.0, 60.0], "look": [-150.5, 9.0, 74.0]},
+  {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.6, 1.68, 2.0], "look": [-118.0, 1.45, 30.0]},
     # plan view of the rebuilt section — building, footpath, bed, road, boundary

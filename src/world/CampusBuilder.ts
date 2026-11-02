@@ -11,6 +11,7 @@ import { subtractRects, Rect } from './rectMath';
 import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 import { buildShriKrishnaBhawan } from './buildings/ShriKrishnaBhawan';
+import { buildVishwakarmaBhawan } from './buildings/VishwakarmaBhawan';
 
 export class CampusBuilder {
   private kit: BuildingKit;
@@ -1348,66 +1349,21 @@ export class CampusBuilder {
     // from the avenue, so the interior shell moves with it.
     this.props.furnishCafeteria(cafeShellGroup, -149, -131, -3, 29, 0.9, 0.9 + 6 * 3.5);
 
-    // --- B13: INDIAN OVERSEAS BANK + 24x7 ATM & ACADEMIC BRANCH (-150..-118, +66..+81 — Photo 16_34!) ---
-    const bankBldg = this.kit.buildEnterableBuilding(root, {
-      rect: [-150, 66, -118, 81],
-      floors: 4,
-      plinthH: 0.16,
-      style: 'cream_chajja_academic',
-      label: 'Indian Overseas Bank, ATM & Academic Branch',
-      entranceSide: 'south',
-      entranceOffset: -3.5, // Main IOB Bank Branch Doorway!
-      doorWidth: 4.4,
-      secondEntranceSide: 'south',
-      secondEntranceOffset: 13.2, // Separate 24x7 ATM Vestibule Doorway (East of the internal partition!)
-      secondDoorWidth: 2.6,
-      hasInteriorStairs: false
+    // --- VISHWAKARMA BHAWAN — rebuilt from IMG_3078.mov -------------------------
+    // The generic 'cream_chajja_academic' block that stood here carried Indian Overseas
+    // Bank branding and heavy brown timber window surrounds. The 360 footage taken from
+    // the road in front shows neither: the building is a four-storey white plastered
+    // block, filthy with rain staining, with small grilled windows under thin concrete
+    // chajjas, large blank stretches of wall, a terracotta skirting at the base and a
+    // plain parapet. The old block is DELETED, not re-skinned.
+    const vishwakarma = buildVishwakarmaBhawan({
+      root,
+      mats,
+      rect: [-150, 66, -118, 81]
     });
-
-    // Exact Photo 16_34 Exterior Details:
-    // 1) Dark-plum stairwell grille column on right of ATM
-    const plumShaft = new THREE.Mesh(new THREE.BoxGeometry(2.6, 14.8, 0.55), mats.cvRamanPlum);
-    plumShaft.position.set(-119.4, 7.55, 81.1);
-    const shaftGrille = new THREE.Mesh(new THREE.BoxGeometry(1.9, 13.8, 0.6), mats.chromeMetal);
-    shaftGrille.position.set(-119.4, 7.4, 81.12);
-    // 2) Twin Official Royal-Blue Indian Overseas Bank & ATM Signboards above recessed South Bays!
-    const iobMainSign = new THREE.Mesh(
-      new THREE.BoxGeometry(6.8, 0.96, 0.14),
-      mats.makeSignBoardMaterial(
-        'इण्डियन ओवरसीज बैंक • Indian Overseas Bank',
-        'YMCA FARIDABAD BRANCH (CODE 1466) • IFSC: IOBA0001466',
-        '#164187',
-        '#ffffff',
-        '#93c5fd',
-        true
-      )
-    );
-    iobMainSign.rotation.y = Math.PI;
-    iobMainSign.position.set(-137.5, 3.35, 81.24);
-
-    const iobAtmSign = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 0.96, 0.14),
-      mats.makeSignBoardMaterial(
-        'ए.टी.एम  •  A T M',
-        'Indian Overseas Bank • 24x7 ATM & CDM',
-        '#164187',
-        '#ffffff',
-        '#38bdf8'
-      )
-    );
-    iobAtmSign.rotation.y = Math.PI;
-    iobAtmSign.position.set(-120.8, 3.35, 81.24);
-    root.add(plumShaft, shaftGrille, iobMainSign, iobAtmSign);
-
-    // Furnish Full Indian Overseas Bank Branch + 24x7 ATM Vestibule Inside!
-    this.props.furnishIndianOverseasBank(
-      bankBldg.group,
-      -149.5,
-      -118.5,
-      66.5,
-      80.5,
-      bankBldg.floorY,
-      bankBldg.ceilY
+    // interior stays enterable: classrooms on the ground floor of the same envelope
+    this.props.furnishClassroom(
+      vishwakarma.group, -149, -119, 67, 80, 0.95, 0.95 + 3.55, false
     );
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
@@ -1435,7 +1391,7 @@ export class CampusBuilder {
       floors: 3,
       plinthH: 0.18,
       style: 'cream_chajja_academic',
-      label: 'Vishwakarma Bhawan (CCSD — B.Voc / D.Voc)',
+      label: 'CCSD Workshop Block',
       entranceSide: 'north',
       doorWidth: 4.0,
       rooftopSolar: true
@@ -1444,8 +1400,8 @@ export class CampusBuilder {
     const ccsdBanner = new THREE.Mesh(
       new THREE.BoxGeometry(9.6, 0.85, 0.12),
       mats.makeSignBoardMaterial(
-        'COMMUNITY COLLEGE OF SKILL DEVELOPMENT',
-        'VISHWAKARMA BHAWAN  •  B.Voc / D.Voc',
+        'WORKSHOP  •  SKILL DEVELOPMENT',
+        'CCSD PRACTICAL BLOCK',
         '#283868',
         '#ffffff',
         '#e2e8f0'

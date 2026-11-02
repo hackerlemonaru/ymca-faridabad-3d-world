@@ -153,7 +153,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
   {
     id: 'B13',
     shortLabel: 'IOB Bank, ATM & Academic Branch',
-    name: 'Indian Overseas Bank + 24x7 ATM & Academic / Admission Branch',
+    name: 'Vishwakarma Bhawan — Community College of Skill Development (B.Voc / D.Voc)',
     rect: [-150, 66, -118, 81],
     floors: 4,
     heightM: 14.8,
