@@ -432,3 +432,50 @@ the 11-tree grove moved with it (`GROVE_DZ = 20`) so it does not end up planted 
 
 The `v12-garden` camera was re-aimed to the t=26 s standing point, so the render is now a
 like-for-like against the photograph rather than a view from inside the bed.
+
+# v31 — the east side rebuilt to the section, and the west apron widened
+
+## Where the garden went wrong (again) and why
+
+The v30 fix moved the bed but kept it a **21 m deep lawn with a boundary 30 m out**. That
+is a field, not a garden. Rereading the 26 s frame as a *cross-section* instead of a plan
+gives the order the user described — "the boundary is near to road and footpath in mid":
+
+    B12  |  brick footpath  |  low brick bed with trees  |  road  |  red brick boundary + hedge
+
+Which means the world was missing **a road on the east flank entirely**. The bed had
+nothing to sit against, so the only way to place it was to make it enormous.
+
+## Rebuilt section (all in `ShriKrishnaBhawan.ts`)
+
+| element | from block face | width |
+|---|---|---|
+| brick footpath | 2.2 m | 4.2 m |
+| bed: retaining wall, soil, lawn, trees | 6.4 m | 7.0 m |
+| road, kerbs + white edge line | 13.4 m | 7.0 m |
+| boundary wall + hedge | 20.4 m | 0.45 m |
+| lawn beyond | — | 16 m |
+
+Bed runs z −2 … 20 (22 m) starting at the block, as the walk shows. Grove re-laid: 9 trees
+inside the 7 m strip.
+
+`check_b12`'s balcony heuristic was counting ground-level slabs (the new road, kerbs, soil
+bed) as balcony trays; it now ignores anything below y = 2.5 m, which is what a balcony
+cannot be.
+
+## West road (IMG_3076, main gate → Mother Dairy corner)
+
+The 4K frames show this is **not a kerbed two-lane road**: it is one broad apron of cracked
+concrete slab, wide enough to park a car broadside under the trees and still pass on the far
+side, with the trees and boundary wall along its west edge. Our 7.5 m kerbed paver strip is
+exactly what read as "so thin".
+
+Changed `west_exit` from 7.5 m paver to **14 m concrete apron**, widened entirely westward
+(east edge held at −158.5) so every building footprint keeps its clearance — verified by
+`check_b12`: 0 meshes on a carriageway, 4358 meshes / 51 slabs.
+
+## Still rough
+
+* the apron's concrete reads blown-out white in the render — needs a real slab texture and
+  a darker measured tone
+* the ground beyond the road is very dark; the campus ground material is wrong there
