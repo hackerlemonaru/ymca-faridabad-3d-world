@@ -628,7 +628,7 @@ export class MaterialLibrary {
     // are clean pale poured concrete, read from the shadow under each nosing rather than
     // from any surface pattern.
     this.concreteStepTread = new THREE.MeshStandardMaterial({
-      color: 0xc8bda9,
+      color: 0xbdb2a0,
       roughness: 0.94,
       metalness: 0.0
     });
