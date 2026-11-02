@@ -144,6 +144,10 @@ def main() -> None:
         # Surface the page's own console: the [pbr] line and the postfx diagnostic are how a
         # capture tells you whether it actually rendered the textured, AO'd frame.
         p.on("console", lambda m: print("CONSOLE", m.type, m.text[:300], flush=True))
+        # A 404 in the page console does not say WHICH asset. This does. Any line here is a
+        # real missing file, not a style complaint.
+        p.on("response", lambda r: print("HTTP404", r.url.split("5173")[-1], flush=True)
+             if r.status >= 400 else None)
         p.goto(URL, wait_until="domcontentloaded", timeout=600000)
         p.wait_for_function(
             "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
