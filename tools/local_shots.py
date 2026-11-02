@@ -54,17 +54,17 @@ SHOTS = [
     # flank with the bed/road/boundary on the near-left and the block on the right
     # FLICKER TEST: two frames 20 mm apart. Any pixel that changes between them is a
     # depth-fighting artefact, not parallax at that distance.
-    {"name": "v12-flicker-a", "pos": [-131.0, 1.80, 88.0], "look": [-145.0, 7.0, 77.0]},
-    {"name": "v12-flicker-b", "pos": [-131.02, 1.80, 88.0], "look": [-145.02, 7.0, 77.0]},
+    {"name": "v12-flicker-a", "pos": [-131, 1.8, 83], "look": [-145, 7, 72]},
+    {"name": "v12-flicker-b", "pos": [-131.02, 1.8, 83], "look": [-145.02, 7, 72]},
     # CLOSE-UPS. At 900x520 across a 32 m block a window is 2-3 px, which is why six
     # passes of "fixing" it produced nothing. These frame ONE element at 4-8 m.
-    {"name": "v12-vk-window", "pos": [-140.0, 2.90, 81.5], "look": [-140.0, 2.90, 77.0]},
-    {"name": "v12-vk-entrance", "pos": [-136.0, 2.20, 84.5], "look": [-136.0, 2.20, 77.0]},
-    {"name": "v12-vk-steps", "pos": [-136.0, 1.35, 83.4], "look": [-136.0, 0.55, 77.0], "fov": 55},
-    {"name": "v12-vk-plinth", "pos": [-143.5, 0.85, 81.2], "look": [-148.0, 0.75, 77.2], "fov": 60},
+    {"name": "v12-vk-window", "pos": [-140, 2.9, 76.5], "look": [-140, 2.9, 72]},
+    {"name": "v12-vk-entrance", "pos": [-136, 2.2, 79.5], "look": [-136, 2.2, 72]},
+    {"name": "v12-vk-steps", "pos": [-136, 1.35, 78.4], "look": [-136, 0.55, 72], "fov": 55},
+    {"name": "v12-vk-plinth", "pos": [-143.5, 0.85, 76.2], "look": [-148, 0.75, 72.2], "fov": 60},
     # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
-    {"name": "v12-vishwakarma", "pos": [-131.0, 1.80, 88.0], "look": [-145.0, 7.0, 77.0]},
-    {"name": "v12-vishwakarma-end", "pos": [-134.0, 1.70, 89.0], "look": [-136.0, 9.5, 77.0]},
+    {"name": "v12-vishwakarma", "pos": [-131, 1.8, 83], "look": [-145, 7, 72]},
+    {"name": "v12-vishwakarma-end", "pos": [-134, 1.7, 84], "look": [-136, 9.5, 72]},
   {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.6, 1.68, 2.0], "look": [-118.0, 1.45, 30.0]},

@@ -249,17 +249,29 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // real podium you can walk round, not a 300 mm skirting. The first pass had it at
   // 0.34 m all round, which is why the base "came out very less".
   const plinthOut = 0.45;
-  const plinthFace = add(new THREE.Mesh(
-    new THREE.BoxGeometry(W + plinthOut * 2, plinthH, D + plinthOut * 2), plinthFaceMat));
-  plinthFace.position.set(cx, plinthH / 2, cz);
+  const bandH = 0.60;
+  const baseH = plinthH - bandH;
+  const plinthBase = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + plinthOut * 2, baseH, D + plinthOut * 2), plinthFaceMat));
+  plinthBase.position.set(cx, baseH / 2, cz);
+  const bandMat = new THREE.MeshStandardMaterial({ map: tileMap(), roughness: 0.88, metalness: 0 });
+  bandMat.map!.repeat.set((W + D) / 2.4, bandH / 1.2);
+  const plinthBand = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + plinthOut * 2 + 0.02, bandH, D + plinthOut * 2 + 0.02), bandMat));
+  plinthBand.position.set(cx, baseH + bandH / 2, cz);
+  // projecting red coping, the dark line you see running round the base in the footage
+  const coping = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + plinthOut * 2 + 0.14, 0.09, D + plinthOut * 2 + 0.14),
+    new THREE.MeshStandardMaterial({ color: 0x8d3a2c, roughness: 0.85 })));
+  coping.position.set(cx, plinthH + 0.045, cz);
 
   const podium = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + 0.5, plinthH, 1.15), plinthFaceMat));
   podium.position.set(cx, plinthH / 2, maxZ + 0.5 + 0.575);
 
   const ledge = add(new THREE.Mesh(
-    new THREE.BoxGeometry(W + plinthOut * 2 + 0.10, 0.06, D + plinthOut * 2 + 0.10), tileMat));
-  ledge.position.set(cx, plinthH + 0.03, cz);
+    new THREE.BoxGeometry(W + plinthOut * 2, 0.05, D + plinthOut * 2), tileMat));
+  ledge.position.set(cx, plinthH + 0.025, cz);
   // The podium ledge is 1.27 m deep against the main ledge's 16 m, so sharing one tiled
   // material turned it into stripes. It gets its own material at its own repeat.
   const podiumTileMat = new THREE.MeshStandardMaterial({
@@ -538,12 +550,11 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const stepZ1 = landZ1 + rises * going;   // front edge of the bottom tread
   for (let s = 0; s < rises; s++) {
     const top = rise * (s + 1);
-    const z0 = landZ1 + s * going;
-    const z1 = stepZ1;
-    const t = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, top, z1 - z0), treadMat));
-    t.position.set(entX, top / 2, (z0 + z1) / 2);
-    const nos = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.04, 0.06), nosingMat));
-    nos.position.set(entX, top - 0.02, z0 + 0.03);
+    const zFront = stepZ1 - s * going;   // lowest tread furthest out
+    const t = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, top, zFront - landZ1), treadMat));
+    t.position.set(entX, top / 2, (landZ1 + zFront) / 2);
+    const nos = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.045, 0.06), nosingMat));
+    nos.position.set(entX, top - 0.022, zFront - 0.03);
   }
   // side cheeks, following the flight
   for (const sx of [-(stepW / 2 + 0.13), stepW / 2 + 0.13]) {
