@@ -95,9 +95,9 @@ function grilleMap(): THREE.CanvasTexture {
   c.height = H;
   const g = c.getContext('2d')!;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = '#c9bda2';
-  g.lineWidth = 4;
-  for (let x = 10; x < W; x += 17) {
+  g.strokeStyle = '#d8cdb4';
+  g.lineWidth = 7;
+  for (let x = 14; x < W; x += 30) {
     g.beginPath();
     g.moveTo(x, 0);
     g.lineTo(x, H);
@@ -446,8 +446,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       const by = plinthH + f * floorH;
       const proj = 1.35;
 
-      const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.20, proj), mats.concrete));
-      slab.position.set(bx0 + balconyW / 2, by + 0.10, maxZ + proj / 2);
+      const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.26, proj), mats.concrete));
+      slab.position.set(bx0 + balconyW / 2, by + 0.13, maxZ + proj / 2);
       // thin front fascia, white
       const fascia = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.34, 0.10), plasterUpper));
       fascia.position.set(bx0 + balconyW / 2, by + 0.05, maxZ + proj - 0.05);
@@ -458,15 +458,15 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       }
       // steel tube railing: top rail + posts + a mid rail
       const railY = by + 0.20 + 0.95;
-      const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balconyW, 8), mats.chromeMetal));
+      const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, balconyW, 8), mats.chromeMetal));
       top.rotation.z = Math.PI / 2;
       top.position.set(bx0 + balconyW / 2, railY, maxZ + proj - 0.06);
-      const mid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, balconyW, 8), mats.chromeMetal));
+      const mid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balconyW, 8), mats.chromeMetal));
       mid.rotation.z = Math.PI / 2;
       mid.position.set(bx0 + balconyW / 2, by + 0.20 + 0.48, maxZ + proj - 0.06);
       for (let k = 0; k <= 5; k++) {
         const px = bx0 + (balconyW * k) / 5;
-        const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 6), mats.chromeMetal));
+        const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.95, 6), mats.chromeMetal));
         post.position.set(px, by + 0.20 + 0.475, maxZ + proj - 0.06);
       }
     }
@@ -499,7 +499,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   }
 
   // canopy slab on two columns
-  const canopy = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 1.6, 0.28, porchD + 0.5), mats.concrete));
+  const canopy = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 1.6, 0.30, porchD + 0.5), plasterUpper));
   canopy.position.set(entX, plinthH + 3.15, maxZ + porchD / 2);
   for (const dx of [-(porchW / 2 + 0.5), porchW / 2 + 0.5]) {
     const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.30, plinthH + 3.15, 0.30), mats.concrete));
