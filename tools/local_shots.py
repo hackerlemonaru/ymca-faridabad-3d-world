@@ -89,6 +89,7 @@ RENDER = """(s) => {
   // directly skips N8AO ambient occlusion and bloom -- and AO is the single effect that
   // makes blocky geometry read as solid. Every earlier capture bypassed it, which is why
   // renders looked flatter than the live game.
+  console.log('POSTFX', w.postFx ? (w.postFx.composer ? 'composer' : 'object-no-composer') : 'null');
   if (w.postFx && w.postFx.composer) {
     w.postFx.composer.setSize(gl2W(), gl2H());
     w.postFx.composer.render();
@@ -140,6 +141,9 @@ def main() -> None:
         vw, vh = (640, 370) if FAST else (900, 520)
         p = b.new_page(viewport={"width": vw, "height": vh})
         p.on("pageerror", lambda e: print("PAGEERROR", str(e)[:300], flush=True))
+        # Surface the page's own console: the [pbr] line and the postfx diagnostic are how a
+        # capture tells you whether it actually rendered the textured, AO'd frame.
+        p.on("console", lambda m: print("CONSOLE", m.type, m.text[:300], flush=True))
         p.goto(URL, wait_until="domcontentloaded", timeout=600000)
         p.wait_for_function(
             "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
