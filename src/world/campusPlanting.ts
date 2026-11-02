@@ -144,7 +144,7 @@ export function buildCampusPlanting(): TreePlacement[] {
   // north-east corner on open paving, not beside the retaining wall), so the grove moves
   // with it. Leaving these where they were would plant eleven trees in the middle of the
   // new plaza.
-  const GROVE_DZ = 14.0;
+  const GROVE_DZ = 20.0;
   const grove: Array<[number, number, TreeSpecies, number]> = [
     // inside the bed: x -118..-101, z 13..33  (21 m x 23 m)
     [-116.0, 1.0, 'peepal', 1.5],

@@ -1218,13 +1218,18 @@ function buildGrounds(
     // t≈44-56, narrowing to the walk. So the whole bed is TRANSLATED 14 m south along the
     // flank — same accepted 23 m length, shifted forward — and the ground it used to stand
     // on becomes the paving that is actually there.
-    const GARDEN_SHIFT = 14.0;
+    const GARDEN_SHIFT = 20.0;
     // LENGTH: about 60 % of the flank, measured off the walk. The footage's bed ends
     // part-way down the block (g54_t: the return pier and the wall stop, then open
     // ground), so 42 m was roughly double. 23 m, now ending with the block at z=35.
     // WIDTH: wider than the first pass — the lawn runs 21 m back from the retaining wall.
-    const gz0 = B.minZ + 1.0 + GARDEN_SHIFT;   // 12
-    const gz1 = B.maxZ - 15.0 + GARDEN_SHIFT;  // 34  (23 m, ending at the south end)
+    // 20 m, not 14: walking the source at ~1.2 m/s from the t=26 s standing point to the
+    // moment the retaining wall is alongside (t≈44 s) is about 20 m of plaza, and that is
+    // how far ahead of the corner the bed has to start. It now runs 23 m from z=18 and
+    // finishes 6 m past the block's south end, which is what the t=48-56 s frames show —
+    // the wall is still there once the building has run out.
+    const gz0 = B.minZ + 1.0 + GARDEN_SHIFT;   // 18
+    const gz1 = B.maxZ - 15.0 + GARDEN_SHIFT;  // 41  (23 m)
     const walkX0 = B.maxX + 2.6;       // -126.4
     const walkX1 = B.maxX + 9.0;       // -120   retaining-wall line
     const lawnX1 = B.maxX + 30.0;      // -99    back boundary
