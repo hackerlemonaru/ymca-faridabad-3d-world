@@ -500,3 +500,44 @@ its full depth. `check_b12` PASSED, 4355 meshes / 51 slabs.
 **Lesson recorded:** I have now twice "corrected" this garden without checking the change
 against the photograph before rendering. The bed's neighbours — what is on each side of it —
 come first, before its dimensions.
+
+# v33 — Vishwakarma Bhawan rebuilt from IMG_3078
+
+## What was there
+
+A generic `cream_chajja_academic` shell at [-150, 66, -118, 81] carrying **Indian Overseas
+Bank** signage, a plum stair shaft, and heavy dark-timber window surrounds. None of that is
+in the footage. Deleted, not re-skinned.
+
+## What the footage shows (frames in `video-analysis/vishwakarma/`)
+
+- **Four** storeys over a raised plinth
+- white-to-bone plaster, **filthy** — grey-brown rain streaks from the parapet, from under
+  every window head and from the pipes; the bottom metre is a spalled dark band
+- a terracotta-red painted skirting along the base
+- **small, high-set windows with horizontal-bar steel grilles** under thin concrete
+  chajjas — not timber surrounds
+- wide piers between windows and **whole blank bays**, especially at the ends
+- nearly blank end elevations with the windows grouped round the stair core, which is
+  also where the pipe is and where the staining is worst
+- plain concrete parapet, no cornice, no banding
+- AC outdoor units standing on the ground against the wall
+
+## Built
+
+New module `src/world/buildings/VishwakarmaBhawan.ts` (4 floors, 3.55 m, plinth 0.95 m):
+
+- two-tone plaster — the lower 1.6 storeys use a grubbier canvas map
+- 3.9 m bays with ~22 % of them blank, so the elevation is not a curtain wall
+- canvas grille texture (horizontal bars + end posts) instead of geometry
+- decay band, terracotta skirting, concrete coping parapet
+- entrance porch with canopy, columns, shutter and steps, plus a plain sign board
+- AC units and a pipe riser with a stain decal on the west end
+
+`check_b12` PASSED. The old `B15` block was relabelled "CCSD Workshop Block" so two blocks
+do not both claim to be Vishwakarma Bhawan — **this needs confirming with the user**.
+
+## Known gap vs the photographs
+
+The staining is still far too light, and the windows want deeper reveals with darker
+grilles. Both are one more material pass.
