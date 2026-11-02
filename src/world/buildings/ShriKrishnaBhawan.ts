@@ -1210,12 +1210,21 @@ function buildGrounds(
   // It runs the length of the flank and stops with the building: the first pass was 34 m
   // (a stub) and the second 56 m, which ran past both ends of the block.
   {
+    // POSITION — this is the correction (image-7, 360 walk t=26 s).
+    // The bed used to START at the building's north-east corner (z = -2), so at the
+    // corner you were already standing beside it. The footage says the opposite: at t=26 s
+    // you are on a wide open brick plaza with the bed a good twenty metres ahead, and you
+    // walk most of the plaza (t=26-40) before the retaining wall comes up alongside at
+    // t≈44-56, narrowing to the walk. So the whole bed is TRANSLATED 14 m south along the
+    // flank — same accepted 23 m length, shifted forward — and the ground it used to stand
+    // on becomes the paving that is actually there.
+    const GARDEN_SHIFT = 14.0;
     // LENGTH: about 60 % of the flank, measured off the walk. The footage's bed ends
     // part-way down the block (g54_t: the return pier and the wall stop, then open
-    // ground), so 42 m was roughly double. 23 m from the entrance end.
+    // ground), so 42 m was roughly double. 23 m, now ending with the block at z=35.
     // WIDTH: wider than the first pass — the lawn runs 21 m back from the retaining wall.
-    const gz0 = B.minZ + 1.0;          // -2
-    const gz1 = B.maxZ - 15.0;         // 20   (23 m, ~60 % of the 38 m flank)
+    const gz0 = B.minZ + 1.0 + GARDEN_SHIFT;   // 12
+    const gz1 = B.maxZ - 15.0 + GARDEN_SHIFT;  // 34  (23 m, ending at the south end)
     const walkX0 = B.maxX + 2.6;       // -126.4
     const walkX1 = B.maxX + 9.0;       // -120   retaining-wall line
     const lawnX1 = B.maxX + 30.0;      // -99    back boundary
@@ -1223,6 +1232,13 @@ function buildGrounds(
     const wallT = 0.36;
 
     slab(walkX1 - walkX0, gz1 - gz0, (walkX0 + walkX1) * 0.5, (gz0 + gz1) * 0.5, 0.02, mats.paverBrickRed);
+
+    // THE PLAZA the bed vacated. At t=26-40 s the whole north-east corner is one open
+    // field of red-brick paving, wide enough that the bed reads as an island across it
+    // rather than a wall at your shoulder. Without this the vacated strip would be bare
+    // campus ground and the bed would still look shoved against the corner.
+    slab(lawnX1 - walkX0, gz0 - (B.minZ + 1.0),
+         (walkX0 + lawnX1) * 0.5, (B.minZ + 1.0 + gz0) * 0.5, 0.02, mats.paverBrickRed);
 
     // Raised lawn: a soil body with a grass top, because behind the wall the ground is
     // genuinely higher than the paving in the footage.
@@ -1348,6 +1364,9 @@ function buildGrounds(
     lid(walkX0 + 2.6, cz + 1.0, 0.70, mats.concrete, 0.05);
     lid(walkX0 + 2.6, cz + 1.0, 0.52, mats.chromeMetal, 0.065);
     lid(walkX0 + 2.0, gz0 + 5.0, 0.62, mats.concrete);
+    // service lids out on the open plaza — the 26 s frame has two in the near foreground
+    lid(walkX0 + 3.4, B.minZ + 7.0, 0.78, mats.concrete);
+    lid(walkX0 + 9.0, B.minZ + 11.5, 0.66, mats.chromeMetal, 0.055);
   }
 
   // NO BOUNDARY WALL HERE. A 2.2 m red-brick wall with a champagne coping used to be

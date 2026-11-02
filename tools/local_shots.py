@@ -48,7 +48,9 @@ SHOTS = [
     # the east garden precinct (image-17): brick planter wall, raised lawn, card-canopy trees
     # the garden, from the camera position of the 360 walk at t=50 s: standing on the
     # brick walk with the raised lawn on the left and the block on the right
-    {"name": "v12-garden", "pos": [-123.0, 1.75, 4.0], "look": [-122.5, 1.9, 30]},
+    # matched to the 360 walk at t=26 s: standing on the open plaza at the block's
+    # north-east corner, looking down the flank, bed a good distance ahead
+    {"name": "v12-garden", "pos": [-123.2, 1.68, 1.5], "look": [-123.8, 1.85, 26]},
     {"name": "v12-garden-2", "pos": [-112, 3.0, 40.0], "look": [-113, 2.6, 6]},
     {"name": "v12-west-road-n", "pos": [-161, 2.3, 6.0], "look": [-162, 2.0, -24]},
     {"name": "v12-west-road-s", "pos": [-161, 2.3, 6.0], "look": [-160, 2.2, 44]},

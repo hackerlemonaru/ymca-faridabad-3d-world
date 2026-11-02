@@ -140,8 +140,13 @@ export function buildCampusPlanting(): TreePlacement[] {
   // (360 walk, t=38-54 s). Mature trees at irregular spacing, a couple of them close
   // together, a couple standing alone. Deliberately NOT an avenue: the footage shows a
   // loose grove, and even spacing is what made the first attempt read as a plantation.
+  // The bed was translated 14 m south (see ShriKrishnaBhawan: the 26 s frame puts the
+  // north-east corner on open paving, not beside the retaining wall), so the grove moves
+  // with it. Leaving these where they were would plant eleven trees in the middle of the
+  // new plaza.
+  const GROVE_DZ = 14.0;
   const grove: Array<[number, number, TreeSpecies, number]> = [
-    // inside the bed: x -118..-101, z -1..19  (23 m x 21 m)
+    // inside the bed: x -118..-101, z 13..33  (21 m x 23 m)
     [-116.0, 1.0, 'peepal', 1.5],
     [-109.5, 0.0, 'neem', 1.2],
     [-103.0, 2.5, 'gulmohar', 1.1],
@@ -154,7 +159,8 @@ export function buildCampusPlanting(): TreePlacement[] {
     [-115.5, 17.5, 'neem', 1.35],
     [-108.0, 18.0, 'gulmohar', 1.2]
   ];
-  for (const [x, z, species, scale] of grove) {
+  for (const [x, z0Raw, species, scale] of grove) {
+    const z = z0Raw + GROVE_DZ;
     placements.push({
       x: x + (rnd(x * 3.1 + z) - 0.5) * 1.6,
       z: z + (rnd(x * 5.7 + z * 2.3) - 0.5) * 1.8,
