@@ -83,6 +83,15 @@ def main() -> None:
         if a == "--only":
             only = args[i + 1]
     only = os.environ.get("SHOT_ONLY") or only
+
+    # SHOT_GROUP="i/n" renders every nth shot starting at i. The full pass is CPU-bound in
+    # SwiftShader and a still does not care which process draws it, so the fastest way to
+    # get a whole set is n processes in parallel — on the 6-core VPS that is a ~3x wall
+    # clock win for 3x the peak RAM (each Chromium + scene is ~2 GB).
+    group = os.environ.get("SHOT_GROUP") or ""
+    gi = gn = None
+    if "/" in group:
+        gi, gn = (int(x) for x in group.split("/", 1))
     os.makedirs(OUT, exist_ok=True)
     with sync_playwright() as pw:
         b = pw.chromium.launch(
@@ -104,10 +113,12 @@ def main() -> None:
             timeout=600000,
         )
         print("world ready", flush=True)
-        for shot in SHOTS:
+        for idx, shot in enumerate(SHOTS):
             if only and only not in shot["name"]:
                 continue
             if FAST and not any(k in shot["name"] for k in FAST_KEEP):
+                continue
+            if gi is not None and idx % gn != gi:
                 continue
             res = p.evaluate(RENDER, shot)
             png = base64.b64decode(res["png"].split(",", 1)[1])
