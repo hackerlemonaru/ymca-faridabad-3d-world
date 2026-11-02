@@ -1356,14 +1356,17 @@ export class CampusBuilder {
     // block, filthy with rain staining, with small grilled windows under thin concrete
     // chajjas, large blank stretches of wall, a terracotta skirting at the base and a
     // plain parapet. The old block is DELETED, not re-skinned.
+    // PULLED BACK 4 m from the road. At z = 81 the entrance steps and the podium landed
+    // on the Gate-2 carriageway (which starts at 81.6). The block now ends at z = 77, the
+    // entrance projects to ~80.6, and the road is clear.
     const vishwakarma = buildVishwakarmaBhawan({
       root,
       mats,
-      rect: [-150, 66, -118, 81]
+      rect: [-150, 62, -118, 77]
     });
     // interior stays enterable: classrooms on the ground floor of the same envelope
     this.props.furnishClassroom(
-      vishwakarma.group, -149, -119, 67, 80, 0.95, 0.95 + 3.55, false
+      vishwakarma.group, -149, -119, 63, 76, 1.05, 1.05 + 3.55, false
     );
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---

@@ -214,6 +214,12 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
 
   const maroon = new THREE.MeshStandardMaterial({ color: MAROON, roughness: 0.82 });
   const creamFrame = new THREE.MeshStandardMaterial({ color: CREAM_FRAME, roughness: 0.8 });
+  // MATTE glazing. `mats.glassWindow` is a semi-reflective material and on a wall of
+  // windows it made the whole elevation shimmer and crawl as the camera moved. The real
+  // windows here are dark and dirty — you cannot see a reflection in them at all.
+  const matteGlass = new THREE.MeshStandardMaterial({
+    color: 0x2f3439, roughness: 0.88, metalness: 0.0
+  });
   const grilleTex = grilleMap();
   const grilleMat = new THREE.MeshStandardMaterial({
     map: grilleTex, transparent: true, alphaTest: 0.3, roughness: 0.65,
@@ -229,11 +235,24 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
 
   /* ---------------------------------------------------------------- plinth */
   // Face: whitewashed, peeled, dark at the bottom. Top: red terracotta tiles.
-  const plinthFace = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.34, plinthH, D + 0.34), plinthFaceMat));
+  // 1.15 m projection on the road side, 0.45 elsewhere: the plinth in the footage is a
+  // real podium you can walk round, not a 300 mm skirting. The first pass had it at
+  // 0.34 m all round, which is why the base "came out very less".
+  const plinthOut = 0.45;
+  const plinthFace = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + plinthOut * 2, plinthH, D + plinthOut * 2), plinthFaceMat));
   plinthFace.position.set(cx, plinthH / 2, cz);
 
-  const ledge = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.44, 0.05, D + 0.44), tileMat));
-  ledge.position.set(cx, plinthH + 0.025, cz);
+  const podium = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.5, plinthH, 1.15), plinthFaceMat));
+  podium.position.set(cx, plinthH / 2, maxZ + 0.5 + 0.575);
+
+  const ledge = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + plinthOut * 2 + 0.10, 0.06, D + plinthOut * 2 + 0.10), tileMat));
+  ledge.position.set(cx, plinthH + 0.03, cz);
+  const podiumLedge = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + 0.62, 0.06, 1.27), tileMat));
+  podiumLedge.position.set(cx, plinthH + 0.03, maxZ + 0.5 + 0.575);
 
   /* ------------------------------------------------------- walls with voids */
   // The NORTH face carries the gate, so it is built as segmented panels around the
@@ -257,12 +276,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     if (f === 0) {
       openings.push([minX + entranceBay * step + 0.4, minX + entranceBay * step + step - 0.4]);
     }
-    if (f >= 1) {
-      for (const b of balconyBays) {
-        const bx0 = minX + b * step + (step - balconyW) / 2;
-        openings.push([bx0, bx0 + balconyW]);
-      }
-    }
+    // no voids for balconies: they CANTILEVER off a continuous wall (75 s frame)
     // build vertical piers between openings, full storey height
     let cursor = minX;
     const sorted = openings.slice().sort((a, b) => a[0] - b[0]);
@@ -366,7 +380,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       m.position.set(x + dx, y + dy, faceZ - dir * 0.06);
     }
     // glass
-    const glass = add(new THREE.Mesh(new THREE.BoxGeometry(subW - 0.1, subH - 0.1, 0.02), mats.glassWindow));
+    const glass = add(new THREE.Mesh(new THREE.BoxGeometry(subW - 0.1, subH - 0.1, 0.02), matteGlass));
     glass.position.set(x, y, faceZ - dir * 0.10);
 
     // vertical-bar grille, in front of the glass
@@ -388,60 +402,72 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       windowUnit(x, sillY(f), 1);
     }
   }
-  // rear face — same rhythm, simpler
+  // REAR / SIDE faces use a DIFFERENT window: wider, shorter, rust-brown framed, with a
+  // thin concrete chajja hood over it (135 s and 155 s frames). The building really does
+  // have two treatments, and using the entrance treatment everywhere is what made the
+  // first pass look wrong from every angle.
+  const rustFrame = new THREE.MeshStandardMaterial({ color: 0x7a5c46, roughness: 0.85 });
+  const rearW = 1.75;
+  const rearH = 1.25;
   for (let f = 0; f < floors; f++) {
+    const y = plinthH + f * floorH + 1.15 + rearH / 2;
     for (let b = 0; b < nBays; b++) {
       const x = minX + b * step + step / 2;
-      const m = add(new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.12),
-        new THREE.MeshStandardMaterial({ color: 0x33302c, roughness: 1 })));
-      m.position.set(x, sillY(f), minZ + 0.06);
-      const g2 = add(new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), grilleMat));
-      g2.position.set(x, sillY(f), minZ - 0.02);
+      const hole = add(new THREE.Mesh(new THREE.BoxGeometry(rearW, rearH, 0.10),
+        new THREE.MeshStandardMaterial({ color: 0x272421, roughness: 1 })));
+      hole.position.set(x, y, minZ + 0.05);
+      const gl = add(new THREE.Mesh(new THREE.BoxGeometry(rearW - 0.16, rearH - 0.16, 0.02), matteGlass));
+      gl.position.set(x, y, minZ - 0.01);
+      for (const [w, h, dx, dy] of [
+        [rearW, 0.09, 0, rearH / 2 - 0.045],
+        [rearW, 0.09, 0, -rearH / 2 + 0.045],
+        [0.09, rearH, -rearW / 2 + 0.045, 0],
+        [0.09, rearH, rearW / 2 - 0.045, 0]
+      ] as Array<[number, number, number, number]>) {
+        const fr = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), rustFrame));
+        fr.position.set(x + dx, y + dy, minZ - 0.03);
+      }
+      const g2 = add(new THREE.Mesh(new THREE.PlaneGeometry(rearW - 0.1, rearH - 0.1), grilleMat));
+      g2.position.set(x, y, minZ - 0.09);
       g2.rotation.y = Math.PI;
+      // the hood
+      const hood = add(new THREE.Mesh(new THREE.BoxGeometry(rearW + 0.55, 0.09, 0.55), mats.concrete));
+      hood.position.set(x, y + rearH / 2 + 0.20, minZ - 0.26);
     }
   }
 
   /* --------------------------------------------------------------- balconies */
-  // Recessed (inward), as in image-15: the opening is cut back a full bay, the floor
-  // and soffit are deep white slabs, and a solid parapet with a steel tube railing
-  // closes the front.
+  // PROJECTING, not recessed. The 75 s frame looks up at white slab boxes cantilevered
+  // off the face with a thin steel-tube railing on top and a deep shadow beneath — the
+  // inward/recessed version I built first appears nowhere in the footage.
   for (let f = 1; f < floors; f++) {
     for (const b of balconyBays) {
       const bx0 = minX + b * step + (step - balconyW) / 2;
       const by = plinthH + f * floorH;
+      const proj = 1.35;
 
-      // floor slab
-      const floorSlab = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.18, balconyDepth), mats.concrete));
-      floorSlab.position.set(bx0 + balconyW / 2, by + 0.09, maxZ - balconyDepth / 2);
-      // soffit slab
-      const soffit = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.20, balconyDepth), mats.concrete));
-      soffit.position.set(bx0 + balconyW / 2, by + floorH - 0.10, maxZ - balconyDepth / 2);
+      const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.20, proj), mats.concrete));
+      slab.position.set(bx0 + balconyW / 2, by + 0.10, maxZ + proj / 2);
+      // thin front fascia, white
+      const fascia = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.34, 0.10), plasterUpper));
+      fascia.position.set(bx0 + balconyW / 2, by + 0.05, maxZ + proj - 0.05);
       // side cheeks
       for (const dx of [0, balconyW]) {
-        const cheek = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, floorH, balconyDepth), plasterUpper));
-        cheek.position.set(bx0 + dx, by + floorH / 2, maxZ - balconyDepth / 2);
+        const cheek = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, proj), plasterUpper));
+        cheek.position.set(bx0 + dx, by + 0.10, maxZ + proj / 2);
       }
-      // solid parapet at the face
-      // back panel so the recess reads as a room, not a hole onto a white filler
-      const back = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, floorH, 0.06),
-        new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 1 })));
-      back.position.set(bx0 + balconyW / 2, by + floorH / 2, maxZ - balconyDepth + 0.03);
-      const par = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.92, 0.16), plasterUpper));
-      par.position.set(bx0 + balconyW / 2, by + 0.18 + 0.46, maxZ - 0.08);
-      // steel tube railing on top of the parapet
-      const railY = by + 0.18 + 0.92 + 0.40;
+      // steel tube railing: top rail + posts + a mid rail
+      const railY = by + 0.20 + 0.95;
       const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balconyW, 8), mats.chromeMetal));
       top.rotation.z = Math.PI / 2;
-      top.position.set(bx0 + balconyW / 2, railY, maxZ - 0.08);
-      for (let k = 0; k <= 4; k++) {
-        const px = bx0 + (balconyW * k) / 4;
-        const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.45, 6), mats.chromeMetal));
-        post.position.set(px, by + 0.18 + 0.92 + 0.20, maxZ - 0.08);
-      }
-      // grille infill panel on some balconies (the "balcony with grills" in the footage)
-      if (b % 2 === 1) {
-        const inf = add(new THREE.Mesh(new THREE.PlaneGeometry(balconyW - 0.1, 0.95), grilleMat));
-        inf.position.set(bx0 + balconyW / 2, by + 0.18 + 0.5, maxZ - 0.2);
+      top.position.set(bx0 + balconyW / 2, railY, maxZ + proj - 0.06);
+      const mid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, balconyW, 8), mats.chromeMetal));
+      mid.rotation.z = Math.PI / 2;
+      mid.position.set(bx0 + balconyW / 2, by + 0.20 + 0.48, maxZ + proj - 0.06);
+      for (let k = 0; k <= 5; k++) {
+        const px = bx0 + (balconyW * k) / 5;
+        const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.95, 6), mats.chromeMetal));
+        post.position.set(px, by + 0.20 + 0.475, maxZ + proj - 0.06);
       }
     }
   }
@@ -490,13 +516,14 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // the fire-hose reel: red drum + red riser pipe, as at the entrance in the footage
   const reel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 16), mats.fireHydrantRed));
   reel.rotation.x = Math.PI / 2;
-  reel.position.set(entX - porchW / 2 - 0.9, plinthH + 2.3, maxZ + 0.16);
+  // RIGHT of the entrance when facing the door from the road (image-18 / 115 s frame).
+  reel.position.set(entX + porchW / 2 + 0.75, plinthH + 1.85, maxZ + 0.16);
   const riser = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, plinthH + 2.3, 8), mats.fireHydrantRed));
-  riser.position.set(entX - porchW / 2 - 0.9, (plinthH + 2.3) / 2, maxZ + 0.14);
+  riser.position.set(entX + porchW / 2 + 0.75, (plinthH + 1.85) / 2, maxZ + 0.14);
 
   // notice board beside the door
   const board = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.15, 0.05), mats.royalBlueAcp));
-  board.position.set(entX - porchW / 2 - 0.75, plinthH + 1.55, maxZ + 0.06);
+  board.position.set(entX - porchW / 2 - 0.75, plinthH + 1.35, maxZ + 0.06);
 
   // sign board over the canopy
   const sign = new THREE.Mesh(
