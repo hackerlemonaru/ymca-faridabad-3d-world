@@ -174,45 +174,91 @@ function ribbonDeck(
   }
 }
 
-/** A run of vertical stainless balusters under a top rail, following a curve. */
-function balusterRun(
+/**
+ * STAINLESS TUBE RAILING — HORIZONTAL FILL, not vertical balusters.
+ *
+ * This is measured off the footage, and it is the detail that was wrong for four rounds:
+ *   `video-analysis/B12-360/05_arc_ramp_and_tree.jpg` (t=23 s) shows the arc ramp railing
+ *   as a THICK top tube over a stack of about six evenly spaced HORIZONTAL tubes, carried
+ *   on slender vertical posts roughly every 2 m. The same construction appears on every
+ *   stair landing and flight in the tower at t=154-178 s.
+ *
+ * Earlier versions drew a vertical bar grille (`balusterRun`), which reads as a dense white
+ * picket and is what made the portico and the stair look like white piping.
+ *
+ * Follows an arbitrary polyline, so the same function builds a straight flight and a
+ * curved ramp balustrade.
+ */
+function tubeRailRun(
   pts: THREE.Vector3[],
   railH: number,
   mat: THREE.Material,
   group: THREE.Group,
-  step = 0.17
+  opts: { topR?: number; barR?: number; bars?: number; bottomGap?: number; postGap?: number } = {}
 ): void {
+  const topR = opts.topR ?? 0.030;
+  const barR = opts.barR ?? 0.017;
+  const bars = opts.bars ?? 6;
+  const bottomGap = opts.bottomGap ?? 0.16;
+  const postGap = opts.postGap ?? 2.0;
+
+  const span = railH - bottomGap;
+  const heights: number[] = [];
+  for (let i = 0; i < bars; i++) heights.push(bottomGap + (span * i) / (bars - 1));
+  heights[heights.length - 1] = railH;
+
+  // one continuous piece per polyline segment, per height
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i];
     const b = pts[i + 1];
     const len = a.distanceTo(b);
-    const n = Math.max(1, Math.round(len / step));
-    for (let k = 0; k < n; k++) {
-      const t = k / n;
-      const y = a.y + (b.y - a.y) * t;
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, railH, 5), mat);
-      bar.position.set(a.x + (b.x - a.x) * t, y + railH * 0.5, a.z + (b.z - a.z) * t);
-      bar.castShadow = true;
-      group.add(bar);
-    }
-  }
-  // top rail: one tube per segment, all sharing their end points, so the run is continuous
-  for (let i = 0; i < pts.length - 1; i++) {
-    const a = pts[i].clone().setY(pts[i].y + railH);
-    const b = pts[i + 1].clone().setY(pts[i + 1].y + railH);
+    if (len < 0.02) continue;
     const dir = new THREE.Vector3().subVectors(b, a);
-    const len = dir.length();
-    if (len < 1e-4) continue;
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, len * 1.02, 7), mat);
-    tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-    tube.position.copy(a).addScaledVector(dir, 0.5);
-    tube.castShadow = true;
-    group.add(tube);
-    // mid rail too: the footage shows a top rail plus one at half height
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, len * 1.02, 6), mat);
-    m.quaternion.copy(tube.quaternion);
-    m.position.copy(a).addScaledVector(dir, 0.5).setY(a.y + (b.y - a.y) * 0.5 + railH * 0.45);
-    group.add(m);
+    const yaw = Math.atan2(-dir.z, dir.x);
+    const tilt = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
+
+    heights.forEach((h, k) => {
+      const isTop = k === heights.length - 1;
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(isTop ? topR : barR, isTop ? topR : barR, len * 1.02, isTop ? 10 : 8),
+        mat
+      );
+      tube.position.set(
+        (a.x + b.x) * 0.5,
+        (a.y + b.y) * 0.5 + h * Math.cos(tilt),
+        (a.z + b.z) * 0.5
+      );
+      tube.rotation.order = 'YXZ';
+      tube.rotation.y = yaw;
+      tube.rotation.z = Math.PI * 0.5 + tilt;
+      tube.castShadow = true;
+      group.add(tube);
+    });
+  }
+
+  // slender vertical posts
+  const run: number[] = [0];
+  for (let i = 1; i < pts.length; i++) run.push(run[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const total = run[run.length - 1];
+  const nPosts = Math.max(1, Math.round(total / postGap));
+  for (let p = 0; p <= nPosts; p++) {
+    const target = (total * p) / nPosts;
+    let i = 1;
+    while (i < run.length - 1 && run[i] < target) i++;
+    const t = (target - run[i - 1]) / Math.max(1e-6, run[i] - run[i - 1]);
+    const a = pts[i - 1];
+    const b = pts[i];
+    const post = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, railH, 8),
+      mat
+    );
+    post.position.set(
+      a.x + (b.x - a.x) * t,
+      a.y + (b.y - a.y) * t + railH * 0.5,
+      a.z + (b.z - a.z) * t
+    );
+    post.castShadow = true;
+    group.add(post);
   }
 }
 
@@ -587,10 +633,10 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
         const nrm = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar((rampHalfW - 0.06) * edge);
         return new THREE.Vector3(p.x + nrm.x, topAt(i), p.z + nrm.z);
       });
-      // Vertical stainless balusters on a 170 mm pitch under a top rail and a mid rail.
-      // The footage railing is NOT three bare tubes: it is a bar grille, and the bare
-      // tubes were why the ramp balustrade read as white piping (image-15).
-      balusterRun(railPts, 1.06, mats.chromeMetal, group, 0.17);
+      // Horizontal tube railing — see `tubeRailRun`. The arc ramp in
+      // `05_arc_ramp_and_tree.jpg` (t=23 s) is a thick top tube over six evenly spaced
+      // horizontal bars on slender posts, and the earlier vertical grille was wrong.
+      tubeRailRun(railPts, 1.05, mats.chromeMetal, group);
     }
   };
 
@@ -618,7 +664,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
   //  * the landings cantilevered off the wall    -> two outer columns carry every landing
   //  * the "piers" were 5.6 m deep fin walls and read as a huge blank sienna slab
   //    -> 0.75 m square columns instead
-  //  * rails were three floating tubes          -> balusterRun() vertical bar grilles
+  //  * rails were three floating tubes          -> tubeRailRun() horizontal tube railing
   // =====================================================================
   // PLAN, finally read off the enlarged t=172 crop rather than guessed:
   //
@@ -778,16 +824,18 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));      group.add(nose);
     }
 
-    // Railing: vertical bar grille on both sides, exactly as in 03_north_stair_tower.jpg.
-    // Four floating tubes read as a smooth ribbon in every render (image-15).
+    // Railing: horizontal tube railing on BOTH sides of the flight, running the full pitch
+    // of the stairs. Measured off the tower frames (t=154-178 s): the bars follow the
+    // stringer line, the top tube is noticeably thicker than the fill bars, and the posts
+    // are unusually slender and sparse.
     for (const e of [-1, 1]) {
       const xr = flightCX + e * (flightW * 0.5 - 0.09);
-      balusterRun(
+      tubeRailRun(
         [new THREE.Vector3(xr, y0, z0), new THREE.Vector3(xr, y1, z1)],
-        1.05,
+        1.02,
         mats.chromeMetal,
         group,
-        0.15
+        { bars: 6, bottomGap: 0.15, postGap: 1.9 }
       );
     }
   };
@@ -811,8 +859,8 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       box(bayFace - 0.05, 0.34, landDeep + 0.06, outX((bayFace - 0.05) * 0.5), y - 0.30, zMid, mats.columnBandRust);
     }
 
-    // balustrade on the open edge of the landing
-    balusterRun(
+    // balustrade along the open edge of the landing, same horizontal-tube construction
+    tubeRailRun(
       [
         new THREE.Vector3(outX(bayFace - 0.26), y, zMid - landDeep * 0.5),
         new THREE.Vector3(outX(bayFace - 0.26), y, zMid + landDeep * 0.5)
@@ -820,7 +868,7 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       1.05,
       mats.chromeMetal,
       group,
-      0.15
+      { bars: 6, bottomGap: 0.15, postGap: 1.8 }
     );
   };
 
@@ -1107,9 +1155,10 @@ function buildGrounds(
       bx(0.03, ph, pw, B.maxX + 0.02, B.plinth + 2.3, pz, col);
     }
 
-    // concrete utility box with its steel lid, against the wall (in the frame at t=50 s)
-    bx(1.1, 0.9, 0.7, sideX - 0.2, 0.45, cz + 7.4, mats.concrete);
-    bx(1.15, 0.06, 0.75, sideX - 0.2, 0.92, cz + 7.4, mats.darkSteel);
+    // The concrete utility box with its dark steel lid is DELETED. In the footage it sits
+    // tight against the wall under the service window; here it ended up standing in the
+    // middle of the walk and reads as a stray crate (image-6). If it comes back it belongs
+    // flush against the render, not out on the paving.
   }
 
   // =====================================================================
