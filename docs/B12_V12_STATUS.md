@@ -406,3 +406,29 @@ Frames cut from the source video on the VPS and committed: `video-analysis/B12-3
 
 Removed the concrete utility box that was standing in the middle of the garden walk
 (image-6). It belongs flush against the render, not out on the paving.
+
+# v30 — the garden moved to where the walk actually puts it
+
+Frames pulled from the source at t = 20/24/26/30/34 and 36/40/44/48/52/56 s, committed
+under `video-analysis/B12-360/garden-26s/`.
+
+## What the footage says that we had wrong
+
+The bed started 1 m from the block's north-east corner. `t=26 s` says the opposite: you
+stand at that corner on a **wide open brick plaza**, the bed is a good distance down the
+flank, and you walk most of the plaza before the retaining wall comes alongside.
+
+Timing it rather than eyeballing it: from the t=26 s standing point to the moment the wall
+is beside the camera (t≈44 s) is about 18 s, so ~20 m of plaza at walking pace. And at
+t=48–56 s the wall and bed are still alongside once the block has run out — it continues
+past the south end.
+
+## Change
+
+`GARDEN_SHIFT = 20` translates the whole bed 20 m south, keeping the accepted 23 m length:
+z 18 → 41, finishing 6 m past the block. The ground it vacated becomes the plaza the
+footage shows (`slab(...)` over x walkX0…lawnX1, z −2…18), two service lids laid in it, and
+the 11-tree grove moved with it (`GROVE_DZ = 20`) so it does not end up planted in paving.
+
+The `v12-garden` camera was re-aimed to the t=26 s standing point, so the render is now a
+like-for-like against the photograph rather than a view from inside the bed.
