@@ -25,11 +25,14 @@ export default {
     const headers = new Headers(upstream.headers);
     headers.set('access-control-allow-origin', '*');
     headers.delete('content-security-policy');
+    // HTML gets a SHORT ttl on purpose. With 120 s, a deploy followed by a refresh looked
+    // like a failed deploy — the edge handed back the previous index.html and the page kept
+    // loading the old hashed bundle. 30 s keeps cache benefit without that confusion.
     headers.set(
       'cache-control',
       url.pathname.startsWith('/assets/')
         ? 'public, max-age=31536000, immutable'
-        : 'public, max-age=120'
+        : 'public, max-age=30, must-revalidate'
     );
 
     return new Response(upstream.body, {
