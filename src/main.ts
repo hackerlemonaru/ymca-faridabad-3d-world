@@ -84,7 +84,13 @@ async function bootstrap() {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xcfe1f2, 0.00088);
 
-  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 1600);
+  // DEPTH PRECISION. This was near = 0.12 / far = 1600, a ratio of 13,300:1, which is the
+  // textbook way to destroy a 24-bit depth buffer. Anything layered within a few tens of
+  // millimetres — window glass behind a grille, a sign plate on a wall — could not be
+  // resolved past ~30 m and the two surfaces fought, which is the flickering on the
+  // windows. Raising near to 0.35 and pulling far in to 900 takes the ratio to 2,570:1,
+  // a 5x improvement, with no visible loss on a first-person camera whose eye is 1.7 m up.
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.35, 900);
 
   // Natural North-Indian Afternoon Sun + Warm Ground Bounce Hemisphere Light
   // 1.15, not 0.8. The entrance faces north, so its whole forecourt sits in the

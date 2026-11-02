@@ -223,7 +223,10 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const grilleTex = grilleMap();
   const grilleMat = new THREE.MeshStandardMaterial({
     map: grilleTex, transparent: true, alphaTest: 0.3, roughness: 0.65,
-    metalness: 0.4, side: THREE.DoubleSide
+    metalness: 0.4, side: THREE.DoubleSide,
+    // Pulled 12 mm toward the camera in depth so it can never z-fight the glass behind
+    // it. Combined with the camera near/far fix, this is what stops the shimmer.
+    polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
   });
   const plinthFaceMat = new THREE.MeshStandardMaterial({
     map: plinthMap(), roughness: 0.97, metalness: 0
@@ -377,15 +380,15 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       [0.05, subH, 0, 0] // centre mullion, sliding sash
     ] as Array<[number, number, number, number]>) {
       const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), creamFrame));
-      m.position.set(x + dx, y + dy, faceZ - dir * 0.06);
+      m.position.set(x + dx, y + dy, faceZ - dir * 0.11);
     }
     // glass
     const glass = add(new THREE.Mesh(new THREE.BoxGeometry(subW - 0.1, subH - 0.1, 0.02), matteGlass));
-    glass.position.set(x, y, faceZ - dir * 0.10);
+    glass.position.set(x, y, faceZ - dir * 0.16);
 
     // vertical-bar grille, in front of the glass
     const gr = add(new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), grilleMat));
-    gr.position.set(x, y, faceZ + dir * 0.015);
+    gr.position.set(x, y, faceZ + dir * 0.060);
     gr.rotation.y = dir === 1 ? 0 : Math.PI;
 
     // maroon sill band under the opening, projecting like the surround
@@ -437,38 +440,61 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   }
 
   /* --------------------------------------------------------------- balconies */
-  // PROJECTING, not recessed. The 75 s frame looks up at white slab boxes cantilevered
-  // off the face with a thin steel-tube railing on top and a deep shadow beneath — the
-  // inward/recessed version I built first appears nowhere in the footage.
-  for (let f = 1; f < floors; f++) {
-    for (const b of balconyBays) {
-      const bx0 = minX + b * step + (step - balconyW) / 2;
-      const by = plinthH + f * floorH;
-      const proj = 1.35;
+  // ONE CONTINUOUS BALCONY PER FLOOR, not one per bay. The 75 s frame looks straight up
+  // at three long white balconies running the width of the elevation with a continuous
+  // steel tube rail. The previous pass put six short trays on the face, which is not what
+  // is there and is why it read as a motel rather than this building.
+  const balcProj = 1.42;
+  const balcX0 = minX + 1.25;
+  const balcX1 = maxX - 1.25;
+  const balcW = balcX1 - balcX0;
 
-      const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.26, proj), mats.concrete));
-      slab.position.set(bx0 + balconyW / 2, by + 0.13, maxZ + proj / 2);
-      // thin front fascia, white
-      const fascia = add(new THREE.Mesh(new THREE.BoxGeometry(balconyW, 0.34, 0.10), plasterUpper));
-      fascia.position.set(bx0 + balconyW / 2, by + 0.05, maxZ + proj - 0.05);
-      // side cheeks
-      for (const dx of [0, balconyW]) {
-        const cheek = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, proj), plasterUpper));
-        cheek.position.set(bx0 + dx, by + 0.10, maxZ + proj / 2);
-      }
-      // steel tube railing: top rail + posts + a mid rail
-      const railY = by + 0.20 + 0.95;
-      const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, balconyW, 8), mats.chromeMetal));
-      top.rotation.z = Math.PI / 2;
-      top.position.set(bx0 + balconyW / 2, railY, maxZ + proj - 0.06);
-      const mid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, balconyW, 8), mats.chromeMetal));
-      mid.rotation.z = Math.PI / 2;
-      mid.position.set(bx0 + balconyW / 2, by + 0.20 + 0.48, maxZ + proj - 0.06);
-      for (let k = 0; k <= 5; k++) {
-        const px = bx0 + (balconyW * k) / 5;
-        const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.95, 6), mats.chromeMetal));
-        post.position.set(px, by + 0.20 + 0.475, maxZ + proj - 0.06);
-      }
+  for (let f = 1; f < floors; f++) {
+    const by = plinthH + f * floorH;
+
+    // slab
+    const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.26, balcProj), mats.concrete));
+    slab.position.set((balcX0 + balcX1) / 2, by + 0.13, maxZ + balcProj / 2);
+
+    // white fascia along the front edge — this is the bright horizontal band you see
+    const fascia = add(new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.46, 0.12), plasterUpper));
+    fascia.position.set((balcX0 + balcX1) / 2, by + 0.10, maxZ + balcProj - 0.06);
+
+    // end returns
+    for (const ex of [balcX0, balcX1]) {
+      const ret = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.46, balcProj), plasterUpper));
+      ret.position.set(ex, by + 0.10, maxZ + balcProj / 2);
+    }
+
+    // steel tube railing: continuous top rail, mid rail, posts every ~1.15 m
+    const railY = by + 0.26 + 0.98;
+    const topRail = add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, balcW, 8), mats.chromeMetal));
+    topRail.rotation.z = Math.PI / 2;
+    topRail.position.set((balcX0 + balcX1) / 2, railY, maxZ + balcProj - 0.08);
+    const midRail = add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, balcW, 8), mats.chromeMetal));
+    midRail.rotation.z = Math.PI / 2;
+    midRail.position.set((balcX0 + balcX1) / 2, by + 0.26 + 0.50, maxZ + balcProj - 0.08);
+    const nPosts = Math.max(4, Math.round(balcW / 1.15));
+    for (let k = 0; k <= nPosts; k++) {
+      const px = balcX0 + (balcW * k) / nPosts;
+      const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.98, 6), mats.chromeMetal));
+      post.position.set(px, by + 0.26 + 0.49, maxZ + balcProj - 0.08);
+    }
+  }
+
+  /* ------------------------------------------------- ceilings + fittings */
+  // Downlights under the balcony soffits and the entrance canopy, as at 75 s.
+  const lightMat = new THREE.MeshStandardMaterial({
+    color: 0xfff3d6, emissive: 0xffe9c0, emissiveIntensity: 1.6, roughness: 0.4
+  });
+  for (let f = 1; f < floors; f++) {
+    const by = plinthH + f * floorH;
+    const n = Math.max(3, Math.round(balcW / 4.2));
+    for (let k = 0; k < n; k++) {
+      const lx = balcX0 + balcW * ((k + 0.5) / n);
+      const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 10), lightMat));
+      dl.position.set(lx, by + 0.30, maxZ + balcProj * 0.55);
+      dl.castShadow = false;
     }
   }
 

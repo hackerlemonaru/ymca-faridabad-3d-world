@@ -54,7 +54,7 @@ SHOTS = [
     # flank with the bed/road/boundary on the near-left and the block on the right
     # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
     {"name": "v12-vishwakarma", "pos": [-131.0, 1.80, 88.0], "look": [-145.0, 7.0, 77.0]},
-    {"name": "v12-vishwakarma-end", "pos": [-137.0, 1.75, 86.0], "look": [-137.0, 6.5, 77.0]},
+    {"name": "v12-vishwakarma-end", "pos": [-134.0, 1.70, 89.0], "look": [-136.0, 9.5, 77.0]},
   {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.6, 1.68, 2.0], "look": [-118.0, 1.45, 30.0]},
