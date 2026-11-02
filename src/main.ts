@@ -4,6 +4,7 @@ import { CAMPUS_LANDMARKS, assetUrl } from './config/assets';
 import { VERIFIED_BUILDINGS_2026, VERIFIED_GATES } from './config/campus2026';
 import { SoundFX } from './audio/SoundFX';
 import { MaterialLibrary } from './world/MaterialLibrary';
+import { PbrLibrary, retileScene, MATERIAL_TO_TEXTURE } from './world/PbrTextures';
 import { WalkableWorldPhysics } from './world/WalkableWorldPhysics';
 import { PropLibrary } from './world/PropLibrary';
 import { DestructionSystem } from './systems/DestructionSystem';
@@ -152,6 +153,21 @@ async function bootstrap() {
   const kit = new BuildingKit(mats, destruction, physics);
   const campusBuilder = new CampusBuilder(kit, props);
   campusBuilder.build(scene);
+
+  // 4b. Swap the hand-drawn canvas materials for real photoscanned PBR, then re-UV the
+  // whole world in metres so one tile spans a known distance on every face. This is
+  // asynchronous and failure-tolerant: if a texture 404s the canvas material simply stays.
+  setProgress(90, 'Applying photoscanned PBR materials (albedo / normal / roughness)...');
+  const pbr = new PbrLibrary(renderer);
+  const pbrCount = await pbr.loadAll();
+  if (pbrCount > 0) {
+    const swapped = pbr.applyToLibrary(mats as unknown as Record<string, unknown>);
+    const retiled = retileScene(scene, pbr);
+    // eslint-disable-next-line no-console
+    console.log(
+      `[pbr] ${pbrCount} texture sets loaded, ${swapped.length}/${Object.keys(MATERIAL_TO_TEXTURE).length} materials mapped, ${retiled} meshes re-UV'd`
+    );
+  }
 
   // 5. Walkable Multi-Floor Player Controller (Zero Floating Gun!)
   setProgress(96, 'Calibrating flush ramps, staircases & walkable 2nd-floor overpass physics...');

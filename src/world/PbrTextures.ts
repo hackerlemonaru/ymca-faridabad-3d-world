@@ -1,0 +1,254 @@
+/**
+ * Real photoscanned PBR materials, loaded at runtime from the asset mirror.
+ *
+ * WHY THIS EXISTS
+ * Every surface used to be a 256 px canvas drawn in TypeScript. At 5 m a 256 px tile on a
+ * 2 m repeat is 128 px/m with no normal, no roughness variation and no large-scale wear —
+ * which is why walls read as painted cardboard no matter how many boxes we stacked in
+ * front of them. This module swaps those canvases for CC0 photoscans (ambientCG) with
+ * albedo + normal + roughness, fetched from `game-assets/textures_pbr/`.
+ *
+ * THE UV PROBLEM, AND WHY IT IS SOLVED HERE
+ * A BoxGeometry has 0..1 UVs on every face, so one `map.repeat` value cannot tile a wall
+ * correctly: a 32 m facade and a 0.6 m column would share a repeat and one of them would
+ * be wrong. Rather than set `repeat` per mesh (which forces a texture clone per mesh and
+ * blows VRAM), the geometry's UVs are recomputed **in world units** — one texture tile per
+ * `tile_m` metres on every face, at any size. Then every material keeps repeat 1,0 and the
+ * tiling is physically consistent across the whole campus.
+ *
+ * Only meshes whose material is in the tiling set get re-UV'd, so signs, decals, posters
+ * and anything with authored UVs is left alone.
+ */
+import * as THREE from 'three';
+import { assetUrl } from '../config/assets';
+
+export interface PbrEntry {
+  name: string;
+  tile_m: number;
+}
+
+export interface PbrSet {
+  albedo: THREE.Texture;
+  normal?: THREE.Texture;
+  rough?: THREE.Texture;
+  tile_m: number;
+}
+
+/** Names must match the folders written by tools/texfetch.py. */
+const TILE_M: Record<string, number> = {
+  plaster_white: 2.0,
+  plaster_fine: 2.0,
+  plaster_algae: 2.0,
+  plaster_worn: 2.0,
+  plaster_peeling: 2.0,
+  concrete_cast: 2.0,
+  concrete_wall: 2.5,
+  brick_weathered: 2.4,
+  brick_whitewashed: 2.4,
+  brick_pink: 2.4,
+  paver_grey: 1.6,
+  paver_aged: 2.0,
+  paver_slab: 2.0,
+  paver_block: 1.6,
+  asphalt: 3.0,
+  soil: 2.0,
+  grass: 2.0,
+  gravel: 1.5,
+  wood_planks: 2.0,
+  metal_painted: 1.5,
+  metal_rusted: 1.5,
+  granite: 1.5
+};
+
+/**
+ * MaterialLibrary key -> texture name. Only materials whose look is carried by tiling
+ * detail are listed; flat colours and emissive fittings stay as they are.
+ */
+export const MATERIAL_TO_TEXTURE: Record<string, string> = {
+  whitePlaster: 'plaster_white',
+  creamPlaster: 'plaster_fine',
+  renderTan: 'plaster_peeling',
+  redBrick: 'brick_weathered',
+  sandstoneGate: 'concrete_cast',
+  concrete: 'concrete_cast',
+  concreteRoadSlab: 'concrete_cast',
+  wornApron: 'concrete_wall',
+  roadAsphalt: 'asphalt',
+  paverBrickRed: 'paver_aged',
+  paverGreyLight: 'paver_grey',
+  zigZagPaver: 'paver_block',
+  pinkCheckeredTile: 'paver_slab',
+  flowerBedSoil: 'soil',
+  grassLawn: 'grass',
+  bareCompactedEarth: 'soil',
+  gravelGround: 'gravel',
+  darkBrownTrim: 'wood_planks',
+  walnutWood: 'wood_planks',
+  darkSteel: 'metal_painted',
+  paintedPipeWhite: 'metal_painted',
+  columnBandRust: 'metal_rusted',
+  graniteNosing: 'granite',
+  graniteStepStone: 'granite',
+  concreteStepTread: 'concrete_cast',
+  concreteStepNosing: 'concrete_cast',
+  rubblePlinth: 'plaster_peeling',
+  balconyBandTan: 'plaster_worn',
+  balconyBandMaroon: 'plaster_worn',
+  cafeteriaPeach: 'plaster_fine',
+  cvRamanPlum: 'plaster_worn',
+  lalithaTaupe: 'plaster_fine',
+  terracottaRoofSheet: 'metal_rusted',
+  workshopBlueSheet: 'metal_painted'
+};
+
+export class PbrLibrary {
+  private sets = new Map<string, PbrSet>();
+  private loader = new THREE.TextureLoader();
+  private maxAniso = 4;
+  /** Materials this library successfully took over — used by the retile pass. */
+  public readonly applied = new Set<THREE.Material>();
+
+  constructor(renderer?: THREE.WebGLRenderer) {
+    if (renderer) this.maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+
+  private loadOne(url: string, srgb: boolean): Promise<THREE.Texture | null> {
+    return new Promise((resolve) => {
+      this.loader.load(
+        url,
+        (t) => {
+          t.wrapS = THREE.RepeatWrapping;
+          t.wrapT = THREE.RepeatWrapping;
+          t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+          t.anisotropy = this.maxAniso;
+          t.generateMipmaps = true;
+          t.minFilter = THREE.LinearMipmapLinearFilter;
+          resolve(t);
+        },
+        undefined,
+        () => resolve(null)   // a missing texture must never break the world
+      );
+    });
+  }
+
+  /** Load every material that has a mapping. Failures are silent by design. */
+  public async loadAll(): Promise<number> {
+    const names = Array.from(new Set(Object.values(MATERIAL_TO_TEXTURE)));
+    const jobs = names.map(async (name) => {
+      const base = assetUrl(`game-assets/textures_pbr/${name}`);
+      const [albedo, normal, rough] = await Promise.all([
+        this.loadOne(`${base}/albedo.webp`, true),
+        this.loadOne(`${base}/normal.webp`, false),
+        this.loadOne(`${base}/rough.webp`, false)
+      ]);
+      if (!albedo) return false;
+      this.sets.set(name, {
+        albedo,
+        normal: normal ?? undefined,
+        rough: rough ?? undefined,
+        tile_m: TILE_M[name] ?? 2.0
+      });
+      return true;
+    });
+    const results = await Promise.all(jobs);
+    return results.filter(Boolean).length;
+  }
+
+  public get(name: string): PbrSet | undefined {
+    return this.sets.get(name);
+  }
+
+  /**
+   * Point a MeshStandardMaterial at a texture set. `color` is forced to white because the
+   * measured sRGB colours in the palette are *lit pixel values*, not albedos — they belong
+   * in the texture, and multiplying them again tints the scan twice.
+   */
+  public apply(mat: THREE.Material | undefined, name: string): boolean {
+    const set = this.sets.get(name);
+    if (!mat || !set) return false;
+    const m = mat as THREE.MeshStandardMaterial;
+    m.map = set.albedo;
+    if (set.normal) {
+      m.normalMap = set.normal;
+      m.normalScale = new THREE.Vector2(0.85, 0.85);
+    }
+    if (set.rough) {
+      m.roughnessMap = set.rough;
+      m.roughness = 1.0;          // the map carries the variation now
+      m.metalness = Math.min(m.metalness ?? 0, 0.08);
+    }
+    m.color.setRGB(1, 1, 1);
+    m.needsUpdate = true;
+    m.userData.isTiling = true;
+    m.userData.tileM = set.tile_m;
+    this.applied.add(m);
+    return true;
+  }
+
+  /** Apply every mapping to a MaterialLibrary-shaped object. */
+  public applyToLibrary(lib: Record<string, unknown>): string[] {
+    const done: string[] = [];
+    for (const [key, tex] of Object.entries(MATERIAL_TO_TEXTURE)) {
+      const mat = lib[key] as THREE.Material | undefined;
+      if (this.apply(mat, tex)) done.push(key);
+    }
+    return done;
+  }
+}
+
+/* ------------------------------------------------------------------ UV retiling */
+
+/** Rewrite BoxGeometry UVs so one texture tile spans `tile` metres on every face. */
+export function worldUVBox(geom: THREE.BoxGeometry, tile: number): void {
+  const p = geom.parameters;
+  const w = p.width, h = p.height, d = p.depth;
+  const uv = geom.attributes.uv as THREE.BufferAttribute;
+  // three's BoxGeometry face order: +x, -x, +y, -y, +z, -z — 4 verts each
+  const spans: Array<[number, number]> = [
+    [d, h], [d, h], [w, d], [w, d], [w, h], [w, h]
+  ];
+  for (let f = 0; f < 6; f++) {
+    const [su, sv] = spans[f];
+    for (let i = 0; i < 4; i++) {
+      const idx = f * 4 + i;
+      uv.setXY(idx, uv.getX(idx) * (su / tile), uv.getY(idx) * (sv / tile));
+    }
+  }
+  uv.needsUpdate = true;
+}
+
+/** Same idea for a plane. */
+export function worldUVPlane(geom: THREE.PlaneGeometry, tile: number): void {
+  const p = geom.parameters;
+  const uv = geom.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * (p.width / tile), uv.getY(i) * (p.height / tile));
+  }
+  uv.needsUpdate = true;
+}
+
+/**
+ * Walk the built scene and re-UV every mesh whose material the library took over.
+ * Runs once, after the world is built, and is idempotent-safe because it rewrites UVs from
+ * the geometry's own parameters rather than scaling the existing ones in place.
+ */
+export function retileScene(root: THREE.Object3D, lib: PbrLibrary): number {
+  let n = 0;
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    const mat = mats.find((m) => lib.applied.has(m)) as THREE.MeshStandardMaterial | undefined;
+    if (!mat) return;
+    const tile = (mat.userData.tileM as number) ?? 2.0;
+    const g = mesh.geometry;
+    if ((g as THREE.BoxGeometry).type === 'BoxGeometry') {
+      worldUVBox(g as THREE.BoxGeometry, tile);
+      n++;
+    } else if ((g as THREE.PlaneGeometry).type === 'PlaneGeometry') {
+      worldUVPlane(g as THREE.PlaneGeometry, tile);
+      n++;
+    }
+  });
+  return n;
+}

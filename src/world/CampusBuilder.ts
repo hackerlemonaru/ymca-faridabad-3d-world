@@ -1307,7 +1307,7 @@ export class CampusBuilder {
     // open dog-leg stair tower, five continuous rear balconies, and brick-edged
     // garden beds plus a bare-soil field behind it.
     //
-    // See docs/VIDEO_ANALYSIS_LOG.md entries 2 and 3 for the source footage.
+    // See reports/VIDEO_ANALYSIS_LOG.md entries 2 and 3 for the source footage.
     // ==================================================================
     buildShriKrishnaBhawan({ root, mats, physics: this.kit.physics });
 

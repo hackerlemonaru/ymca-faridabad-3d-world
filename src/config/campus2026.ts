@@ -145,7 +145,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     name: 'Shri Krishna Bhawan — New AC Cafeteria & Hostel Wing',
     rect: [-150, -10, -130, 24],
     // SIX storeys, not five — counted off the 360 walk (ground + 5 balcony levels).
-    // Video-verified, see docs/VIDEO_ANALYSIS_LOG.md entry 3.
+    // Video-verified, see reports/VIDEO_ANALYSIS_LOG.md entry 3.
     floors: 6,
     heightM: 21.9,
     style: 'cafeteria_modern'
