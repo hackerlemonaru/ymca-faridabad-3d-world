@@ -489,17 +489,18 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
 
     // steel tube railing: continuous top rail, mid rail, posts every ~1.15 m
     const railY = by + 0.26 + 0.98;
-    const topRail = add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, balcW, 8), mats.chromeMetal));
+    const railMat = new THREE.MeshStandardMaterial({ color: 0x3b3b3c, roughness: 0.55, metalness: 0.4 });
+    const topRail = add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, balcW, 8), railMat));
     topRail.rotation.z = Math.PI / 2;
-    topRail.position.set((balcX0 + balcX1) / 2, railY, maxZ + balcProj - 0.08);
-    const midRail = add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, balcW, 8), mats.chromeMetal));
+    topRail.position.set((balcX0 + balcX1) / 2, by + 0.16 + 0.95, maxZ + balcProj - 0.06);
+    const midRail = add(new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, balcW, 8), railMat));
     midRail.rotation.z = Math.PI / 2;
-    midRail.position.set((balcX0 + balcX1) / 2, by + 0.26 + 0.50, maxZ + balcProj - 0.08);
+    midRail.position.set((balcX0 + balcX1) / 2, by + 0.16 + 0.62, maxZ + balcProj - 0.06);
     const nPosts = Math.max(4, Math.round(balcW / 1.15));
     for (let k = 0; k <= nPosts; k++) {
       const px = balcX0 + (balcW * k) / nPosts;
-      const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.98, 6), mats.chromeMetal));
-      post.position.set(px, by + 0.26 + 0.49, maxZ + balcProj - 0.08);
+      const post = add(new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.50, 6), railMat));
+      post.position.set(px, by + 0.16 + 0.70, maxZ + balcProj - 0.06);
     }
   }
 
