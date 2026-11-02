@@ -196,10 +196,13 @@ function tubeRailRun(
   group: THREE.Group,
   opts: { topR?: number; barR?: number; bars?: number; bottomGap?: number; postGap?: number } = {}
 ): void {
-  const topR = opts.topR ?? 0.030;
-  const barR = opts.barR ?? 0.017;
-  const bars = opts.bars ?? 6;
-  const bottomGap = opts.bottomGap ?? 0.16;
+  // MEASURED off the tower frames: a thick top tube, then FOUR thin fill bars with wide
+  // clear gaps. Six bars at 150 mm read as a dense ladder in the render, which is not what
+  // the footage shows.
+  const topR = opts.topR ?? 0.028;
+  const barR = opts.barR ?? 0.0125;
+  const bars = opts.bars ?? 5;
+  const bottomGap = opts.bottomGap ?? 0.20;
   const postGap = opts.postGap ?? 2.0;
 
   const span = railH - bottomGap;
@@ -813,14 +816,17 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       // Tread: GREY granite, 0.11 thick, overhanging the riser slightly so it catches
       // light and throws a shadow line — this is the detail that makes a flight read as
       // steps instead of a slope.
-      const t = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.11, tread + 0.05), mats.graniteStepStone);
+      // The real treads are the SAME poured concrete as everything else — they read as steps
+      // from the shadow under each nosing, not from a colour change. Grey granite made the
+      // flight look striped, which the footage does not.
+      const t = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.11, tread + 0.05), mats.concreteStepTread);
       t.position.set(flightCX, yTop - 0.055, zc);
       t.castShadow = true;
       t.receiveShadow = true;
       group.add(t);
 
       // Nosing strip along the front edge of each tread.
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(flightW + 0.01, 0.05, 0.09), mats.graniteNosing);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(flightW + 0.01, 0.045, 0.07), mats.concreteStepNosing);
       nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));      group.add(nose);
     }
 
@@ -853,10 +859,26 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       box(bayFace - 0.3, 0.44, 0.2, outX((bayFace - 0.3) * 0.5), y - 0.46, zz, mats.renderTan);
     }
 
-    // Storey landings carry a deeper fascia band — the horizontal banding that dominates
-    // the tower in the footage.
+    // THE BOX. In the footage each half-flight sits inside a deep rectangular tray formed by
+    // the landing slab, and the underside of that slab is a chamfered wedge — it is the
+    // single strongest feature of the tower's silhouette. A 0.34 m band cannot make that
+    // shape; this is 0.72 m of fascia plus an angled soffit under it.
+    box(bayFace + 0.02, 0.30, landDeep + 0.10, outX((bayFace + 0.02) * 0.5), y - 0.15, zMid, mats.renderTan);
+    box(bayFace - 0.02, 0.42, landDeep + 0.02, outX((bayFace - 0.02) * 0.5), y - 0.50, zMid, mats.renderTan);
+    // the wedge: a slimmer slab pushed back and tilted, so light rakes under the box
+    {
+      const w = new THREE.Mesh(
+        new THREE.BoxGeometry(bayFace - 0.30, 0.16, landDeep + 0.10),
+        mats.renderTan
+      );
+      w.position.set(outX((bayFace - 0.30) * 0.5), y - 0.78, zMid);
+      w.rotation.x = 0.16;
+      w.castShadow = true;
+      group.add(w);
+    }
     if (isFloor) {
-      box(bayFace - 0.05, 0.34, landDeep + 0.06, outX((bayFace - 0.05) * 0.5), y - 0.30, zMid, mats.columnBandRust);
+      // rust-brown edge band on the slab nose, as in the footage
+      box(bayFace + 0.04, 0.16, landDeep + 0.14, outX((bayFace + 0.04) * 0.5), y - 0.09, zMid, mats.columnBandRust);
     }
 
     // balustrade along the open edge of the landing, same horizontal-tube construction

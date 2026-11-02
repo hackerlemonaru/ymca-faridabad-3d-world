@@ -115,6 +115,11 @@ export class MaterialLibrary {
   public bareCompactedEarth!: THREE.MeshStandardMaterial;
   public wornApron!: THREE.MeshStandardMaterial;
   public graniteNosing!: THREE.MeshStandardMaterial;
+  /** Poured-concrete stair tread / nosing at B12's external tower — see the note where
+   *  they are created: the real treads are the same concrete as the structure, and the
+   *  step only reads because of the shadow line under each nosing. */
+  public concreteStepTread!: THREE.MeshStandardMaterial;
+  public concreteStepNosing!: THREE.MeshStandardMaterial;
 
   /** Honed dark-grey granite: step treads at B12. `blackGranitePolished` (roughness
    *  0.16, metalness 0.24) reads as a black mirror and made the entrance steps render
@@ -614,6 +619,20 @@ export class MaterialLibrary {
       color: 0xd8d2c8,
       roughness: 0.44,
       metalness: 0.04
+    });
+
+    // Poured-concrete stair treads for the external tower. Slightly darker than the render
+    // so the sawtooth reads, but the same family — NOT grey granite, which striped it.
+    this.concreteStepTread = new THREE.MeshStandardMaterial({
+      map: this.loadTex('game-assets/textures_hdri/concrete_floor_02_diff_1k.jpg', 1, 1, true),
+      color: 0xb8ada0,
+      roughness: 0.9,
+      metalness: 0.0
+    });
+    this.concreteStepNosing = new THREE.MeshStandardMaterial({
+      color: 0x9a8f80,
+      roughness: 0.85,
+      metalness: 0.0
     });
 
     // Dark polished granite — the stair nosing band and the plinth band at B12.
