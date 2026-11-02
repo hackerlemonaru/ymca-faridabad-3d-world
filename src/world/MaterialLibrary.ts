@@ -273,16 +273,16 @@ export class MaterialLibrary {
 
     // 5. Authentic 1969 YMCA Kiln-Fired Terracotta Red Brick (matching photo 04, 05, 01!)
     this.redBrick = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_diff_1k.jpg', 3, 2, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_nor_gl_1k.jpg', 3, 2, false),
-      roughnessMap: this.loadTex('game-assets/textures_hdri/red_brick_red_brick_rough_1k.jpg', 3, 2, false),
+      map: this.loadTex('game-assets/textures_hdri/red_brick_diff_1k.jpg', 3, 2, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/red_brick_nor_gl_1k.jpg', 3, 2, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/red_brick_rough_1k.jpg', 3, 2, false),
       // measured brick: rgb(168,80,64) H9.2 S0.62 V0.66
       color: 0xb05a48,
       roughness: 0.87
     });
 
     // Plasters & Architectural Cladding (Photo-matched colors!)
-    const plasterNor = this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 4, false);
+    const plasterNor = this.loadTex('game-assets/textures_hdri/painted_plaster_wall_nor_gl_1k.jpg', 4, 4, false);
     this.creamPlaster = new THREE.MeshStandardMaterial({
       normalMap: plasterNor,
       normalScale: new THREE.Vector2(0.28, 0.28),
@@ -291,15 +291,15 @@ export class MaterialLibrary {
     });
 
     this.whitePlaster = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/white_plaster_02_white_plaster_02_diff_1k.jpg', 4, 3, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/white_plaster_02_white_plaster_02_nor_gl_1k.jpg', 4, 3, false),
+      map: this.loadTex('game-assets/textures_hdri/white_plaster_02_diff_1k.jpg', 4, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/white_plaster_02_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.22, 0.22),
       color: 0xf7f6f2,
       roughness: 0.8
     });
 
     this.sandstoneGate = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 3, 2, true),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 3, 2, true),
       normalMap: plasterNor,
       color: 0xcab396,
       roughness: 0.8
@@ -355,15 +355,15 @@ export class MaterialLibrary {
     });
 
     this.darkGranite = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 3, 3, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 3, 3, false),
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_diff_1k.jpg', 3, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_nor_gl_1k.jpg', 3, 3, false),
       color: 0x5c6067,
       roughness: 0.34,
       metalness: 0.14
     });
     this.blackGranitePolished = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 3, 3, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 3, 3, false),
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_diff_1k.jpg', 3, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_nor_gl_1k.jpg', 3, 3, false),
       color: 0x2b2f33,
       roughness: 0.16,
       metalness: 0.24
@@ -611,8 +611,8 @@ export class MaterialLibrary {
     // Honed granite for the B12 entrance steps. Measured off the 360 walk at t=6 s:
     // the treads are a mid-dark grey with visible grain, not a mirror.
     this.graniteStepStone = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 2, 2, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 2, 2, false),
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_diff_1k.jpg', 2, 2, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_nor_gl_1k.jpg', 2, 2, false),
       // The granite diffuse map itself averages (77,78,78), so a mid-grey tint here
       // multiplied down to almost black. Tint it back up so the lit tread lands on the
       // measured #5a5856 instead of #1a1a1a.
@@ -640,8 +640,8 @@ export class MaterialLibrary {
 
     // Dark polished granite — the stair nosing band and the plinth band at B12.
     this.graniteNosing = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_diff_1k.jpg', 2, 2, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_granite_tile_nor_gl_1k.jpg', 2, 2, false),
+      map: this.loadTex('game-assets/textures_hdri/granite_tile_diff_1k.jpg', 2, 2, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/granite_tile_nor_gl_1k.jpg', 2, 2, false),
       color: 0x8b857b,
       roughness: 0.3,
       metalness: 0.06
@@ -656,8 +656,8 @@ export class MaterialLibrary {
    */
   private initB12Finishes(): void {
     this.renderTan = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 4, 3, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 4, 3, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.2, 0.2),
       // NB: this is approached as SINK, not albedo. See the note below.
       // MEASURED off the stills, not eyeballed. `painted_plaster_wall` averages a
@@ -685,8 +685,8 @@ export class MaterialLibrary {
     // Rough-stone rubble base course. Seen at t=84 s, 124 s and 172 s of the 360 walk as
     // an irregular pink-brown band ~0.55 m high, emphatically not polished granite.
     this.rubblePlinth = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 8, 1, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_nor_gl_1k.jpg', 8, 1, false),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 8, 1, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_nor_gl_1k.jpg', 8, 1, false),
       normalScale: new THREE.Vector2(0.9, 0.9),
       color: 0xa08070,
       roughness: 0.95,
@@ -694,7 +694,7 @@ export class MaterialLibrary {
     });
 
     this.balconyBandMaroon = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 2, 6, true),
       // The band is a painted finish over render, not bare concrete, and it is the
       // darkest large element on the block — measured #5a3d29 in shade, #6c4a33 in sun.
       color: 0x9a6249,
@@ -703,7 +703,7 @@ export class MaterialLibrary {
     });
 
     this.balconyBandTan = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 3, 1, true),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 3, 1, true),
       // Measured on t=120: the slab edge band reads about #a3765a in sun and #6c4a33 in
       // shade, i.e. a shade darker and browner than the wall (#b18e79), NOT maroon.
       color: 0xa9805c,
@@ -718,7 +718,7 @@ export class MaterialLibrary {
     });
 
     this.windowSurround = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 2, 6, true),
       color: 0x8f5c42,
       roughness: 0.86,
       metalness: 0.0
@@ -731,7 +731,7 @@ export class MaterialLibrary {
     });
 
     this.columnBandRust = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_painted_plaster_wall_diff_1k.jpg', 2, 6, true),
+      map: this.loadTex('game-assets/textures_hdri/painted_plaster_wall_diff_1k.jpg', 2, 6, true),
       // Same sink as `renderTan`: the plaster map averages 0.67, so a tint equal to the
       // measured sienna (#8a5f52) rendered as near-maroon. Lifted, and slightly desaturated.
       // t=120: the surround reads #a57763 against a wall of #b18e79 — a shade browner, NOT
@@ -742,7 +742,7 @@ export class MaterialLibrary {
     });
 
     this.canopyFasciaWhite = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/white_plaster_02_white_plaster_02_diff_1k.jpg', 6, 1, true),
+      map: this.loadTex('game-assets/textures_hdri/white_plaster_02_diff_1k.jpg', 6, 1, true),
       color: 0xf4f3ef,
       roughness: 0.55,
       metalness: 0.0
@@ -858,10 +858,10 @@ export class MaterialLibrary {
     const rx = Math.max(1, widthM / 2.6);
     const ry = Math.max(1, heightM / 2.2);
     const m = this.redBrick.clone();
-    m.map = this.getTiledTexture('game-assets/textures_hdri/red_brick_red_brick_diff_1k.jpg', rx, ry, true);
-    m.normalMap = this.getTiledTexture('game-assets/textures_hdri/red_brick_red_brick_nor_gl_1k.jpg', rx, ry, false);
+    m.map = this.getTiledTexture('game-assets/textures_hdri/red_brick_diff_1k.jpg', rx, ry, true);
+    m.normalMap = this.getTiledTexture('game-assets/textures_hdri/red_brick_nor_gl_1k.jpg', rx, ry, false);
     m.roughnessMap = this.getTiledTexture(
-      'game-assets/textures_hdri/red_brick_red_brick_rough_1k.jpg',
+      'game-assets/textures_hdri/red_brick_rough_1k.jpg',
       rx,
       ry,
       false
@@ -1019,9 +1019,9 @@ export class MaterialLibrary {
 
   private makeInteriorFloorMaterial(): THREE.MeshStandardMaterial {
     const tiled = new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/floor_tiles_06_floor_tiles_06_diff_1k.jpg', 8, 8, true),
-      normalMap: this.loadTex('game-assets/textures_hdri/floor_tiles_06_floor_tiles_06_nor_gl_1k.jpg', 8, 8, false),
-      roughnessMap: this.loadTex('game-assets/textures_hdri/floor_tiles_06_floor_tiles_06_rough_1k.jpg', 8, 8, false),
+      map: this.loadTex('game-assets/textures_hdri/floor_tiles_06_diff_1k.jpg', 8, 8, true),
+      normalMap: this.loadTex('game-assets/textures_hdri/floor_tiles_06_nor_gl_1k.jpg', 8, 8, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/floor_tiles_06_rough_1k.jpg', 8, 8, false),
       color: 0xf2eee6,
       roughness: 0.32,
       metalness: 0.04
