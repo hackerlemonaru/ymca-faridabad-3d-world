@@ -95,17 +95,17 @@ function grilleMap(): THREE.CanvasTexture {
   c.height = H;
   const g = c.getContext('2d')!;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = '#d8cdb4';
-  g.lineWidth = 7;
-  for (let x = 14; x < W; x += 30) {
+  g.strokeStyle = '#57503f';
+  g.lineWidth = 4;
+  for (let x = 6; x < W; x += 15) {
     g.beginPath();
     g.moveTo(x, 0);
     g.lineTo(x, H);
     g.stroke();
   }
   // horizontal mid-rail and top/bottom rails, as in image-14
-  g.lineWidth = 7;
-  for (const y of [4, H * 0.52, H - 4]) {
+  g.lineWidth = 5;
+  for (const y of [3, H * 0.52, H - 3]) {
     g.beginPath();
     g.moveTo(0, y);
     g.lineTo(W, y);
@@ -235,7 +235,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const tileMat = new THREE.MeshStandardMaterial({
     map: tileMap(), roughness: 0.9, metalness: 0
   });
-  tileMat.map!.repeat.set(W / 3, D / 3);
+  tileMat.map!.repeat.set(W / 1.2, D / 1.2);
 
   /* ---------------------------------------------------------------- plinth */
   // Face: whitewashed, peeled, dark at the bottom. Top: red terracotta tiles.
@@ -325,8 +325,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   filler.castShadow = false;
 
   /* ---------------------------------------------------------------- windows */
-  const winW = 1.35;
-  const winH = 1.75;
+  const winW = 1.50;
+  const winH = 1.55;
   const sillY = (f: number) => plinthH + f * floorH + 0.95;
 
   /**
@@ -350,11 +350,13 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       return mesh;
     };
 
-    // dark reveal box behind the frame
+    // Back panel only, at the rear of the reveal. This used to be a solid box spanning the
+    // whole depth, which enclosed the frame and glass inside it and rendered every window
+    // as a black hole.
     if (isX) {
-      const reveal = add(new THREE.Mesh(new THREE.BoxGeometry(winW, winH, depth),
-        new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 1 })));
-      reveal.position.set(x, y, faceZ - dir * depth / 2);
+      const back = add(new THREE.Mesh(new THREE.BoxGeometry(winW + 0.04, winH + 0.04, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x3a3733, roughness: 1 })));
+      back.position.set(x, y, faceZ - dir * (depth - 0.02));
     }
 
     // maroon surround: four bars, proud of the wall
@@ -531,7 +533,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const canopy = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 1.6, 0.30, porchD + 0.5), plasterUpper));
   canopy.position.set(entX, plinthH + 3.15, maxZ + porchD / 2);
   for (const dx of [-(porchW / 2 + 0.5), porchW / 2 + 0.5]) {
-    const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.30, plinthH + 3.15, 0.30), mats.concrete));
+    const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.34, plinthH + 3.15, 0.34),
+      new THREE.MeshStandardMaterial({ color: 0xd9d6cd, roughness: 0.92 })));
     col.position.set(entX + dx, (plinthH + 3.15) / 2, maxZ + porchD - 0.2);
   }
 
