@@ -525,7 +525,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // On the NORTH face, facing the Gate-2 road.
   const entX = minX + entranceBay * step + step / 2;
   const porchW = 4.6;
-  const porchD = 2.4;
+  const porchD = 2.4;   // canopy projection
 
   // ---- steps. Five risers to the 1.05 m plinth; 0.30 m goings, 3.6 m wide, centred on the
   // door with side cheeks. The first pass had four 0.26 m treads in `mats.concrete`, which
@@ -534,20 +534,22 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const rises = 5;
   const rise = plinthH / rises;
   const going = 0.30;
+  const landZ1 = maxZ + 1.20;              // front edge of the tiled landing
+  const stepZ1 = landZ1 + rises * going;   // front edge of the bottom tread
   for (let s = 0; s < rises; s++) {
-    const y = rise * (s + 1);
-    const z = maxZ + 0.5 + (rises - s) * going * 0.5;
-    const t = add(new THREE.Mesh(
-      new THREE.BoxGeometry(stepW, rise + 0.04, going + 0.02), treadMat));
-    t.position.set(entX, y - (rise + 0.04) / 2 + rise / 2, z);
-    const nos = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.035, 0.05), nosingMat));
-    nos.position.set(entX, y - rise + 0.03, z - going / 2);
+    const top = rise * (s + 1);
+    const z0 = landZ1 + s * going;
+    const z1 = stepZ1;
+    const t = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, top, z1 - z0), treadMat));
+    t.position.set(entX, top / 2, (z0 + z1) / 2);
+    const nos = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.04, 0.06), nosingMat));
+    nos.position.set(entX, top - 0.02, z0 + 0.03);
   }
-  // side cheeks running down the flight
-  for (const sx of [-(stepW / 2 + 0.12), stepW / 2 + 0.12]) {
+  // side cheeks, following the flight
+  for (const sx of [-(stepW / 2 + 0.13), stepW / 2 + 0.13]) {
     const ck = add(new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, plinthH + 0.10, rises * going), plasterLower));
-    ck.position.set(entX + sx, plinthH / 2, maxZ + 0.5 + rises * going * 0.5);
+      new THREE.BoxGeometry(0.26, plinthH + 0.08, rises * going + 0.1), plasterLower));
+    ck.position.set(entX + sx, (plinthH + 0.08) / 2, landZ1 + (rises * going) / 2);
   }
 
   // ---- porch. The canopy is the first-floor balcony slab, so it is a deep shadowed
@@ -557,11 +559,12 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const canopyFascia = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 0.20, 0.46, 0.12), plasterUpper));
   canopyFascia.position.set(entX, plinthH + 3.15 - 0.23, maxZ + porchD + 0.14);
   for (const dx of [-(porchW / 2 - 0.42), porchW / 2 - 0.42]) {
-    const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.30, plinthH + 3.15 - 0.34, 0.30), plasterUpper));
-    col.position.set(entX + dx, (plinthH + 3.15 - 0.34) / 2, maxZ + porchD - 0.35);
+    const colH = 3.15 - 0.34;
+    const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.30, colH, 0.30), plasterUpper));
+    col.position.set(entX + dx, plinthH + colH / 2, maxZ + 1.05);
     // column plinth block
     const pl = add(new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.18, 0.40), cementMat));
-    pl.position.set(entX + dx, plinthH + 0.09, maxZ + porchD - 0.35);
+    pl.position.set(entX + dx, plinthH + 0.09, maxZ + 1.05);
   }
   // soffit downlights
   for (const dx of [-1.5, -0.75, 0, 0.75, 1.5]) {

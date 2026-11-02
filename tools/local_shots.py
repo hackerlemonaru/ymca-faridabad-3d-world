@@ -141,7 +141,10 @@ def main() -> None:
                 continue
             res = p.evaluate(RENDER, shot)
             png = base64.b64decode(res["png"].split(",", 1)[1])
-            path = os.path.join(OUT, shot["name"] + ".png")
+            path = os.path.join(OUT, shot["name"    {"name": "v12-vk-steps", "pos": [-136.0, 1.35, 83.4], "look": [-136.0, 0.55, 77.0], "fov": 55},
+    {"name": "v12-vk-plinth", "pos": [-143.5, 0.85, 81.2], "look": [-148.0, 0.75, 77.2], "fov": 60},
+]
+ + ".png")
             open(path, "wb").write(png)
             print("wrote", path, len(png), "bytes", flush=True)
         b.close()
