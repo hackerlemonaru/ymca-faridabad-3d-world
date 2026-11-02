@@ -199,10 +199,10 @@ function tubeRailRun(
   // MEASURED off the tower frames: a thick top tube, then FOUR thin fill bars with wide
   // clear gaps. Six bars at 150 mm read as a dense ladder in the render, which is not what
   // the footage shows.
-  const topR = opts.topR ?? 0.028;
-  const barR = opts.barR ?? 0.0125;
-  const bars = opts.bars ?? 5;
-  const bottomGap = opts.bottomGap ?? 0.20;
+  const topR = opts.topR ?? 0.030;
+  const barR = opts.barR ?? 0.016;
+  const bars = opts.bars ?? 4;
+  const bottomGap = opts.bottomGap ?? 0.24;
   const postGap = opts.postGap ?? 2.0;
 
   const span = railH - bottomGap;
@@ -830,6 +830,23 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
       nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));      group.add(nose);
     }
 
+    // SOLID SIDE STRINGERS. In the footage the side of each flight is a solid concrete
+    // wedge — you see the top treads and nothing else; the treads never read as a comb of
+    // loose steps. Two 0.16 m walls at the flight edges, pitched with the flight, close the
+    // sides and give the balustrade something to stand on.
+    for (const e of [-1, 1]) {
+      const sx = flightCX + e * (flightW * 0.5 - 0.08);
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.62, dev),
+        mats.renderTan
+      );
+      wall.position.set(sx, midY - 0.30, (z0 + z1) * 0.5);
+      wall.rotation.x = sgn * pitch;
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      group.add(wall);
+    }
+
     // Railing: horizontal tube railing on BOTH sides of the flight, running the full pitch
     // of the stairs. Measured off the tower frames (t=154-178 s): the bars follow the
     // stringer line, the top tube is noticeably thicker than the fill bars, and the posts
@@ -868,11 +885,11 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
     // the wedge: a slimmer slab pushed back and tilted, so light rakes under the box
     {
       const w = new THREE.Mesh(
-        new THREE.BoxGeometry(bayFace - 0.30, 0.16, landDeep + 0.10),
+        new THREE.BoxGeometry(bayFace - 0.55, 0.14, landDeep - 0.10),
         mats.renderTan
       );
-      w.position.set(outX((bayFace - 0.30) * 0.5), y - 0.78, zMid);
-      w.rotation.x = 0.16;
+      w.position.set(outX((bayFace - 0.55) * 0.5), y - 0.74, zMid);
+      w.rotation.x = 0.10;
       w.castShadow = true;
       group.add(w);
     }
