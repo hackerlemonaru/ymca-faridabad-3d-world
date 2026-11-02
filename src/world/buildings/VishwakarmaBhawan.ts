@@ -232,6 +232,12 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const plinthFaceMat = new THREE.MeshStandardMaterial({
     map: plinthMap(), roughness: 0.97, metalness: 0
   });
+  // mats.concrete reads as olive wood grain at these sizes; everything cast in situ
+  // (slabs, steps, hoods, roof) uses this instead.
+  const cementMat = new THREE.MeshStandardMaterial({ color: 0xb9b4a8, roughness: 0.95, metalness: 0 });
+  const treadMat = new THREE.MeshStandardMaterial({ color: 0xa9a396, roughness: 0.92, metalness: 0 });
+  const nosingMat = new THREE.MeshStandardMaterial({ color: 0x8d8579, roughness: 0.9, metalness: 0 });
+
   const tileMat = new THREE.MeshStandardMaterial({
     map: tileMap(), roughness: 0.9, metalness: 0
   });
@@ -434,7 +440,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       g2.position.set(x, y, minZ - 0.09);
       g2.rotation.y = Math.PI;
       // the hood
-      const hood = add(new THREE.Mesh(new THREE.BoxGeometry(rearW + 0.55, 0.09, 0.55), mats.concrete));
+      const hood = add(new THREE.Mesh(new THREE.BoxGeometry(rearW + 0.55, 0.09, 0.55), cementMat));
       hood.position.set(x, y + rearH / 2 + 0.20, minZ - 0.26);
     }
   }
@@ -444,7 +450,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // at three long white balconies running the width of the elevation with a continuous
   // steel tube rail. The previous pass put six short trays on the face, which is not what
   // is there and is why it read as a motel rather than this building.
-  const balcProj = 1.42;
+  const balcProj = 0.95;   // shallow: the footage shows a modest projection, not a tray
   const balcX0 = minX + 1.25;
   const balcX1 = maxX - 1.25;
   const balcW = balcX1 - balcX0;
@@ -453,8 +459,11 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     const by = plinthH + f * floorH;
 
     // slab
-    const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.26, balcProj), mats.concrete));
-    slab.position.set((balcX0 + balcX1) / 2, by + 0.13, maxZ + balcProj / 2);
+    const slab = add(new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.16, balcProj), cementMat));
+    slab.position.set((balcX0 + balcX1) / 2, by + 0.08, maxZ + balcProj / 2);
+    // solid low parapet, then the steel tube above it
+    const par = add(new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.45, 0.10), plasterUpper));
+    par.position.set((balcX0 + balcX1) / 2, by + 0.16 + 0.225, maxZ + balcProj - 0.05);
 
     // white fascia along the front edge — this is the bright horizontal band you see
     const fascia = add(new THREE.Mesh(new THREE.BoxGeometry(balcW, 0.46, 0.12), plasterUpper));
@@ -499,7 +508,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   }
 
   /* ----------------------------------------------------------- roof + parapet */
-  const roof = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.26, D + 0.3), mats.concrete));
+  const roof = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, 0.26, D + 0.3), cementMat));
   roof.position.set(cx, topY + 0.13, cz);
   const parapetH = 0.95;
   for (const [w, d, x, z] of [
@@ -518,39 +527,101 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const porchW = 4.6;
   const porchD = 2.4;
 
-  // steps up to the plinth
-  for (let s = 0; s < 4; s++) {
-    const step = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 1.2, 0.26, 0.34), mats.concrete));
-    step.position.set(entX, 0.13 + s * 0.26, maxZ + porchD + (4 - s) * 0.34 - 0.17);
+  // ---- steps. Five risers to the 1.05 m plinth; 0.30 m goings, 3.6 m wide, centred on the
+  // door with side cheeks. The first pass had four 0.26 m treads in `mats.concrete`, which
+  // rendered as a flight of timber blocks -- hence "the staircase is not in the video".
+  const stepW = 3.6;
+  const rises = 5;
+  const rise = plinthH / rises;
+  const going = 0.30;
+  for (let s = 0; s < rises; s++) {
+    const y = rise * (s + 1);
+    const z = maxZ + 0.5 + (rises - s) * going * 0.5;
+    const t = add(new THREE.Mesh(
+      new THREE.BoxGeometry(stepW, rise + 0.04, going + 0.02), treadMat));
+    t.position.set(entX, y - (rise + 0.04) / 2 + rise / 2, z);
+    const nos = add(new THREE.Mesh(new THREE.BoxGeometry(stepW, 0.035, 0.05), nosingMat));
+    nos.position.set(entX, y - rise + 0.03, z - going / 2);
+  }
+  // side cheeks running down the flight
+  for (const sx of [-(stepW / 2 + 0.12), stepW / 2 + 0.12]) {
+    const ck = add(new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, plinthH + 0.10, rises * going), plasterLower));
+    ck.position.set(entX + sx, plinthH / 2, maxZ + 0.5 + rises * going * 0.5);
   }
 
-  // canopy slab on two columns
-  const canopy = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 1.6, 0.30, porchD + 0.5), plasterUpper));
-  canopy.position.set(entX, plinthH + 3.15, maxZ + porchD / 2);
-  for (const dx of [-(porchW / 2 + 0.5), porchW / 2 + 0.5]) {
-    const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.34, plinthH + 3.15, 0.34),
-      new THREE.MeshStandardMaterial({ color: 0xd9d6cd, roughness: 0.92 })));
-    col.position.set(entX + dx, (plinthH + 3.15) / 2, maxZ + porchD - 0.2);
+  // ---- porch. The canopy is the first-floor balcony slab, so it is a deep shadowed
+  // soffit, not a free-standing carport roof; two square columns, both inside the porch.
+  const canopy = add(new THREE.Mesh(new THREE.BoxGeometry(porchW, 0.34, porchD + 0.4), cementMat));
+  canopy.position.set(entX, plinthH + 3.15 - 0.17, maxZ + porchD / 2);
+  const canopyFascia = add(new THREE.Mesh(new THREE.BoxGeometry(porchW + 0.20, 0.46, 0.12), plasterUpper));
+  canopyFascia.position.set(entX, plinthH + 3.15 - 0.23, maxZ + porchD + 0.14);
+  for (const dx of [-(porchW / 2 - 0.42), porchW / 2 - 0.42]) {
+    const col = add(new THREE.Mesh(new THREE.BoxGeometry(0.30, plinthH + 3.15 - 0.34, 0.30), plasterUpper));
+    col.position.set(entX + dx, (plinthH + 3.15 - 0.34) / 2, maxZ + porchD - 0.35);
+    // column plinth block
+    const pl = add(new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.18, 0.40), cementMat));
+    pl.position.set(entX + dx, plinthH + 0.09, maxZ + porchD - 0.35);
+  }
+  // soffit downlights
+  for (const dx of [-1.5, -0.75, 0, 0.75, 1.5]) {
+    const dl = add(new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.03, 12), lightMat));
+    dl.position.set(entX + dx, plinthH + 3.15 - 0.36, maxZ + 1.05);
   }
 
-  // dark recessed doorway + shutter
-  const doorway = add(new THREE.Mesh(new THREE.BoxGeometry(porchW - 0.6, 2.5, 0.2),
-    new THREE.MeshStandardMaterial({ color: 0x241f1c, roughness: 1 })));
-  doorway.position.set(entX, plinthH + 1.25, maxZ + 0.05);
-  const shut = add(new THREE.Mesh(new THREE.PlaneGeometry(porchW - 0.8, 2.35), grilleMat));
-  shut.position.set(entX, plinthH + 1.2, maxZ + 0.18);
+  // ---- doorway. A 1.9 m double leaf in a painted reveal, 2.45 m head, with a sill.
+  const doorW = 1.90;
+  const doorH = 2.45;
+  const doorY = plinthH;
+  const reveal = add(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.30, doorH + 0.20, 0.10), maroon));
+  reveal.position.set(entX, doorY + doorH / 2, maxZ + 0.05);
+  const opening = add(new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x1d1916, roughness: 1 })));
+  opening.position.set(entX, doorY + doorH / 2, maxZ + 0.09);
+  // timber leaves: two panels each, plus handles and a threshold
+  for (const side of [-1, 1]) {
+    const leaf = add(new THREE.Mesh(new THREE.BoxGeometry(doorW / 2 - 0.03, doorH - 0.04, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0x4a2f1e, roughness: 0.72, metalness: 0 })));
+    leaf.position.set(entX + side * doorW / 4, doorY + doorH / 2, maxZ + 0.13);
+    for (const py of [0.55, 1.35]) {
+      const pan = add(new THREE.Mesh(new THREE.BoxGeometry(doorW / 2 - 0.26, 0.55, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x3a2417, roughness: 0.75 })));
+      pan.position.set(entX + side * doorW / 4, doorY + doorH / 2 + (py - 0.95), maxZ + 0.16);
+    }
+    const handle = add(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 8),
+        new THREE.MeshStandardMaterial({ color: 0xb08d3f, roughness: 0.45, metalness: 0.7 })));
+    handle.position.set(entX + side * 0.13, doorY + 1.05, maxZ + 0.18);
+  }
+  const thresh = add(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.35, 0.06, 0.34), cementMat));
+  thresh.position.set(entX, doorY + 0.03, maxZ + 0.16);
+  // the blue-and-white name plate over the door
+  const namePlate = new THREE.Mesh(
+    new THREE.BoxGeometry(1.35, 0.40, 0.04),
+    mats.makeSignBoardMaterial('विश्वकर्मा भवन', '', '#f2efe8', '#1e3a6e', '#5b6b86'));
+  namePlate.position.set(entX, doorY + doorH + 0.32, maxZ + 0.12);
+  add(namePlate);
 
-  // the fire-hose reel: red drum + red riser pipe, as at the entrance in the footage
-  const reel = add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 16), mats.fireHydrantRed));
-  reel.rotation.x = Math.PI / 2;
-  // RIGHT of the entrance when facing the door from the road (image-18 / 115 s frame).
-  reel.position.set(entX + porchW / 2 + 0.75, plinthH + 1.85, maxZ + 0.16);
-  const riser = add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, plinthH + 2.3, 8), mats.fireHydrantRed));
-  riser.position.set(entX + porchW / 2 + 0.75, (plinthH + 1.85) / 2, maxZ + 0.14);
+  // ---- fire hose reel: a red drum on a bracket, RIGHT of the door, at waist height,
+  // with its riser pipe. Was a red sphere on a post.
+  const fx = entX + doorW / 2 + 1.15;
+  const reelDrum = add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 16), mats.fireHydrantRed));
+  reelDrum.rotation.x = Math.PI / 2;
+  reelDrum.position.set(fx, plinthH + 1.25, maxZ + 0.17);
+  for (const yy of [plinthH + 1.25]) {
+    const collar = add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.10, 12), mats.darkSteel));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(fx, yy, maxZ + 0.12);
+  }
+  const riser = add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, plinthH + 1.25, 8), mats.fireHydrantRed));
+  riser.position.set(fx, (plinthH + 1.25) / 2, maxZ + 0.10);
+  // hose reel cabinet behind the drum
+  const cab = add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0x9a2b22, roughness: 0.8 })));
+  cab.position.set(fx, plinthH + 1.25, maxZ + 0.09);
 
-  // notice board beside the door
-  const board = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.15, 0.05), mats.royalBlueAcp));
-  board.position.set(entX - porchW / 2 - 1.55, plinthH + 1.35, maxZ + 0.09);
+  // ---- notice board: on free wall inside the entrance bay, clear of every opening
+  const board = add(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.04), mats.royalBlueAcp));
+  board.position.set(entX - 1.35, plinthH + 1.72, maxZ + 0.07);
 
   // sign board over the canopy
   const sign = new THREE.Mesh(
