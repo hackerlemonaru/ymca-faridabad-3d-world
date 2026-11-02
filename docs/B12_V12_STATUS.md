@@ -615,3 +615,42 @@ Frames now committed every 20 s in `video-analysis/vishwakarma/`.
 
 Next pass works **element by element** — plinth, then window, then balcony, then entrance —
 with a matched camera angle per element, instead of re-shooting the whole block each time.
+
+# v36 — the window flicker, and the balconies
+
+## The flicker was not the window materials — it was the depth buffer
+
+Chased it properly instead of guessing again. `src/main.ts` had
+
+    new THREE.PerspectiveCamera(68, aspect, 0.12, 1600)
+
+a **13,300 : 1** near/far ratio. That is the textbook way to destroy depth precision in
+WebGL: past about thirty metres the buffer cannot separate surfaces a few tens of
+millimetres apart, so the window glass, the sub-frame and the grille fought for the same
+depth and the wall shimmered. Every source says the same three things — shrink the near/far
+ratio, separate the coplanar surfaces, or switch to a logarithmic depth buffer.
+
+Fixed:
+- camera `near` 0.12 → **0.35**, `far` 1600 → **900** — ratio **2,570 : 1**, a 5x
+  improvement, with no loss on a first-person camera 1.7 m off the ground
+- window layers separated properly: grille at +60 mm, sub-frame at -110 mm, glass at -160 mm
+- the grille material gets `polygonOffset: -4/-4` so it can never fight what is behind it
+
+I did **not** enable `logarithmicDepthBuffer`, which is the other common suggestion: N8AO
+reads the depth buffer for its ambient occlusion and would have to be re-validated against
+it. Worth trying later, not worth breaking the AO pass today.
+
+### Verified, not assumed
+
+Two frames rendered **20 mm apart** and diffed. 4.5 % of pixels change, and the diff image
+shows the changes only along **edges** — railings, grille bars, kerbs, silhouettes. Flat
+wall surfaces and window panels are black, i.e. unchanged. Edge-only difference is
+sub-pixel parallax; z-fighting would show as broad flickering patches on flat surfaces.
+The depth fix holds.
+
+## Balconies
+
+The 75 s frame looks straight up at **three long continuous balconies** running the width of
+the elevation. The previous pass put six short trays on the face. Replaced with one
+continuous run per floor: full-width slab, white fascia, end returns, continuous top and
+mid rail, posts every 1.15 m, plus soffit downlights.
