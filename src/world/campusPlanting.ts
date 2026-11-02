@@ -140,26 +140,30 @@ export function buildCampusPlanting(): TreePlacement[] {
   // (360 walk, t=38-54 s). Mature trees at irregular spacing, a couple of them close
   // together, a couple standing alone. Deliberately NOT an avenue: the footage shows a
   // loose grove, and even spacing is what made the first attempt read as a plantation.
-  // EAST BED — a narrow strip now, not a lawn. The east side was rebuilt from the 26 s
-  // frame's cross-section (building | footpath | bed | road | boundary), so the bed is
-  // 7 m deep and runs the north half of the flank. Trees are laid along it at irregular
-  // spacing, a couple close together, the way they stand in the footage.
+  // EAST GARDEN grove — the raised bed behind the low brick wall you sit on (image-2).
+  // The bed is 21 m deep and 22 m long, with the paving running straight up to its wall.
+  // Trees at irregular spacing, a couple close together, a couple alone — deliberately
+  // not an avenue, because even spacing is what made the first attempt read as a
+  // plantation.
   const grove: Array<[number, number, TreeSpecies, number]> = [
-    // inside the bed: x -122.6..-115.6, z -2..20
-    [-120.8, -0.5, 'peepal', 1.5],
-    [-118.2, 1.4, 'neem', 1.2],
-    [-120.2, 4.6, 'gulmohar', 1.15],
-    [-117.4, 6.2, 'neem', 1.35],
-    [-121.0, 8.9, 'neem', 1.25],
-    [-117.9, 10.4, 'peepal', 1.4],
-    [-120.4, 13.6, 'gulmohar', 1.1],
-    [-118.0, 15.2, 'neem', 1.3],
-    [-120.9, 18.0, 'peepal', 1.2]
+    // inside the bed: x -122.6..-101.6, z -2..20
+    [-119.5, 0.5, 'peepal', 1.5],
+    [-113.0, -0.5, 'neem', 1.2],
+    [-106.5, 1.8, 'gulmohar', 1.1],
+    [-118.0, 6.0, 'neem', 1.3],
+    [-110.5, 5.0, 'peepal', 1.55],
+    [-104.0, 7.5, 'neem', 1.15],
+    [-120.0, 11.5, 'gulmohar', 1.25],
+    [-113.5, 10.5, 'neem', 1.4],
+    [-107.0, 13.5, 'peepal', 1.2],
+    [-118.5, 16.0, 'neem', 1.35],
+    [-111.0, 17.5, 'gulmohar', 1.2],
+    [-104.5, 18.0, 'neem', 1.1]
   ];
   for (const [x, z, species, scale] of grove) {
     placements.push({
-      x: x + (rnd(x * 3.1 + z) - 0.5) * 1.1,
-      z: z + (rnd(x * 5.7 + z * 2.3) - 0.5) * 1.4,
+      x: x + (rnd(x * 3.1 + z) - 0.5) * 1.6,
+      z: z + (rnd(x * 5.7 + z * 2.3) - 0.5) * 1.8,
       species,
       scale,
       rotation: rnd(x * 7.3 + z * 3.9) * Math.PI * 2
