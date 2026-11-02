@@ -254,8 +254,14 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const ledge = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + plinthOut * 2 + 0.10, 0.06, D + plinthOut * 2 + 0.10), tileMat));
   ledge.position.set(cx, plinthH + 0.03, cz);
+  // The podium ledge is 1.27 m deep against the main ledge's 16 m, so sharing one tiled
+  // material turned it into stripes. It gets its own material at its own repeat.
+  const podiumTileMat = new THREE.MeshStandardMaterial({
+    map: tileMap(), roughness: 0.9, metalness: 0
+  });
+  podiumTileMat.map!.repeat.set(W / 1.2, 1.27 / 1.2);
   const podiumLedge = add(new THREE.Mesh(
-    new THREE.BoxGeometry(W + 0.62, 0.06, 1.27), tileMat));
+    new THREE.BoxGeometry(W + 0.62, 0.06, 1.27), podiumTileMat));
   podiumLedge.position.set(cx, plinthH + 0.03, maxZ + 0.5 + 0.575);
 
   /* ------------------------------------------------------- walls with voids */
@@ -334,71 +340,60 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
    * the plaster, cream sub-frame, sliding sash, vertical-bar grille in front.
    * `facing` is +1 for the north (+z) face, -1 for south, +2 west, -2 east.
    */
-  const windowUnit = (x: number, y: number, facing: 1 | -1 | 2 | -2) => {
-    const t = 0.16;                     // surround band width
-    const proj = 0.045;                 // how far the band stands off the plaster
-    const depth = 0.30;                 // reveal depth (deeper = more real shadow)
-    const isX = facing === 1 || facing === -1;
-    const faceZ = maxZ;
-    const dir = isX ? facing : 0;
+  const windowUnit = (x: number, y: number) => {
+    // DEPTH ORDER, outward from the wall face. A window cannot be a cavity inside a solid
+    // box: the box is opaque, so anything placed "inside" it is invisible and what showed
+    // through the frame was the wall's own plaster. Every layer therefore sits slightly
+    // PROUD of the wall, and the recess is sold by the dark back panel plus the shadow the
+    // projecting surround casts.
+    const L_BACK = 0.006;
+    const L_GLASS = 0.022;
+    const L_FRAME = 0.042;
+    const L_SURROUND = 0.058;
+    const L_GRILLE = 0.120;
+    const barT = 0.10;
+    const outerW = winW + barT * 2;
+    const outerH = winH + barT * 2;
 
-    const place = (mesh: THREE.Mesh, off: number, hw: number, hh: number, depthD: number) => {
-      if (isX) {
-        mesh.position.set(x, y, faceZ + dir * off);
-        mesh.scale.set(hw / (hw || 1), hh / (hh || 1), 1);
-      }
-      return mesh;
-    };
+    // dark back panel: this is what reads as the opening
+    const back = add(new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0x241f1c, roughness: 1 })));
+    back.position.set(x, y, maxZ + L_BACK);
 
-    // Back panel only, at the rear of the reveal. This used to be a solid box spanning the
-    // whole depth, which enclosed the frame and glass inside it and rendered every window
-    // as a black hole.
-    if (isX) {
-      const back = add(new THREE.Mesh(new THREE.BoxGeometry(winW + 0.04, winH + 0.04, 0.04),
-        new THREE.MeshStandardMaterial({ color: 0x3a3733, roughness: 1 })));
-      back.position.set(x, y, faceZ - dir * (depth - 0.02));
-    }
+    // glazing, dirty and matte
+    const gl = add(new THREE.Mesh(new THREE.BoxGeometry(winW - 0.10, winH - 0.10, 0.02), matteGlass));
+    gl.position.set(x, y, maxZ + L_GLASS);
 
-    // maroon surround: four bars, proud of the wall
-    const barT = 0.06;
-    const outerW = winW + t * 2;
-    const outerH = winH + t * 2;
-    const surroundParts: Array<[number, number, number, number]> = [
-      [outerW, t, 0, winH / 2 + t / 2],
-      [outerW, t, 0, -(winH / 2 + t / 2)],
-      [t, winH, -(winW / 2 + t / 2), 0],
-      [t, winH, winW / 2 + t / 2, 0]
-    ];
-    for (const [w, h, dx, dy] of surroundParts) {
-      const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, barT), maroon));
-      m.position.set(x + dx, y + dy, faceZ + dir * proj);
-    }
-
-    // cream sub-frame just inside the surround
-    const subW = winW;
-    const subH = winH;
+    // cream timber sub-frame with a sliding-sash centre mullion
     for (const [w, h, dx, dy] of [
-      [subW, 0.07, 0, subH / 2 - 0.035],
-      [subW, 0.07, 0, -subH / 2 + 0.035],
-      [0.07, subH, -subW / 2 + 0.035, 0],
-      [0.07, subH, subW / 2 - 0.035, 0],
-      [0.05, subH, 0, 0] // centre mullion, sliding sash
+      [winW, 0.08, 0, winH / 2 - 0.04],
+      [winW, 0.08, 0, -winH / 2 + 0.04],
+      [0.08, winH, -winW / 2 + 0.04, 0],
+      [0.08, winH, winW / 2 - 0.04, 0],
+      [0.06, winH, 0, 0]
     ] as Array<[number, number, number, number]>) {
       const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), creamFrame));
-      m.position.set(x + dx, y + dy, faceZ - dir * 0.185);
+      m.position.set(x + dx, y + dy, maxZ + L_FRAME);
     }
-    // glass
-    const glass = add(new THREE.Mesh(new THREE.BoxGeometry(subW - 0.1, subH - 0.1, 0.02), matteGlass));
-    glass.position.set(x, y, faceZ - dir * 0.265);
 
-    // vertical-bar grille, in front of the glass
+    // the maroon surround: four bars, the heaviest thing on the elevation
+    for (const [w, h, dx, dy] of [
+      [outerW, barT, 0, winH / 2 + barT / 2],
+      [outerW, barT, 0, -(winH / 2 + barT / 2)],
+      [barT, winH, -(winW / 2 + barT / 2), 0],
+      [barT, winH, winW / 2 + barT / 2, 0]
+    ] as Array<[number, number, number, number]>) {
+      const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), maroon));
+      m.position.set(x + dx, y + dy, maxZ + L_SURROUND);
+    }
+
+    // vertical-bar grille, outermost
     const gr = add(new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), grilleMat));
-    gr.position.set(x, y, faceZ + dir * 0.105);
-    gr.rotation.y = dir === 1 ? 0 : Math.PI;
+    gr.position.set(x, y, maxZ + L_GRILLE);
 
-    // maroon sill band under the opening, projecting like the surround
-    const sill = add(new THREE.Mesh(new THREE.BoxGeometry(outerW + 0.12, 0.08, 0.20), maroon));
-    sill.position.set(x, y - winH / 2 - t - 0.02, faceZ + dir * 0.10);
+    // maroon sill band under the opening
+    const sill = add(new THREE.Mesh(new THREE.BoxGeometry(outerW + 0.14, 0.09, 0.24), maroon));
+    sill.position.set(x, y - winH / 2 - barT - 0.03, maxZ + 0.11);
   };
 
   // windows over the north (road) face, skipping balconies and the entrance bay
@@ -407,7 +402,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       if (f === 0 && b === entranceBay) continue;
       if (f >= 1 && balconyBays.has(b)) continue;
       const x = minX + b * step + step / 2;
-      windowUnit(x, sillY(f), 1);
+      windowUnit(x, sillY(f));
     }
   }
   // REAR / SIDE faces use a DIFFERENT window: wider, shorter, rust-brown framed, with a
@@ -555,7 +550,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
 
   // notice board beside the door
   const board = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.15, 0.05), mats.royalBlueAcp));
-  board.position.set(entX - porchW / 2 - 0.75, plinthH + 1.35, maxZ + 0.06);
+  board.position.set(entX - porchW / 2 - 1.55, plinthH + 1.35, maxZ + 0.09);
 
   // sign board over the canopy
   const sign = new THREE.Mesh(
