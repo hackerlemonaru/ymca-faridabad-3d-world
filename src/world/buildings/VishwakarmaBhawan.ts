@@ -41,8 +41,11 @@ export interface VishwakarmaOpts {
   plinthH?: number;
 }
 
-const MAROON = 0x5a2f38;
-const CREAM_FRAME = 0xdcd6c6;
+// Measured off frame f95 at native resolution: dark muted plum-brown, NOT the bright
+// oxblood the first passes used. #423238.
+const MAROON = 0x423238;
+// Reads gold in low sun, but the survey says off-white/cream render: #D6D3C9.
+const CREAM_FRAME = 0xd6d3c9;
 
 /* ---------------------------------------------------------------- textures */
 
@@ -95,17 +98,33 @@ function grilleMap(): THREE.CanvasTexture {
   c.height = H;
   const g = c.getContext('2d')!;
   g.clearRect(0, 0, W, H);
-  g.strokeStyle = '#57503f';
-  g.lineWidth = 4;
-  for (let x = 6; x < W; x += 15) {
+  // MEASURED off the f95 native crop: 22 vertical bars across the opening, ~48 mm apart
+  // centre to centre, 12 mm square — dense and thin, which is why the old 15 cm spacing
+  // read as a fence rather than a window grille. Colour #5E5652, dusty brown-grey.
+  const BARS = 22;
+  g.strokeStyle = '#5e5652';
+  g.lineWidth = (12 / 48) * (W / BARS);   // keeps bar:gap ratio true at any canvas size
+  for (let i = 0; i < BARS; i++) {
+    const x = ((i + 0.5) / BARS) * W;
     g.beginPath();
     g.moveTo(x, 0);
     g.lineTo(x, H);
     g.stroke();
   }
-  // horizontal mid-rail and top/bottom rails, as in image-14
-  g.lineWidth = 5;
-  for (const y of [3, H * 0.52, H - 3]) {
+  // two PAIRS of flat tie bars, at ~0.35 and ~0.75 of the height (not a single mid-rail)
+  g.lineWidth = (W / BARS) * 0.55;
+  for (const pair of [0.34, 0.72]) {
+    for (const dy of [0, 0.035]) {
+      const y = H * (1 - pair - dy);
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(W, y);
+      g.stroke();
+    }
+  }
+  // top and bottom fixing rails
+  g.lineWidth = (W / BARS) * 0.7;
+  for (const y of [2, H - 2]) {
     g.beginPath();
     g.moveTo(0, y);
     g.lineTo(W, y);
@@ -182,7 +201,10 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const { root, mats, rect } = opts;
   const floors = opts.floors ?? 4;
   const floorH = opts.floorH ?? 3.55;
-  const plinthH = opts.plinthH ?? 1.05;
+  // MEASURED (frame f115, scaled to the 0.20 m paver): the plinth is ~0.55-0.62 m of
+  // white stained render with a red coping line on top. The old 1.05 m tall red tiled
+  // band was a misread of that coping line and made the whole base wrong.
+  const plinthH = opts.plinthH ?? 0.62;
 
   const [minX, minZ, maxX, maxZ] = rect;
   const W = maxX - minX;
@@ -249,12 +271,18 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // real podium you can walk round, not a 300 mm skirting. The first pass had it at
   // 0.34 m all round, which is why the base "came out very less".
   const plinthOut = 0.45;
-  const bandH = 0.60;
-  const baseH = plinthH - bandH;
+  const copingH = 0.09;
+  const baseH = plinthH - copingH;
   const plinthBase = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + plinthOut * 2, baseH, D + plinthOut * 2), plinthFaceMat));
   plinthBase.position.set(cx, baseH / 2, cz);
-  const bandMat = new THREE.MeshStandardMaterial({ map: tileMap(), roughness: 0.88, metalness: 0 });
+  // Dirt skirt: the bottom 0.16 m of the plinth is mud-splashed and near-black in the
+  // footage, fading up into the white. A separate proud strip rather than one flat tint.
+  const skirtMat = new THREE.MeshStandardMaterial({ map: plasterMap(7.7, 2), roughness: 1 });
+  skirtMat.userData.pbrName = 'plaster_algae';
+  const skirt = add(new THREE.Mesh(
+    new THREE.BoxGeometry(W + plinthOut * 2 + 0.012, 0.16, D + plinthOut * 2 + 0.012), skirtMat));
+  skirt.position.set(cx, 0.08, cz);
 
   /* ---- photoscanned surfaces (tags read by PbrLibrary.applyTagged) ----
    * The building keeps its own local materials so it still works standalone, but each one
@@ -269,11 +297,6 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   cementMat.userData.pbrName = 'concrete_cast';
   treadMat.userData.pbrName = 'concrete_cast';
   nosingMat.userData.pbrName = 'granite';
-  bandMat.userData.pbrName = 'paver_aged';
-  bandMat.map!.repeat.set((W + D) / 2.4, bandH / 1.2);
-  const plinthBand = add(new THREE.Mesh(
-    new THREE.BoxGeometry(W + plinthOut * 2 + 0.02, bandH, D + plinthOut * 2 + 0.02), bandMat));
-  plinthBand.position.set(cx, baseH + bandH / 2, cz);
   // projecting red coping, the dark line you see running round the base in the footage
   const coping = add(new THREE.Mesh(
     new THREE.BoxGeometry(W + plinthOut * 2 + 0.14, 0.09, D + plinthOut * 2 + 0.14),
@@ -365,8 +388,10 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   filler.castShadow = false;
 
   /* ---------------------------------------------------------------- windows */
-  const winW = 1.50;
-  const winH = 1.55;
+  // MEASURED (f95 native crop, scaled to the 1.0 m clear opening): clear opening
+  // 1.15 x 1.45, surround band 0.12 all round and 0.15 at the sill, reveal ~0.25.
+  const winW = 1.15;
+  const winH = 1.45;
   const sillY = (f: number) => plinthH + f * floorH + 0.95;
 
   /**
@@ -380,12 +405,15 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     // through the frame was the wall's own plaster. Every layer therefore sits slightly
     // PROUD of the wall, and the recess is sold by the dark back panel plus the shadow the
     // projecting surround casts.
+    // Depths now follow the measured section: glass sits well back, the surround band
+    // stands 0.11 proud, and the grille sits just 15 mm in front of the band face — so it
+    // reads as INSIDE the opening instead of floating off the wall.
     const L_BACK = 0.006;
-    const L_GLASS = 0.022;
-    const L_FRAME = 0.042;
-    const L_SURROUND = 0.058;
-    const L_GRILLE = 0.120;
-    const barT = 0.10;
+    const L_GLASS = 0.030;
+    const L_FRAME = 0.060;
+    const L_SURROUND = 0.110;
+    const L_GRILLE = 0.125;
+    const barT = 0.12;
     const outerW = winW + barT * 2;
     const outerH = winH + barT * 2;
 
@@ -404,7 +432,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       [winW, 0.08, 0, -winH / 2 + 0.04],
       [0.08, winH, -winW / 2 + 0.04, 0],
       [0.08, winH, winW / 2 - 0.04, 0],
-      [0.06, winH, 0, 0]
+      [0.055, winH, 0, 0],                       // central vertical mullion
+      [winW - 0.10, 0.055, 0, winH * 0.06]       // transom near the head -> 4 panes
     ] as Array<[number, number, number, number]>) {
       const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), creamFrame));
       m.position.set(x + dx, y + dy, maxZ + L_FRAME);
@@ -417,17 +446,23 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
       [barT, winH, -(winW / 2 + barT / 2), 0],
       [barT, winH, winW / 2 + barT / 2, 0]
     ] as Array<[number, number, number, number]>) {
-      const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.09), maroon));
-      m.position.set(x + dx, y + dy, maxZ + L_SURROUND);
+      const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.11), maroon));
+      m.position.set(x + dx, y + dy, maxZ + 0.055);
     }
+    // the moulded profile: a thinner, wider drip strip standing 25 mm proud of the head
+    // band. This stepped edge is the thing that makes the trim read as cast plaster.
+    const drip = add(new THREE.Mesh(
+      new THREE.BoxGeometry(outerW + 0.05, 0.055, 0.14),
+      maroon));
+    drip.position.set(x, y + winH / 2 + barT - 0.02, maxZ + 0.07);
 
     // vertical-bar grille, outermost
     const gr = add(new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), grilleMat));
     gr.position.set(x, y, maxZ + L_GRILLE);
 
     // maroon sill band under the opening
-    const sill = add(new THREE.Mesh(new THREE.BoxGeometry(outerW + 0.14, 0.09, 0.24), maroon));
-    sill.position.set(x, y - winH / 2 - barT - 0.03, maxZ + 0.11);
+    const sill = add(new THREE.Mesh(new THREE.BoxGeometry(outerW + 0.10, 0.15, 0.26), maroon));
+    sill.position.set(x, y - winH / 2 - barT + 0.015, maxZ + 0.13);
   };
 
   // windows over the north (road) face, skipping balconies and the entrance bay
@@ -560,7 +595,9 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // door with side cheeks. The first pass had four 0.26 m treads in `mats.concrete`, which
   // rendered as a flight of timber blocks -- hence "the staircase is not in the video".
   const stepW = 3.6;
-  const rises = 5;
+  // 0.155 m risers, so the flight follows the plinth instead of being hard-coded to a
+  // 1.05 m base that no longer exists.
+  const rises = Math.max(3, Math.round(plinthH / 0.155));
   const rise = plinthH / rises;
   const going = 0.30;
   const landZ1 = maxZ + 1.20;              // front edge of the tiled landing
@@ -601,10 +638,24 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   }
 
   // ---- doorway. A 1.9 m double leaf in a painted reveal, 2.45 m head, with a sill.
-  const doorW = 1.90;
+  const doorW = 1.85;
   const doorH = 2.45;
   const doorY = plinthH;
-  const reveal = add(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.30, doorH + 0.20, 0.10), maroon));
+  // MEASURED: the entrance is framed in POLISHED DARK GRANITE (#2A2321), a 0.30 m band
+  // standing 0.15 m proud — not the maroon plaster used elsewhere. This is the single most
+  // recognisable thing about the entrance and it was missing entirely.
+  const graniteMat = new THREE.MeshStandardMaterial({ color: 0x2a2321, roughness: 0.35, metalness: 0.05 });
+  graniteMat.userData.pbrName = 'granite';
+  const gBand = 0.30;
+  for (const [w, h, dx, dy] of [
+    [gBand, doorH, -(doorW / 2 + gBand / 2), doorH / 2],       // left jamb
+    [gBand, doorH, doorW / 2 + gBand / 2, doorH / 2],          // right jamb
+    [doorW + gBand * 2, gBand, 0, doorH + gBand / 2]           // head band
+  ] as Array<[number, number, number, number]>) {
+    const m = add(new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.15), graniteMat));
+    m.position.set(entX + dx, doorY + dy, maxZ + 0.075);
+  }
+  const reveal = add(new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.04, doorH + 0.04, 0.10), graniteMat));
   reveal.position.set(entX, doorY + doorH / 2, maxZ + 0.05);
   const opening = add(new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, 0.06),
     new THREE.MeshStandardMaterial({ color: 0x1d1916, roughness: 1 })));
@@ -627,7 +678,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   thresh.position.set(entX, doorY + 0.03, maxZ + 0.16);
   // the blue-and-white name plate over the door
   const namePlate = new THREE.Mesh(
-    new THREE.BoxGeometry(1.35, 0.40, 0.04),
+    new THREE.BoxGeometry(1.20, 0.40, 0.04),
     mats.makeSignBoardMaterial('विश्वकर्मा भवन', '', '#f2efe8', '#1e3a6e', '#5b6b86'));
   namePlate.position.set(entX, doorY + doorH + 0.32, maxZ + 0.12);
   add(namePlate);
@@ -635,7 +686,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // ---- fire hose reel: a red drum on a bracket, RIGHT of the door, at waist height,
   // with its riser pipe. Was a red sphere on a post.
   const fx = entX + doorW / 2 + 1.15;
-  const reelDrum = add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 16), mats.fireHydrantRed));
+  const reelDrum = add(new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.16, 20), mats.fireHydrantRed));
   reelDrum.rotation.x = Math.PI / 2;
   reelDrum.position.set(fx, plinthH + 1.25, maxZ + 0.17);
   for (const yy of [plinthH + 1.25]) {
@@ -651,8 +702,11 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   cab.position.set(fx, plinthH + 1.25, maxZ + 0.09);
 
   // ---- notice board: on free wall inside the entrance bay, clear of every opening
-  const board = add(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.95, 0.04), mats.royalBlueAcp));
-  board.position.set(entX - 1.35, plinthH + 1.72, maxZ + 0.07);
+  const board = add(new THREE.Mesh(new THREE.BoxGeometry(1.00, 0.70, 0.04), mats.royalBlueAcp));
+  board.position.set(entX - 1.62, plinthH + 1.55, maxZ + 0.07);
+  // the small blue directory board under it, as measured (0.50 x 0.75)
+  const dirBoard = add(new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.75, 0.035), mats.royalBlueAcp));
+  dirBoard.position.set(entX + 1.62, plinthH + 1.55, maxZ + 0.065);
 
   // sign board over the canopy
   const sign = new THREE.Mesh(
