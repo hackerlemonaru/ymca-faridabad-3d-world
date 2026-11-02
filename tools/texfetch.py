@@ -69,7 +69,8 @@ PALETTE: dict[str, tuple[str, float, str]] = {
     "gravel":             ("Gravel023",          1.5, "gravel / aggregate"),
     # --- other -----------------------------------------------------------------
     "wood_planks":        ("Planks023A",         2.0, "timber door / panelling"),
-    "metal_painted":      ("PaintedMetal004",    1.5, "painted steel, railings"),
+    "metal_painted":      ("PaintedMetal010",    1.5, "painted steel, railings - NEUTRAL;\n                                             PaintedMetal004 is pure RED (246,61,59) and turned every\n                                             window frame, railing and gate in the world orange"),
+    "metal_red":          ("PaintedMetal005",    1.5, "fire reel, hydrant pipe, red steel"),
     "metal_rusted":       ("Metal041B",          1.5, "rusted steel, frames"),
     "granite":            ("Granite002A",        1.5, "honed granite, steps"),
 }

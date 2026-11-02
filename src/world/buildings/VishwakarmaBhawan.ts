@@ -646,6 +646,9 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // recognisable thing about the entrance and it was missing entirely.
   const graniteMat = new THREE.MeshStandardMaterial({ color: 0x2a2321, roughness: 0.35, metalness: 0.05 });
   graniteMat.userData.pbrName = 'granite';
+  // Granite002A averages rgb(180,177,172) -- it must MULTIPLY the near-black tint, or the
+  // portal comes out pale grey instead of polished black granite.
+  graniteMat.userData.pbrKeepColor = true;
   const gBand = 0.30;
   for (const [w, h, dx, dy] of [
     [gBand, doorH, -(doorW / 2 + gBand / 2), doorH / 2],       // left jamb

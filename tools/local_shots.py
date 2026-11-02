@@ -79,11 +79,22 @@ SHOTS = [
 ]
 
 RENDER = """(s) => {
+  const gl2W = () => window.__ymcaWorld.renderer.domElement.width;
+  const gl2H = () => window.__ymcaWorld.renderer.domElement.height;
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
   cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
   cam.lookAt(s.look[0], s.look[1], s.look[2]);
   cam.updateMatrixWorld(true);
-  r.render(w.scene, cam);
+  // IMPORTANT: render through the PostFX composer when it exists. Rendering the scene
+  // directly skips N8AO ambient occlusion and bloom -- and AO is the single effect that
+  // makes blocky geometry read as solid. Every earlier capture bypassed it, which is why
+  // renders looked flatter than the live game.
+  if (w.postFx && w.postFx.composer) {
+    w.postFx.composer.setSize(gl2W(), gl2H());
+    w.postFx.composer.render();
+  } else {
+    r.render(w.scene, cam);
+  }
   const gl = r.getContext();
   const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
   const buf = new Uint8Array(W * H * 4);

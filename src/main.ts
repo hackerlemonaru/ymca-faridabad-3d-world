@@ -98,10 +98,13 @@ async function bootstrap() {
   // building's own shadow for most of the day — physically correct, but at 0.8 the
   // shaded wall rendered ~#6b5a52 where the stills measure ~#a3998d. Ambient bounce,
   // not sun, is what lights that face in the footage.
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 1.9);
+  // 1.9 + a full HDRI environment + a 2.45 sun blew every white wall to pure 255 and
+  // killed soffit shadow. Sky fill now comes from the HDRI; the hemisphere light only
+  // stands in for bounce off the ground.
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.45);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.45);
+  const sunLight = new THREE.DirectionalLight(0xfff5e0, 3.1);
   sunLight.position.set(-125, 178, 112);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
@@ -136,7 +139,7 @@ async function bootstrap() {
     sunsetEnvTex = sunHdr;
     scene.background = dayEnvTex;
     scene.environment = dayEnvTex;
-    scene.environmentIntensity = 1.0;
+    scene.environmentIntensity = 0.55;
   } catch {
     scene.background = new THREE.Color(0x9ec5e8);
   }
@@ -221,7 +224,9 @@ async function bootstrap() {
   // So capture mode renders straight to the canvas and keeps the renderer's own ACES
   // tone mapping (PostFX normally clears it to avoid double tone mapping). No AO, no
   // bloom, no vignette, no SMAA — none of which help judge geometry, material or layout.
-  const postFx = CAPTURE ? null : new PostFX({ renderer, scene, camera, tier: 'high' });
+  // PostFX is NOT capture-only-skipped any more. Offline captures are how this world gets
+  // judged, and rendering without N8AO made every render look flatter than the live game.
+  const postFx = new PostFX({ renderer, scene, camera, tier: 'high' });
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
