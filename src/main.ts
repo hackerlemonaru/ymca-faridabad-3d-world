@@ -101,7 +101,7 @@ async function bootstrap() {
   // 1.9 + a full HDRI environment + a 2.45 sun blew every white wall to pure 255 and
   // killed soffit shadow. Sky fill now comes from the HDRI; the hemisphere light only
   // stands in for bounce off the ground.
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.45);
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.22);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e0, 3.1);
@@ -139,7 +139,7 @@ async function bootstrap() {
     sunsetEnvTex = sunHdr;
     scene.background = dayEnvTex;
     scene.environment = dayEnvTex;
-    scene.environmentIntensity = 0.55;
+    scene.environmentIntensity = 0.35;
   } catch {
     scene.background = new THREE.Color(0x9ec5e8);
   }
