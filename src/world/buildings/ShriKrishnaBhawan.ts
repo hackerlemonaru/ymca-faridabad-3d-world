@@ -791,74 +791,70 @@ export function buildShriKrishnaBhawan(ctx: ShriKrishnaContext): void {
    *   soffit = thin dark band tucked well under, so it no longer swallows the profile   */
   const flight = (z0: number, z1: number, y0: number, y1: number) => {
     const sgn = Math.sign(z1 - z0) || 1;
-    const dev = Math.hypot(runZ, rise);
-    const midY = (y0 + y1) * 0.5;
 
-    // The structural wedge under the flight. Thin and tucked back so the stepped top
-    // edge stays visible from the ground.
-    const bandT = 0.34;
-    const band = new THREE.Mesh(new THREE.BoxGeometry(flightW - 0.1, bandT, dev), mats.renderTan);
-    band.rotation.x = sgn * pitch;
-    band.position.set(flightCX, midY - (bandT * 0.5) / Math.cos(pitch) - 0.14, (z0 + z1) * 0.5);    band.castShadow = true;
-    band.receiveShadow = true;
-    group.add(band);
+    // ONE CAST SOLID, not a stack of boxes.
+    //
+    // Every previous attempt built a flight out of individual tread, riser, nosing and
+    // stringer boxes, and the render showed exactly that: a comb of loose steps with the
+    // treads poking out past the stringers and a pointed wedge underneath. The real thing
+    // is a single poured-concrete wedge — its SIDE is a solid staircase profile and the
+    // steps only exist on the top face.
+    //
+    // So the profile is drawn as a 2D shape in (z, y) and extruded across the flight width.
+    // The underside is a straight line below the nosing line, which is what gives the clean
+    // parallelogram silhouette in the footage.
+    const half = flightW * 0.5;
+    const soffit = 0.42;                       // thickness measured under the nosing line
 
+    const shape = new THREE.Shape();
+    shape.moveTo(0, -soffit);
     for (let i = 0; i < steps; i++) {
-      const yTop = y0 + riser * (i + 1);
-      const zc = z0 + sgn * tread * (i + 0.5);
-
-      // Riser: tan, full flight width, sitting on the step below.
-      const r = new THREE.Mesh(new THREE.BoxGeometry(flightW, riser + 0.02, 0.08), mats.renderTan);
-      r.position.set(flightCX, yTop - riser * 0.5, z0 + sgn * tread * i);
-      r.castShadow = true;
-      group.add(r);
-
-      // Tread: GREY granite, 0.11 thick, overhanging the riser slightly so it catches
-      // light and throws a shadow line — this is the detail that makes a flight read as
-      // steps instead of a slope.
-      // The real treads are the SAME poured concrete as everything else — they read as steps
-      // from the shadow under each nosing, not from a colour change. Grey granite made the
-      // flight look striped, which the footage does not.
-      const t = new THREE.Mesh(new THREE.BoxGeometry(flightW, 0.11, tread + 0.05), mats.concreteStepTread);
-      t.position.set(flightCX, yTop - 0.055, zc);
-      t.castShadow = true;
-      t.receiveShadow = true;
-      group.add(t);
-
-      // Nosing strip along the front edge of each tread.
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(flightW + 0.01, 0.045, 0.07), mats.concreteStepNosing);
-      nose.position.set(flightCX, yTop + 0.012, zc + sgn * (tread * 0.5 - 0.03));      group.add(nose);
+      const zB = tread * (i + 1);
+      const yT = riser * (i + 1);
+      shape.lineTo(zB, yT - riser);            // along the tread of step i
+      shape.lineTo(zB, yT);                    // up the riser to step i+1
     }
+    shape.lineTo(runZ, -soffit + 0.02);
+    shape.lineTo(0, -soffit);
 
-    // SOLID SIDE STRINGERS. In the footage the side of each flight is a solid concrete
-    // wedge — you see the top treads and nothing else; the treads never read as a comb of
-    // loose steps. Two 0.16 m walls at the flight edges, pitched with the flight, close the
-    // sides and give the balustrade something to stand on.
-    for (const e of [-1, 1]) {
-      const sx = flightCX + e * (flightW * 0.5 - 0.08);
-      const wall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.16, 0.62, dev),
-        mats.renderTan
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: flightW, bevelEnabled: false });
+    // ExtrudeGeometry builds in XY and extrudes along +Z, so rotate the profile into
+    // (z, y) and lay the extrusion across X.
+    geo.rotateY(-Math.PI * 0.5);
+
+    const solid = new THREE.Mesh(geo, mats.concreteStepTread);
+    // Position on the MESH, not baked into the geometry, so the mesh has a meaningful
+    // position for the layout check and for anything that inspects the scene graph.
+    solid.position.set(flightCX + half, y0, Math.min(z0, z1) + (sgn > 0 ? 0 : runZ));
+    solid.castShadow = true;
+    solid.receiveShadow = true;
+    group.add(solid);
+
+    // Nosing shadow line along the front edge of every tread — this is what makes a flight
+    // read as steps from a distance. In the footage the steps are legible from shadow, not
+    // from a colour change.
+    for (let i = 0; i < steps; i++) {
+      const yT = y0 + riser * (i + 1);
+      const zc = z0 + sgn * tread * (i + 1);
+      const nose = new THREE.Mesh(
+        new THREE.BoxGeometry(flightW - 0.02, 0.035, 0.06),
+        mats.concreteStepNosing
       );
-      wall.position.set(sx, midY - 0.30, (z0 + z1) * 0.5);
-      wall.rotation.x = sgn * pitch;
-      wall.castShadow = true;
-      wall.receiveShadow = true;
-      group.add(wall);
+      nose.position.set(flightCX, yT - 0.02, zc - sgn * 0.03);
+      group.add(nose);
     }
 
-    // Railing: horizontal tube railing on BOTH sides of the flight, running the full pitch
-    // of the stairs. Measured off the tower frames (t=154-178 s): the bars follow the
-    // stringer line, the top tube is noticeably thicker than the fill bars, and the posts
-    // are unusually slender and sparse.
+    // Railing: horizontal tube railing on BOTH sides, following the pitch of the flight.
+    // Measured off the tower frames (t=154-178 s): the fill bars follow the stringer line,
+    // the top tube is noticeably thicker, and the posts are slender and sparse.
     for (const e of [-1, 1]) {
-      const xr = flightCX + e * (flightW * 0.5 - 0.09);
+      const xr = flightCX + e * (half - 0.05);
       tubeRailRun(
         [new THREE.Vector3(xr, y0, z0), new THREE.Vector3(xr, y1, z1)],
         1.02,
         mats.chromeMetal,
         group,
-        { bars: 6, bottomGap: 0.15, postGap: 1.9 }
+        { bars: 4, bottomGap: 0.24, postGap: 1.9 }
       );
     }
   };
