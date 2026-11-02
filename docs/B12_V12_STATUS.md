@@ -352,3 +352,24 @@ brick kerbs, a 0.5 m `flowerBedSoil` box whose top face sat proud of everything 
 and a 9 × 28 m paver slab overlapping the new walk. From 10 m up that soil box is exactly
 the long brown rectangle with a pale rim in image-2/image-3. Kerbs, soil and slab are
 deleted; the posters, utility box with its steel lid, floor light and drain lid are kept.
+
+# v27 — garden shortened to ~60 % of the flank, widened, and enclosed
+
+Renders: `docs/renders/v27/` (run `41429755746`).
+
+Measured off the walk frames rather than guessed:
+
+| | t=46 s | t=54 s |
+|---|---|---|
+| bed still running | yes — wall return visible ahead, lawn behind it | **no** — the return pier and the wall stop, open ground beyond |
+| trees | several inside the bed, one dead ahead on the walk | grove thins out at the bed's end |
+
+So the bed ends part-way down the flank, not at the far corner. 42 m was roughly double.
+
+* **Length 42 m → 23 m** (z −2…20), i.e. ~60 % of the 38 m flank, starting at the entrance end.
+* **Width 15 m → 21 m** (x −120…−99).
+* **Boundaries on all four sides**: the 0.62 m retaining wall along the walk (split by a gap
+  and piers), a low brick boundary along the back edge, brick returns across both ends, and
+  a pier at each back corner. Previously the back and the far end were open.
+
+Grove re-laid to fit: 11 trees inside the bed at irregular spacing.
