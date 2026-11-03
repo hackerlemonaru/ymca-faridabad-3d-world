@@ -18,7 +18,9 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-ROOTS = [REPO, REPO.parent]
+# `game-assets/` is gitignored in the repo, so the REPO copy is throwaway working state and
+# can be stale or partially deleted at any time. Only the authoring copy is authoritative.
+ROOTS = [REPO.parent, REPO]
 
 # Paths that are deliberately absent, with the reason. Anything else missing is a bug.
 ALLOW_MISSING = {

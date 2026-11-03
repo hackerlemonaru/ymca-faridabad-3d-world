@@ -162,3 +162,34 @@ z**) has been deleted and replaced by `src/world/buildings/BankBlock.ts`, built 
 **Vishwakarma Bhawan was not touched.** Its footprint, orientation, entrance face and
 materials are unchanged; verified by re-rendering `v12-vk-entrance` after the move and
 diffing against the previous frame.
+
+---
+
+# Addendum 2, 2026-11-03 — corrections after user review
+
+The first attempt at this was rejected and has been reverted. Recorded here so the mistake is
+not repeated.
+
+| what I did | why it was wrong | what stands now |
+|---|---|---|
+| Deleted B13 and wrote a bespoke `BankBlock.ts` with a colonnade, box windows and its own patina | The instruction was to keep the original academic block and make it horizontal, not to invent a new building. It read as "a new building placed somewhere" | `BankBlock.ts` deleted; B13 is the same generic enterable block as the rest of campus, 4 floors, long axis east-west |
+| Bank branding on the whole block | Only the ground floor is the bank | Fascia + ATM + shutter on the ground floor; three plain academic floors above |
+| Bank sited north-east of Vishwakarma | That ground is filled by T&P, CCSD and the Gate-2 driveway | Sited on the one clear 32 x 15 m site in the quadrant: `x -150..-118, z 40..55`, front facing south |
+
+## The texture fault behind "random bad colours"
+
+`MATERIAL_TO_TEXTURE` was mapping Poly Haven's `metal_painted` scan — which is a **white panel
+covered in large brown rust blotches** — onto `darkSteel`, `paintedPipeWhite` and
+`workshopBlueSheet`, i.e. every railing, pipe and painted panel in the world. Multiplied by a
+tint, that painted rust-coloured patches over Shri Krishna Bhawan and the CCSD block. Three
+other mappings were equally dirty: `renderTan` and `rubblePlinth` both used the
+`plaster_peeling` scan (brown blotches) and `wornApron` used `concrete_wall` (yellow-green).
+
+The fix is a general rule now built into the mapping table: **a `!` prefix means "take only
+the normal and roughness from this scan, leave the authored albedo alone"**. A scan's albedo
+is only safe on a surface whose real colour it already matches; anything we colour ourselves
+keeps its colour and borrows only the surface relief. Applied to `darkSteel`,
+`paintedPipeWhite`, `workshopBlueSheet`, `columnBandRust`, `pinkCheckeredTile`, and both
+peeling-scan entries moved to clean plaster/concrete.
+
+Verified by re-rendering B12 directly: the walls are clean white with no blotching.

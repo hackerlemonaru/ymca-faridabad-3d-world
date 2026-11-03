@@ -44,18 +44,36 @@ academic block and the user's verdict on it was "totally wrong".
 | right of the frontage | past the corner pier the ground is open paver up to a **black-and-white kerbed road**, with a whitewashed compound wall and gate beyond |
 | left of the frontage | more of the same block, then trees |
 
-## What this corrected in the model
+## What this corrected in the model — and what I got wrong doing it
 
-1. The whole block was replaced. New module: `src/world/buildings/BankBlock.ts`.
-2. The bank tenancy was limited to the ground floor. Upper floors are plain academic.
-3. The ATM moved to the right of the entrance, with its own vestibule and machine.
-4. The fascia became navy blue with white lettering and projecting, instead of a flat board.
-5. Horizontal-bar grilles replaced vertical-bar ones on this building (Vishwakarma keeps
-   vertical bars — the two buildings genuinely differ).
-6. The old B13 rect `[-150, 66, -118, 81]` **overlapped Vishwakarma Bhawan by 6 m in z**.
-   It is now `[-120, 74, -88, 86]`, clear of every other footprint.
-7. The perimeter road beside the block moved 8 m west (`-172.5..-158.5` → `-180.5..-166.5`),
-   opening the forecourt, per the user's instruction.
+**First attempt (rejected).** I deleted the existing B13 and wrote a bespoke
+`BankBlock.ts` with its own colonnade, box windows and patina, and dropped it onto the
+campus. The user's verdict: *"you placed a new building somewhere … you spoiled it all."*
+That was the right call on their part. The request was **keep the original academic block,
+make it horizontal, and put the bank on its ground floor** — not invent a second, differently
+styled block. `BankBlock.ts` is deleted.
+
+**What stands now:**
+
+1. B13 is the **same generic enterable academic block** every other block on campus uses —
+   same cream finish, same brown window surrounds and chajjas, 4 floors.
+2. Its long axis is **east-west** (horizontal in plan), front facing south down the approach
+   road from Shri Krishna Bhawan.
+3. The bank is the **ground floor only**: projecting navy fascia with Devanagari over Latin,
+   the ATM and its machine **to the right of the door**, a rolling shutter to the left, and
+   nothing but plain academic windows on the three floors above.
+4. **Site.** A 32 x 15 m rectangle cannot sit immediately north of Vishwakarma: the T&P block
+   (z 91..102), the CCSD block (z 88..101) and the Gate-2 driveway (z 81.6..87.4) occupy all
+   of that ground, and Vishwakarma itself ends at z = 72. A clearance search over the whole
+   SW quadrant returns exactly one clear 32 x 15 site within 40 m of Vishwakarma — the apron
+   south of it. The bank is there: `x -150..-118, z 40..55`.
+5. The old B13 rect `[-150, 66, -118, 81]` **overlapped Vishwakarma Bhawan by 6 m in z**.
+   Vishwakarma's own footprint is untouched.
+6. The west perimeter road moved 14 m west in total (`-172.5..-158.5` → `-186.5..-172.5`) —
+   the "road on the right of the bank" the user asked to push aside. Both blocks now keep a
+   22.5 m setback instead of 8.5 m.
+7. A new **`bank_approach`** carriageway runs along the bank's front elevation, with
+   black-and-white kerbs, which is what IMG_3076 shows between the paver court and the frontage.
 
 ## Still open on this building
 
