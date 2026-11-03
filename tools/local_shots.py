@@ -68,10 +68,10 @@ SHOTS = [
     {"name": "v12-vishwakarma-end", "pos": [-134, 1.7, 84], "look": [-136, 9.5, 72]},
     # ---- IOB BANK (B13), ground floor only. Block is x -150..-118, z 40..55, front faces
     # SOUTH at z = 40, with the approach road at z 30.5..37.5.
-    {"name": "v13-bank-front", "pos": [-134, 9.0, -6], "look": [-134, 8.0, 42], "fov": 55},
-    {"name": "v13-bank-sign", "pos": [-134, 2.9, 33.0], "look": [-134, 3.4, 40], "fov": 52},
-    {"name": "v13-bank-ground", "pos": [-146, 1.8, 30.0], "look": [-130, 2.6, 40], "fov": 64},
-    {"name": "v13-bank-3q", "pos": [-165, 3.0, 24], "look": [-136, 8.0, 46]},
+    {"name": "v13-bank-front", "pos": [-102, 3.0, 33], "look": [-134, 7.0, 42], "fov": 58},
+    {"name": "v13-bank-sign", "pos": [-125, 3.0, 31.0], "look": [-134, 3.6, 40], "fov": 50},
+    {"name": "v13-bank-ground", "pos": [-112, 1.9, 28.0], "look": [-134, 2.6, 40], "fov": 62},
+    {"name": "v13-bank-3q", "pos": [-96, 3.0, 20], "look": [-130, 9.0, 46]},
     {"name": "v13-bank-right", "pos": [-104, 2.4, 26], "look": [-124, 5.0, 42]},
     {"name": "v13-bank-plan", "pos": [-134, 32.0, 30.0], "look": [-134, 0.0, 50]},
     # the two buildings the user flagged for bad texture: B12 (Shri Krishna) and the block
