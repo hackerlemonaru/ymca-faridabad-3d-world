@@ -133,3 +133,32 @@ projected decals, plus one large-scale tint-variation term. That is the next pas
    showing `POSTFX composer`, `[pbr] N sets`, and **no HTTP404 lines**.
 4. `bash tools/hf_space_deploy.sh` reports "live build matches" **and** the asset audit
    against the live origin is clean.
+
+---
+
+# Addendum 2026-11-03 — the bank block
+
+The old B13 (a generic `cream_chajja_academic` block carrying IOB branding on all four
+floors, rect `[-150, 66, -118, 81]`, which additionally **overlapped Vishwakarma by 6 m in
+z**) has been deleted and replaced by `src/world/buildings/BankBlock.ts`, built from
+`IMG_3076.mov`. Full reading in `reports/VIDEO_IMG_3076_BANK.md`.
+
+| item | status |
+|---|---|
+| 4 storeys, bank on the ground floor only | OK |
+| colonnade of square piers, premises set back 1.5 m | OK |
+| shutter / glass door / dark passage + gate / ATM, in that order left to right | OK |
+| navy fascia ~5.5 x 1.1 m projecting on a frame, Devanagari + Latin | OK (Devanagari confirmed rendering) |
+| corner projecting blue sign | OK |
+| upper windows in projecting box surrounds, horizontal-bar grilles, box head as chajja | OK |
+| roof deck + parapet on all four edges | OK (was open-topped) |
+| 12 m paver forecourt | OK |
+| peeling / rain streak / mould patina | WEAK — a 2 m tiling map bands; needs the decal layer |
+| grey zigzag interlocking pavers in the forecourt | GAP — using a tinted generic paver |
+| single-storey brick outbuilding with teal door (t ≈ 30-50 s) | GAP |
+| whitewashed compound wall + gate right of the frontage | GAP |
+| second-VPS tree decimation / LOD bake | CANCELLED — user called off the second VPS |
+
+**Vishwakarma Bhawan was not touched.** Its footprint, orientation, entrance face and
+materials are unchanged; verified by re-rendering `v12-vk-entrance` after the move and
+diffing against the previous frame.
