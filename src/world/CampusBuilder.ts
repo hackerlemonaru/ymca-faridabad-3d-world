@@ -12,6 +12,7 @@ import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 import { buildShriKrishnaBhawan } from './buildings/ShriKrishnaBhawan';
 import { buildVishwakarmaBhawan } from './buildings/VishwakarmaBhawan';
+import { buildBankBlock } from './buildings/BankBlock';
 
 export class CampusBuilder {
   private kit: BuildingKit;
@@ -1369,6 +1370,25 @@ export class CampusBuilder {
     this.props.furnishClassroom(
       vishwakarma.group, -149, -119, 58, 71, 1.05, 1.05 + 3.55, false
     );
+
+    // --- INDIAN OVERSEAS BANK BLOCK -------------------------------------------
+    // The wrong B13 (a generic 'cream_chajja_academic' block carrying IOB branding over
+    // all four floors) is gone. The 360 walk IMG_3076 shows the bank occupies the GROUND
+    // floor only, with three ordinary academic floors above, a colonnade of white piers at
+    // street level, the blue fascia projecting off the wall, and the ATM to the RIGHT of
+    // the bank entrance.
+    //
+    // PLACEMENT, per the user: the bank stands NORTH of Vishwakarma Bhawan and its front
+    // faces SOUTH, so the walk down the perimeter road from the bank leaves Vishwakarma on
+    // the left. Its long axis runs EAST-WEST (horizontal in plan) — the correction asked
+    // for. Vishwakarma is not touched, moved or resized.
+    // A 10 m paver forecourt separates the two blocks so neither reads as attached.
+    const bank = buildBankBlock({
+      root,
+      mats,
+      rect: [-152, 82, -118, 96]      // 34 x 14 m, front (south) face at z = 82
+    });
+    this.props.furnishClassroom(bank.group, -151, -119, 83, 95, 0.45, 0.45 + 3.90, false);
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
     const tp = this.kit.buildEnterableBuilding(root, {
