@@ -72,12 +72,12 @@ function wallMap(seed: number, uvSpan: number): THREE.CanvasTexture {
   // PEELING: patches where the paint has come away and the grey render shows. Irregular
   // edges, drawn as a cluster of overlapping blobs — this is the loudest feature of the
   // real elevation and its absence is why earlier versions looked like a new building.
-  for (let p = 0; p < 26; p++) {
+  for (let p = 0; p < 14; p++) {
     const cx = rnd(p * 2.7) * S;
     const cy = rnd(p * 4.9) * S;
     const r = 10 + rnd(p * 6.3) * 46;
-    const shade = 168 + rnd(p * 8.1) * 22;
-    g.fillStyle = `rgba(${shade},${shade - 2},${shade - 8},0.72)`;
+    const shade = 186 + rnd(p * 8.1) * 20;
+    g.fillStyle = `rgba(${shade},${shade - 2},${shade - 7},0.55)`;
     for (let k = 0; k < 7; k++) {
       g.beginPath();
       g.ellipse(cx + (rnd(p * 11 + k) - 0.5) * r * 1.5,
@@ -94,23 +94,30 @@ function wallMap(seed: number, uvSpan: number): THREE.CanvasTexture {
     g.stroke();
   }
   // RAIN STREAKS: vertical, denser low down.
-  for (let i = 0; i < 150; i++) {
+  // Streaks are kept WEAK and short. At a 2 m tile they repeat every 2 m, and a strong
+  // vertical gradient tiled at that pitch reads as horizontal banding across the elevation.
+  // Long rain streaks belong to the decal layer, not to a tiling texture.
+  for (let i = 0; i < 90; i++) {
     const x = rnd(i * 2.9) * S;
-    const top = rnd(i * 4.1) * S * 0.55;
-    const len = S * (0.18 + rnd(i * 6.7) * 0.7);
-    const d = 120 + rnd(i * 8.3) * 55;
+    const top = rnd(i * 4.1) * S;
+    const len = S * (0.12 + rnd(i * 6.7) * 0.30);
+    const d = 168 + rnd(i * 8.3) * 34;
     const grad = g.createLinearGradient(0, top, 0, top + len);
-    grad.addColorStop(0, `rgba(${d},${d - 4},${d - 12},0.22)`);
-    grad.addColorStop(1, 'rgba(170,170,165,0)');
+    grad.addColorStop(0, `rgba(${d},${d - 3},${d - 9},0.10)`);
+    grad.addColorStop(1, 'rgba(200,200,196,0)');
     g.fillStyle = grad;
-    g.fillRect(x, top, 1.2 + rnd(i * 5.1) * 6, len);
+    g.fillRect(x, top, 1.0 + rnd(i * 5.1) * 4, len);
   }
   // MOULD at the bottom edge of the tile (reads at grade on a wall UV)
-  const mould = g.createLinearGradient(0, S, 0, S * 0.62);
-  mould.addColorStop(0, 'rgba(74,80,66,0.42)');
-  mould.addColorStop(1, 'rgba(74,80,66,0)');
-  g.fillStyle = mould;
-  g.fillRect(0, S * 0.62, S, S * 0.38);
+  // Mould is added as scattered low blotches rather than a bottom-edge gradient: a gradient
+  // at the tile edge produced a hard line every tile once retileScene wrapped it in metres.
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = 'rgba(78,84,70,0.10)';
+    g.beginPath();
+    g.ellipse(rnd(i * 31.7) * S, rnd(i * 37.1) * S,
+      16 + rnd(i * 41.3) * 54, 10 + rnd(i * 43.9) * 30, rnd(i * 47.1) * Math.PI, 0, Math.PI * 2);
+    g.fill();
+  }
 
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
