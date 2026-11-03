@@ -170,7 +170,23 @@ export function buildCampusPlanting(): TreePlacement[] {
     });
   }
 
-  return placements.filter((p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z));
+  return placements.filter(
+    (p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z) && clearOfBuildings(p.x, p.z, 2.0)
+  );
+}
+
+/**
+ * Keep trunks out of every solid block, with a margin. The B13 bank block landed on ground
+ * that already had a grove on it and a tree came straight through the facade; this is the
+ * general fix, not a one-off nudge. Compiled footprints, not a hand-kept list.
+ */
+function clearOfBuildings(x: number, z: number, margin: number): boolean {
+  for (const b of VERIFIED_BUILDINGS_2026) {
+    if (b.floors <= 0 || b.style === 'open_ground') continue;
+    const [x0, z0, x1, z1] = b.rect;
+    if (x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin) return false;
+  }
+  return true;
 }
 
 /** True if (x,z) lies within `margin` metres of any carriageway in the road table. */
