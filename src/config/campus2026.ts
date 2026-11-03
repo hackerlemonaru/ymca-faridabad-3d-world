@@ -153,8 +153,12 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
   {
     id: 'B13',
     shortLabel: 'IOB Bank, ATM & Academic Branch',
-    name: 'Vishwakarma Bhawan — Community College of Skill Development (B.Voc / D.Voc)',
-    rect: [-150, 66, -118, 81],
+    // CORRECTED 2026-11-03 from IMG_3076: the bank is the GROUND FLOOR ONLY of a 4-storey
+    // block standing north of Vishwakarma, front facing SOUTH, long axis east-west. The old
+    // rect (-150,66,-118,81) overlapped Vishwakarma Bhawan's footprint by 6 m in z and
+    // labelled a whole academic block as the bank.
+    name: 'Indian Overseas Bank (IOB) Branch & 24x7 ATM — ground floor of a 4-storey academic block',
+    rect: [-152, 82, -118, 96],
     floors: 4,
     heightM: 14.8,
     style: 'cream_chajja_academic'

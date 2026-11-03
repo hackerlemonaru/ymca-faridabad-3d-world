@@ -66,6 +66,13 @@ SHOTS = [
     # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
     {"name": "v12-vishwakarma", "pos": [-131, 1.8, 83], "look": [-145, 7, 72]},
     {"name": "v12-vishwakarma-end", "pos": [-134, 1.7, 84], "look": [-136, 9.5, 72]},
+    # ---- IOB BANK (B13), rebuilt from IMG_3076. Front faces SOUTH at z = 82, so the
+    # camera stands in the forecourt south of it — the 360 walk's own opening position.
+    {"name": "v13-bank-front", "pos": [-135, 1.75, 70], "look": [-135, 6.0, 82]},
+    {"name": "v13-bank-sign", "pos": [-137, 2.6, 76.5], "look": [-136, 3.2, 82], "fov": 55},
+    {"name": "v13-bank-ground", "pos": [-139, 1.6, 74], "look": [-134, 2.2, 82], "fov": 62},
+    {"name": "v13-bank-3q", "pos": [-118, 2.2, 72], "look": [-133, 7.5, 84]},
+    {"name": "v13-bank-right", "pos": [-114, 2.0, 86], "look": [-124, 4.0, 90]},
   {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.6, 1.68, 2.0], "look": [-118.0, 1.45, 30.0]},
