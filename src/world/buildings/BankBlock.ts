@@ -217,10 +217,12 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   const acMat = new THREE.MeshStandardMaterial({ color: 0xd6d8d6, roughness: 0.62 });
 
   // photoscanned surfaces — read by PbrLibrary.applyTagged()
-  wallMat.userData.pbrName = 'plaster_peeling';
-  wallMat.userData.pbrKeepColor = true;
-  wallMatSide.userData.pbrName = 'plaster_peeling';
-  wallMatSide.userData.pbrKeepColor = true;
+  // The wall keeps the authored peeling/streak/mould map and takes only normal + roughness
+  // from the scan (see pbrKeepMap in PbrTextures.ts).
+  wallMat.userData.pbrName = 'plaster_worn';
+  wallMat.userData.pbrKeepMap = true;
+  wallMatSide.userData.pbrName = 'plaster_worn';
+  wallMatSide.userData.pbrKeepMap = true;
   pierMat.userData.pbrName = 'plaster_white';
   pierMat.userData.pbrKeepColor = true;
   surroundMat.userData.pbrName = 'plaster_fine';

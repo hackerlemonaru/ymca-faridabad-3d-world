@@ -163,11 +163,18 @@ export class PbrLibrary {
    * measured sRGB colours in the palette are *lit pixel values*, not albedos — they belong
    * in the texture, and multiplying them again tints the scan twice.
    */
-  public apply(mat: THREE.Material | undefined, name: string, keepColor = false): boolean {
+  public apply(
+    mat: THREE.Material | undefined, name: string, keepColor = false, keepMap = false
+  ): boolean {
     const set = this.sets.get(name);
     if (!mat || !set) return false;
     const m = mat as THREE.MeshStandardMaterial;
-    m.map = set.albedo;
+    // `keepMap`: take only the normal and roughness from the scan and leave this material's
+    // own painted albedo alone. Peeling render, grime and mould are painted into that map
+    // procedurally; replacing it with a clean scan albedo multiplied by a tint turned the
+    // bank's wall into a brown-green camouflage pattern. Geometry-scale detail (the scan)
+    // plus authored colour (the canvas) is the right split for a wall like this.
+    if (!keepMap) m.map = set.albedo;
     if (set.normal) {
       m.normalMap = set.normal;
       m.normalScale = new THREE.Vector2(0.85, 0.85);
@@ -204,10 +211,12 @@ export class PbrLibrary {
       for (const mat of mats) {
         const name = (mat.userData as Record<string, unknown>).pbrName as string | undefined;
         if (!name) continue;
-        const key = `${name}|${(mat.userData as Record<string, unknown>).pbrKeepColor ? 1 : 0}`;
+        const ud = mat.userData as Record<string, unknown>;
+        const key = `${name}|${ud.pbrKeepColor ? 1 : 0}|${ud.pbrKeepMap ? 1 : 0}`;
         if (seen.get(mat) === key) continue;
-        const keep = Boolean((mat.userData as Record<string, unknown>).pbrKeepColor);
-        if (this.apply(mat, name, keep)) {
+        const keep = Boolean(ud.pbrKeepColor);
+        const keepMap = Boolean(ud.pbrKeepMap);
+        if (this.apply(mat, name, keep, keepMap)) {
           seen.set(mat, key);
           n++;
         }
