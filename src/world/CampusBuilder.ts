@@ -1386,9 +1386,11 @@ export class CampusBuilder {
     const bank = buildBankBlock({
       root,
       mats,
-      rect: [-152, 82, -118, 96]      // 34 x 14 m, front (south) face at z = 82
+      rect: [-152, 78, -118, 90]      // 34 x 12 m, front (south) face at z = 78, 6 m of
+      //                              // forecourt off Vishwakarma's north wall, 1 m clear
+      //                              // of the T&P block at z = 91
     });
-    this.props.furnishClassroom(bank.group, -151, -119, 83, 95, 0.45, 0.45 + 3.90, false);
+    this.props.furnishClassroom(bank.group, -151, -119, 79, 89, 0.45, 0.45 + 3.90, false);
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
     const tp = this.kit.buildEnterableBuilding(root, {
