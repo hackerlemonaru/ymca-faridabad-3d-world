@@ -127,6 +127,29 @@ function wallMap(seed: number, uvSpan: number): THREE.CanvasTexture {
   return t;
 }
 
+/** Ribbed galvanised shutter: fine horizontal ribs, slight grain, no staining. */
+function shutterRibMap(): THREE.CanvasTexture {
+  const W = 64;
+  const H = 256;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#9aa0a4';
+  g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 8) {
+    g.fillStyle = 'rgba(255,255,255,0.30)';
+    g.fillRect(0, y, W, 2);
+    g.fillStyle = 'rgba(60,66,70,0.35)';
+    g.fillRect(0, y + 5, W, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(2, 5);
+  return t;
+}
+
 /** Horizontal-bar security grille, as cutouts. The footage shows HORIZONTAL bars here. */
 function grilleMap(): THREE.CanvasTexture {
   const W = 128;
@@ -236,7 +259,9 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   surroundMat.userData.pbrKeepColor = true;
   acMat.userData.pbrName = 'metal_painted';
   acMat.userData.pbrKeepColor = true;
-  shutterMat.userData.pbrName = 'metal_painted';   // untinted: clean galvanised grey
+  // No PBR tag: a rolling shutter is ribbed sheet steel, and the metal scan's staining read
+  // as rust blotches at a 0.4 m tile. The ribs are the detail that matters here.
+  shutterMat.map = shutterRibMap();
 
   /* ---------------------------------------------------------------- plinth */
   const plinthOut = 0.30;
