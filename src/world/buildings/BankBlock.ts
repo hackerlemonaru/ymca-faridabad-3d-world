@@ -302,12 +302,23 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   walkwaySlab.position.set(cx, plinthH + gfH - 0.14, frontZ - (gfSetback + 0.35) / 2);
 
   /* ----------------------------------------------------------- parapet/roof */
-  const parapet = add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, parapetH, 0.22), wallMatSide));
-  parapet.position.set(cx, topY + parapetH / 2, frontZ - 0.11);
-  const parapetCap = add(new THREE.Mesh(
-    new THREE.BoxGeometry(W + 0.26, 0.07, 0.34),
-    new THREE.MeshStandardMaterial({ color: 0xa9a8a3, roughness: 0.9 })));
-  parapetCap.position.set(cx, topY + parapetH + 0.035, frontZ - 0.11);
+  // ROOF DECK. Without this the block was an open-topped box — the plan view looked straight
+  // down into the void, because the only slab was the first floor.
+  const roofSlab = add(new THREE.Mesh(new THREE.BoxGeometry(W, 0.24, D), wallMatSide));
+  roofSlab.position.set(cx, topY - 0.12, (minZ + maxZ) / 2);
+  // parapet on all four edges, capped
+  const capMat = new THREE.MeshStandardMaterial({ color: 0xa9a8a3, roughness: 0.9 });
+  for (const [w, d, px, pz] of [
+    [W + 0.12, 0.22, cx, frontZ - 0.11],
+    [W + 0.12, 0.22, cx, backZ + 0.11],
+    [0.22, D, minX + 0.11, (minZ + maxZ) / 2],
+    [0.22, D, maxX - 0.11, (minZ + maxZ) / 2]
+  ] as Array<[number, number, number, number]>) {
+    const par = add(new THREE.Mesh(new THREE.BoxGeometry(w, parapetH, d), wallMatSide));
+    par.position.set(px, topY + parapetH / 2, pz);
+    const cap = add(new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, 0.07, d + 0.14), capMat));
+    cap.position.set(px, topY + parapetH + 0.035, pz);
+  }
 
   /* ------------------------------------------------- UPPER WINDOWS + BOXES */
   // Measured rhythm off the front elevation: windows sit in projecting plaster boxes whose
