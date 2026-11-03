@@ -155,10 +155,20 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   const { root, mats, rect } = opts;
   const floors = opts.floors ?? 4;
 
-  const [minX, minZ, maxX, maxZ] = rect;
-  const W = maxX - minX;
-  const D = maxZ - minZ;
-  const cx = (minX + maxX) / 2;
+  // The block is built in LOCAL space, centred on the origin, with the front elevation at
+  // +z — so a viewer standing at +z looking at it has local +x on their RIGHT (that is the
+  // three.js convention: the default camera looks down -z with +x to the right). Everything
+  // below is therefore laid out left-to-right exactly as the footage shows it: shutter,
+  // door, passage/gate, ATM. The whole group is then rotated and translated into place, so
+  // the "ATM is to the RIGHT of the entrance" rule holds however the block is oriented.
+  const [rectMinX, rectMinZ, rectMaxX, rectMaxZ] = rect;
+  const W = rectMaxX - rectMinX;
+  const D = rectMaxZ - rectMinZ;
+  const minX = -W / 2;
+  const maxX = W / 2;
+  const minZ = -D / 2;
+  const maxZ = D / 2;
+  const cx = 0;
 
   const plinthH = 0.45;
   const gfH = 3.90;          // bank floor, taller than the rest
@@ -168,8 +178,14 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   const topY = plinthH + bodyH;
 
   const group = new THREE.Group();
-  group.name = 'BankBlock';
-  root.add(group);
+  group.name = 'BankBlockInner';
+  const outer = new THREE.Group();
+  outer.name = 'BankBlock';
+  outer.add(group);
+  outer.position.set((rectMinX + rectMaxX) / 2, 0, (rectMinZ + rectMaxZ) / 2);
+  // front elevation (+z local) turned to face SOUTH (-z world)
+  outer.rotation.y = Math.PI;
+  root.add(outer);
 
   const add = (m: THREE.Mesh) => {
     m.castShadow = true;
