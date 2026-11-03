@@ -119,8 +119,11 @@ def fetch_models() -> int:
         base = out / want
         main = download(gltf["url"], base / f"{want}_1k.gltf")
         n += int(main)
+        # `include` keys are paths RELATIVE TO THE GLTF and must be honoured verbatim --
+        # earlier this downloaded every file into the model's root, so any gltf that points
+        # at "textures/xxx.jpg" or at a second buffer (SchoolDesk_01 wants desk_lamp_arm.bin)
+        # loaded with missing dependencies. 18 of them were broken that way.
         for rel, node in (gltf.get("include") or {}).items():
-            # include keys are relative paths from the gltf
             download(node["url"], base / rel)
     return n
 
