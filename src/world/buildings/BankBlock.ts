@@ -236,8 +236,7 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   surroundMat.userData.pbrKeepColor = true;
   acMat.userData.pbrName = 'metal_painted';
   acMat.userData.pbrKeepColor = true;
-  shutterMat.userData.pbrName = 'metal_painted';
-  shutterMat.userData.pbrKeepColor = true;
+  shutterMat.userData.pbrName = 'metal_painted';   // untinted: clean galvanised grey
 
   /* ---------------------------------------------------------------- plinth */
   const plinthOut = 0.30;
@@ -418,6 +417,22 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
       color: 0x2a2622, roughness: 0.6, metalness: 0.5, side: THREE.DoubleSide })));
   gate.position.set(passX, gfY + 1.4, shopZ + 0.10);
 
+  // ---- 24x7 ATM vestibule in the bay to the RIGHT of the bank entrance
+  {
+    const atmX = bayMid(4);
+    const rec = add(new THREE.Mesh(new THREE.BoxGeometry(step * 0.68, 2.75, 0.30), darkMat));
+    rec.position.set(atmX, gfY + 1.38, shopZ + 0.16);
+    const machine = add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.72, 0.62),
+      new THREE.MeshStandardMaterial({ color: 0x59606a, roughness: 0.45, metalness: 0.35 })));
+    machine.position.set(atmX, gfY + 0.95, shopZ + 0.42);
+    const screen = add(new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.40, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.25, metalness: 0.2 })));
+    screen.position.set(atmX, gfY + 1.42, shopZ + 0.74);
+    const head = add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.06),
+      new THREE.MeshStandardMaterial({ color: BLUE, roughness: 0.7 })));
+    head.position.set(atmX, gfY + 1.90, shopZ + 0.74);
+  }
+
   /* ------------------------------------------------------------- THE SIGN */
   // 5.5 x 1.1 m, bottom edge 2.5 m up, PROJECTING off the wall on a frame, spanning the two
   // bays over the shutter and the door — the single most recognisable object on the site.
@@ -431,9 +446,9 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
     mats.makeSignBoardMaterial(
       'इण्डियन ओवरसीज़ बैंक',
       'Indian Overseas Bank',
+      BLUE,               // bg  -- the board is NAVY BLUE with white lettering
       '#ffffff',          // fg
-      BLUE,               // bg
-      '#cfe0ff'           // accent
+      '#2f5bb0'           // accent: IOB's lighter blue rule line
     )
   );
   sign.position.set(signX, signY, signZ);
@@ -451,7 +466,7 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   // "ए टी एम / ATM" plate at the right end of the fascia, standing proud of it
   const atmPlate = new THREE.Mesh(
     new THREE.BoxGeometry(0.95, 0.62, 0.08),
-    mats.makeSignBoardMaterial('ए टी एम', 'ATM', '#ffffff', BLUE, '#cfe0ff'));
+    mats.makeSignBoardMaterial('ए टी एम', 'ATM', BLUE, '#ffffff', '#2f5bb0'));
   atmPlate.position.set(signX + signW / 2 + 0.55, signY + 0.18, signZ);
   atmPlate.castShadow = true;
   group.add(atmPlate);
@@ -459,7 +474,7 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
   // projecting square sign on the corner (visible in the footage past the last pier)
   const cornerSign = new THREE.Mesh(
     new THREE.BoxGeometry(0.62, 0.62, 0.07),
-    mats.makeSignBoardMaterial('आई ओ बी', 'IOB', '#ffffff', BLUE, '#cfe0ff'));
+    mats.makeSignBoardMaterial('आई ओ बी', 'IOB', BLUE, '#ffffff', '#2f5bb0'));
   cornerSign.position.set(maxX - 0.55, gfY + 3.05, frontZ + 0.55);
   group.add(cornerSign);
   const csArm = add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.55),
