@@ -508,11 +508,14 @@ export function buildBankBlock(opts: BankBlockOpts): { group: THREE.Group; label
 
   /* ------------------------------------------------------------ forecourt */
   // The bank's own apron: interlocking pavers, with a low kerb along the front.
-  const apronMat = new THREE.MeshStandardMaterial({ color: 0xa8a8a2, roughness: 1 });
-  apronMat.userData.pbrName = 'paver_grey';
+  // 12 m deep, matching the 8-15 m paver court the survey measured off the footage, with
+  // the interlocking block pattern rather than a flat slab.
+  const apronMat = new THREE.MeshStandardMaterial({ color: 0xb9b8b1, roughness: 1 });
+  apronMat.userData.pbrName = 'paver_block';
+  apronMat.userData.pbrKeepColor = true;
   const apron = add(new THREE.Mesh(
-    new THREE.BoxGeometry(W + 1.2, 0.06, 6.0), apronMat));
-  apron.position.set(cx, 0.03, frontZ + 3.0);
+    new THREE.BoxGeometry(W + 8.0, 0.06, 12.0), apronMat));
+  apron.position.set(cx, 0.03, frontZ + 6.0);
 
   return { group, label: 'Indian Overseas Bank (IOB) + 24x7 ATM — ground floor of a 4-storey block' };
 }
