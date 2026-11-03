@@ -70,13 +70,13 @@ SHOTS = [
     # camera stands in the forecourt south of it — the 360 walk's own opening position.
     # The gap between Vishwakarma (north wall z = 72) and the bank (south face z = 82) is
     # 10 m, so every ground-level view has to live between z = 73 and z = 80.
-    {"name": "v13-bank-front", "pos": [-135, 2.1, 73.2], "look": [-135, 8.0, 80], "fov": 75},
-    {"name": "v13-bank-sign", "pos": [-126.5, 2.6, 74.4], "look": [-126.5, 3.3, 78], "fov": 50},
-    {"name": "v13-bank-ground", "pos": [-140, 1.6, 74.0], "look": [-133, 2.6, 78], "fov": 66},
-    {"name": "v13-bank-3q", "pos": [-156, 2.2, 70.5], "look": [-136, 7.5, 80]},
-    {"name": "v13-bank-right", "pos": [-114, 2.0, 71.0], "look": [-128, 5.0, 83]},
+    {"name": "v13-bank-front", "pos": [-104, 2.4, 60], "look": [-104, 7.5, 74], "fov": 68},
+    {"name": "v13-bank-sign", "pos": [-96.5, 3.2, 68.0], "look": [-96.5, 3.5, 73.8], "fov": 45},
+    {"name": "v13-bank-ground", "pos": [-110, 1.6, 66.0], "look": [-99, 2.6, 74], "fov": 62},
+    {"name": "v13-bank-3q", "pos": [-130, 2.6, 58.0], "look": [-104, 7.0, 76]},
+    {"name": "v13-bank-right", "pos": [-84, 2.4, 62.0], "look": [-100, 5.0, 74]},
     # over the roof, to read the plan orientation (long axis east-west)
-    {"name": "v13-bank-plan", "pos": [-135, 30.0, 72.0], "look": [-135, 0.0, 84]},
+    {"name": "v13-bank-plan", "pos": [-104, 30.0, 66.0], "look": [-104, 0.0, 80]},
   {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.6, 1.68, 2.0], "look": [-118.0, 1.45, 30.0]},

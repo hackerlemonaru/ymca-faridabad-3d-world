@@ -1383,14 +1383,18 @@ export class CampusBuilder {
     // the left. Its long axis runs EAST-WEST (horizontal in plan) — the correction asked
     // for. Vishwakarma is not touched, moved or resized.
     // A 10 m paver forecourt separates the two blocks so neither reads as attached.
+    // FOOTPRINT. 32 x 12 m, front (south) face at z = 74. It stands north-east of
+    // Vishwakarma — Vishwakarma's own footprint [-150,57,-118,72] is untouched — and it
+    // fronts the open concrete apron between the blocks and the road, which is the wide
+    // paver forecourt the footage shows (the survey puts it at 8-15 m deep; this gives 12 m).
+    // Clearances: 2 m to Vishwakarma's east wall, 2 m to the CCSD block at z = 88, 14 m to
+    // the Central Workshop at x = -84. No other footprint moves.
     const bank = buildBankBlock({
       root,
       mats,
-      rect: [-152, 78, -118, 90]      // 34 x 12 m, front (south) face at z = 78, 6 m of
-      //                              // forecourt off Vishwakarma's north wall, 1 m clear
-      //                              // of the T&P block at z = 91
+      rect: [-120, 74, -88, 86]
     });
-    this.props.furnishClassroom(bank.group, -151, -119, 79, 89, 0.45, 0.45 + 3.90, false);
+    this.props.furnishClassroom(bank.group, -119, -89, 75, 85, 0.45, 0.45 + 3.90, false);
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
     const tp = this.kit.buildEnterableBuilding(root, {

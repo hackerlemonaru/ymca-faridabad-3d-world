@@ -158,7 +158,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     // rect (-150,66,-118,81) overlapped Vishwakarma Bhawan's footprint by 6 m in z and
     // labelled a whole academic block as the bank.
     name: 'Indian Overseas Bank (IOB) Branch & 24x7 ATM — ground floor of a 4-storey academic block',
-    rect: [-152, 78, -118, 90],
+    rect: [-120, 74, -88, 86],
     floors: 4,
     heightM: 14.8,
     style: 'cream_chajja_academic'
