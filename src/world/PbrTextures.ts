@@ -64,34 +64,45 @@ const TILE_M: Record<string, number> = {
  * MaterialLibrary key -> texture name. Only materials whose look is carried by tiling
  * detail are listed; flat colours and emissive fittings stay as they are.
  */
+/**
+ * A `!` prefix means "take ONLY the normal and roughness from this scan; leave the material's
+ * own authored albedo alone".
+ *
+ * This exists because of a specific, visible failure: Poly Haven / ambientCG scans are not
+ * clean. `metal_painted` (PaintedMetal010) is a WHITE panel covered in big brown rust blotches.
+ * Mapping it onto railings, pipes and painted panels plastered those blotches over Shri
+ * Krishna Bhawan and the CCSD block — the user's "random bad colours over it". A scan's
+ * albedo is only safe on a surface whose real colour it already matches; anything we colour
+ * ourselves keeps its colour and borrows only the surface relief.
+ */
 export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   whitePlaster: 'plaster_white',
   creamPlaster: 'plaster_fine',
-  renderTan: 'plaster_peeling',
+  renderTan: 'plaster_worn',
   redBrick: 'brick_weathered',
   sandstoneGate: 'concrete_cast',
   concrete: 'concrete_cast',
   concreteRoadSlab: 'concrete_cast',
-  wornApron: 'concrete_wall',
+  wornApron: 'concrete_cast',
   roadAsphalt: 'asphalt',
   paverBrickRed: 'paver_aged',
   paverGreyLight: 'paver_grey',
   zigZagPaver: 'paver_block',
-  pinkCheckeredTile: 'paver_slab',
+  pinkCheckeredTile: '!paver_slab',
   flowerBedSoil: 'soil',
   grassLawn: 'grass',
   bareCompactedEarth: 'soil',
   gravelGround: 'gravel',
   darkBrownTrim: 'wood_planks',
   walnutWood: 'wood_planks',
-  darkSteel: 'metal_painted',
-  paintedPipeWhite: 'metal_painted',
-  columnBandRust: 'metal_rusted',
+  darkSteel: '!metal_painted',
+  paintedPipeWhite: '!metal_painted',
+  columnBandRust: '!metal_rusted',
   graniteNosing: 'granite',
   graniteStepStone: 'granite',
   concreteStepTread: 'concrete_cast',
   concreteStepNosing: 'concrete_cast',
-  rubblePlinth: 'plaster_peeling',
+  rubblePlinth: 'concrete_cast',
   balconyBandTan: 'plaster_worn',
   balconyBandMaroon: 'plaster_worn',
   cafeteriaPeach: 'plaster_fine',
@@ -133,7 +144,9 @@ export class PbrLibrary {
 
   /** Load every material that has a mapping. Failures are silent by design. */
   public async loadAll(): Promise<number> {
-    const names = Array.from(new Set(Object.values(MATERIAL_TO_TEXTURE)));
+    const names = Array.from(new Set(
+      Object.values(MATERIAL_TO_TEXTURE).map((n) => (n.startsWith('!') ? n.slice(1) : n))
+    ));
     const jobs = names.map(async (name) => {
       const base = assetUrl(`game-assets/textures_pbr/${name}`);
       const [albedo, normal, rough] = await Promise.all([
@@ -166,6 +179,11 @@ export class PbrLibrary {
   public apply(
     mat: THREE.Material | undefined, name: string, keepColor = false, keepMap = false
   ): boolean {
+    // `!name` = relief only, never touch the authored albedo (see MATERIAL_TO_TEXTURE).
+    if (name.startsWith('!')) {
+      keepMap = true;
+      name = name.slice(1);
+    }
     const set = this.sets.get(name);
     if (!mat || !set) return false;
     const m = mat as THREE.MeshStandardMaterial;

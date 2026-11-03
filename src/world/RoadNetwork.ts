@@ -66,12 +66,11 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     //
     // Widened entirely WESTWARD (east edge held at -158.5, i.e. unchanged) so the west
     // stair tower that projects off B12 keeps its full clearance and no footprint moves.
-    // MOVED 8 m WEST (2026-11-03). The bank block now stands north of Vishwakarma on this
-    // frontage, and the user's instruction was that the road beside it must sit further
-    // aside. East edge goes -158.5 -> -166.5, which buys the bank's forecourt 8 m more
-    // depth and leaves Vishwakarma (whose west wall is still at x = -150) a 16.5 m setback
-    // instead of 8.5 m. Vishwakarma itself is untouched.
-    rect: [-180.5, -20, -166.5, 110.5],
+    // MOVED 14 m WEST in total (2026-11-03). The user asked for the road beside the bank to
+    // sit further aside; east edge has gone -158.5 -> -166.5 -> -172.5 so the bank (west
+    // wall x = -150) now keeps a 22.5 m setback instead of 8.5 m, and Vishwakarma gets the
+    // same. Neither building moved.
+    rect: [-186.5, -20, -172.5, 110.5],
     surface: 'concrete',
     kerbs: ['west'],
     footpathW: 1.7,
@@ -81,6 +80,17 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     // open tarmac right up to the plinth there.
     drains: ['west'],
     speedBreakers: [0.34, 0.72]
+  },
+  {
+    id: 'bank_approach',
+    name: 'IOB Bank Approach Road (from the Shri Krishna Bhawan road)',
+    // IMG_3076: the bank court is a 8-15 m paver apron and then a kerbed road with a
+    // black-and-white kerb. This is that road, running along the bank's front elevation.
+    rect: [-160, 30.5, -100, 37.5],
+    surface: 'paver',
+    kerbs: ['north', 'south'],
+    footpathW: 1.6,
+    centreLine: true
   },
   {
     id: 'gate2_drive',

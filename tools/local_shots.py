@@ -66,17 +66,18 @@ SHOTS = [
     # Vishwakarma Bhawan from the road in front - the IMG_3078 standing point
     {"name": "v12-vishwakarma", "pos": [-131, 1.8, 83], "look": [-145, 7, 72]},
     {"name": "v12-vishwakarma-end", "pos": [-134, 1.7, 84], "look": [-136, 9.5, 72]},
-    # ---- IOB BANK (B13), rebuilt from IMG_3076. Front faces SOUTH at z = 82, so the
-    # camera stands in the forecourt south of it — the 360 walk's own opening position.
-    # The gap between Vishwakarma (north wall z = 72) and the bank (south face z = 82) is
-    # 10 m, so every ground-level view has to live between z = 73 and z = 80.
-    {"name": "v13-bank-front", "pos": [-104, 2.4, 60], "look": [-104, 7.5, 74], "fov": 68},
-    {"name": "v13-bank-sign", "pos": [-96.5, 3.2, 68.0], "look": [-96.5, 3.5, 73.8], "fov": 45},
-    {"name": "v13-bank-ground", "pos": [-110, 1.6, 66.0], "look": [-99, 2.6, 74], "fov": 62},
-    {"name": "v13-bank-3q", "pos": [-130, 2.6, 58.0], "look": [-104, 7.0, 76]},
-    {"name": "v13-bank-right", "pos": [-84, 2.4, 62.0], "look": [-100, 5.0, 74]},
-    # over the roof, to read the plan orientation (long axis east-west)
-    {"name": "v13-bank-plan", "pos": [-104, 30.0, 66.0], "look": [-104, 0.0, 80]},
+    # ---- IOB BANK (B13), ground floor only. Block is x -150..-118, z 40..55, front faces
+    # SOUTH at z = 40, with the approach road at z 30.5..37.5.
+    {"name": "v13-bank-front", "pos": [-134, 2.3, 24], "look": [-134, 8.0, 40], "fov": 70},
+    {"name": "v13-bank-sign", "pos": [-134, 2.9, 33.0], "look": [-134, 3.4, 40], "fov": 52},
+    {"name": "v13-bank-ground", "pos": [-146, 1.8, 30.0], "look": [-130, 2.6, 40], "fov": 64},
+    {"name": "v13-bank-3q", "pos": [-165, 3.0, 24], "look": [-136, 8.0, 46]},
+    {"name": "v13-bank-right", "pos": [-104, 2.4, 26], "look": [-124, 5.0, 42]},
+    {"name": "v13-bank-plan", "pos": [-134, 32.0, 30.0], "look": [-134, 0.0, 50]},
+    # the two buildings the user flagged for bad texture: B12 (Shri Krishna) and the block
+    # at -66,36, plus the grass, so the fix is verifiable in one frame each.
+    {"name": "v12-b12-texture", "pos": [-170, 4.0, 20], "look": [-140, 9.0, 12]},
+    {"name": "v12-ccsd-texture", "pos": [-66, 4.0, 18], "look": [-66, 6.0, 34]},
   {"name": "v12-garden", "pos": [-125.2, 1.62, 7.0], "look": [-113.0, 1.25, 11.0]},
     # across the section: modelling the same cross-section the 26 s frame shows
     {"name": "v12-garden-x", "pos": [-124.6, 1.68, 2.0], "look": [-118.0, 1.45, 30.0]},

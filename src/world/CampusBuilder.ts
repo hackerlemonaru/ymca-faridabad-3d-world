@@ -12,7 +12,6 @@ import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
 import { buildShriKrishnaBhawan } from './buildings/ShriKrishnaBhawan';
 import { buildVishwakarmaBhawan } from './buildings/VishwakarmaBhawan';
-import { buildBankBlock } from './buildings/BankBlock';
 
 export class CampusBuilder {
   private kit: BuildingKit;
@@ -1371,30 +1370,91 @@ export class CampusBuilder {
       vishwakarma.group, -149, -119, 58, 71, 1.05, 1.05 + 3.55, false
     );
 
-    // --- INDIAN OVERSEAS BANK BLOCK -------------------------------------------
-    // The wrong B13 (a generic 'cream_chajja_academic' block carrying IOB branding over
-    // all four floors) is gone. The 360 walk IMG_3076 shows the bank occupies the GROUND
-    // floor only, with three ordinary academic floors above, a colonnade of white piers at
-    // street level, the blue fascia projecting off the wall, and the ATM to the RIGHT of
-    // the bank entrance.
+    // --- INDIAN OVERSEAS BANK (B13) ------------------------------------------
+    // REVERTED. The custom BankBlock module is gone: it dropped a second, different-looking
+    // 4-storey block onto the campus and read as a building nobody asked for. What the user
+    // wanted was the ORIGINAL academic block kept, made horizontal, with the road on its
+    // right pushed away, and the bank simply occupying its ground floor.
     //
-    // PLACEMENT, per the user: the bank stands NORTH of Vishwakarma Bhawan and its front
-    // faces SOUTH, so the walk down the perimeter road from the bank leaves Vishwakarma on
-    // the left. Its long axis runs EAST-WEST (horizontal in plan) — the correction asked
-    // for. Vishwakarma is not touched, moved or resized.
-    // A 10 m paver forecourt separates the two blocks so neither reads as attached.
-    // FOOTPRINT. 32 x 12 m, front (south) face at z = 74. It stands north-east of
-    // Vishwakarma — Vishwakarma's own footprint [-150,57,-118,72] is untouched — and it
-    // fronts the open concrete apron between the blocks and the road, which is the wide
-    // paver forecourt the footage shows (the survey puts it at 8-15 m deep; this gives 12 m).
-    // Clearances: 2 m to Vishwakarma's east wall, 2 m to the CCSD block at z = 88, 14 m to
-    // the Central Workshop at x = -84. No other footprint moves.
-    const bank = buildBankBlock({
-      root,
-      mats,
-      rect: [-120, 74, -88, 86]
+    // So: the same generic enterable block every other academic building uses, same cream
+    // finish and brown window surrounds, 4 floors, long axis EAST-WEST.
+    //
+    // SITE. A 32 x 15 m rectangle cannot go immediately north of Vishwakarma: the T&P block
+    // (z 91..102), the CCSD block (z 88..101) and the Gate-2 driveway (z 81.6..87.4) fill
+    // that ground, and Vishwakarma itself ends at z = 72. A clearance search over the whole
+    // SW quadrant finds exactly one clear 32 x 15 site within 40 m of Vishwakarma: here,
+    // x -150..-118, z 40..55, on the open apron between Vishwakarma and the east garden.
+    // Its long front faces SOUTH, down the road that comes from Shri Krishna Bhawan, which
+    // is the approach the footage walks in on.
+    const bank = this.kit.buildEnterableBuilding(root, {
+      rect: [-150, 40, -118, 55],
+      floors: 4,
+      plinthH: 0.45,
+      style: 'cream_chajja_academic',
+      label: 'Indian Overseas Bank (IOB) — ground floor, with 24x7 ATM',
+      entranceSide: 'south',
+      doorWidth: 3.6
     });
-    this.props.furnishClassroom(bank.group, -119, -89, 75, 85, 0.45, 0.45 + 3.90, false);
+    this.props.furnishClassroom(bank.group, -149, -119, 41, 54, bank.floorY, bank.ceilY, false);
+
+    /* ---- the bank itself: GROUND FLOOR ONLY, exactly as IMG_3076 shows ----------------
+     * A long navy fascia projecting off the wall over the entrance, Devanagari above the
+     * Latin name, the ATM to the RIGHT of the bank door, and a rolling shutter to its left.
+     * The three floors above stay plain academic — no bank branding at all.
+     */
+    {
+      const bMinX = -150, bMaxX = -118, frontZ = 40;   // south face
+      const entX = (bMinX + bMaxX) / 2;
+      const g = bank.group;
+      const y0 = bank.floorY;
+
+      // fascia: 5.5 x 1.1 m, bottom edge 2.5 m up, standing 0.34 m off the wall
+      const fascia = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 1.1, 0.12),
+        mats.makeSignBoardMaterial(
+          'इण्डियन ओवरसीज़ बैंक',
+          'Indian Overseas Bank',
+          '#1a3f8f', '#ffffff', '#2f5bb0'
+        )
+      );
+      fascia.position.set(entX, y0 + 3.05, frontZ + 0.34);
+      fascia.castShadow = true;
+      g.add(fascia);
+      for (const dx of [-2.5, 2.5]) {
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.42), mats.darkSteel);
+        br.position.set(entX + dx, y0 + 3.45, frontZ + 0.17);
+        g.add(br);
+      }
+      // "ए टी एम / ATM" plate on the right-hand end of the fascia
+      const atmPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.62, 0.08),
+        mats.makeSignBoardMaterial('ए टी एम', 'ATM', '#1a3f8f', '#ffffff', '#2f5bb0')
+      );
+      atmPlate.position.set(entX + 3.3, y0 + 3.22, frontZ + 0.34);
+      g.add(atmPlate);
+
+      // ATM vestibule to the RIGHT of the door: dark recess + machine
+      const atmX = entX + 2.9;
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.7, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 1 }));
+      rec.position.set(atmX, y0 + 1.35, frontZ + 0.14);
+      g.add(rec);
+      const machine = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.72, 0.62),
+        new THREE.MeshStandardMaterial({ color: 0x59606a, roughness: 0.45, metalness: 0.35 }));
+      machine.position.set(atmX, y0 + 0.90, frontZ + 0.40);
+      g.add(machine);
+      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.40, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.25 }));
+      scr.position.set(atmX, y0 + 1.38, frontZ + 0.72);
+      g.add(scr);
+
+      // rolling shutter to the LEFT of the door
+      const shX = entX - 2.9;
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.5, 0.10),
+        new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.55, metalness: 0.45 }));
+      sh.position.set(shX, y0 + 1.25, frontZ + 0.10);
+      g.add(sh);
+    }
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
     const tp = this.kit.buildEnterableBuilding(root, {
