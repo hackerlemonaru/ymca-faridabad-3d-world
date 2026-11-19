@@ -23,6 +23,10 @@ import os
 import sys
 from pathlib import Path
 
+import socket
+import subprocess
+import time
+import urllib.request
 import paramiko
 
 SECRETS = Path("/home/user/.secrets.env")
@@ -42,11 +46,48 @@ def secret(key: str, default: str | None = None) -> str:
 
 
 KEY_PATH = Path.home() / ".ssh" / "ymca_laptop"
+CF_BIN = Path("/tmp/cloudflared")
+CF_LOCAL_PORT = 2222
+
+
+def ensure_cloudflare_proxy() -> tuple[str, int]:
+    """Return (host, port) for the SSH endpoint, starting a cloudflared proxy if needed.
+
+    The laptop sits behind CGNAT, so it is published with a Cloudflare quick tunnel.
+    Cloudflare refuses raw TCP on the edge, so we run the official `cloudflared access ssh`
+    listener locally and let it carry the websocket for us.
+    """
+    cf_host = secret("LAPTOP_CF_HOST", "")
+    if not cf_host:
+        return secret("LAPTOP_HOST"), int(secret("LAPTOP_PORT", "22"))
+    # already up?
+    with socket.socket() as s:
+        if s.connect_ex(("127.0.0.1", CF_LOCAL_PORT)) == 0:
+            return "127.0.0.1", CF_LOCAL_PORT
+    if not CF_BIN.exists():
+        print("fetching cloudflared ...", flush=True)
+        url = ("https://github.com/cloudflare/cloudflared/releases/latest/download/"
+               "cloudflared-linux-amd64")
+        req = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            CF_BIN.write_bytes(r.read())
+        CF_BIN.chmod(0o755)
+    log = open("/tmp/cf_access.log", "ab")
+    subprocess.Popen([str(CF_BIN), "access", "ssh", "--hostname", cf_host,
+                      "--url", f"127.0.0.1:{CF_LOCAL_PORT}"],
+                     stdout=log, stderr=log, start_new_session=True)
+    for _ in range(50):
+        time.sleep(0.5)
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", CF_LOCAL_PORT)) == 0:
+                return "127.0.0.1", CF_LOCAL_PORT
+    raise SystemExit("cloudflared proxy did not come up; see /tmp/cf_access.log")
+
+
 
 
 def connect() -> tuple[paramiko.SSHClient, str]:
-    host = secret("LAPTOP_HOST")
-    port = int(secret("LAPTOP_PORT", "22"))
+    host, port = ensure_cloudflare_proxy()
     user = secret("LAPTOP_USER")
     work = os.environ.get("LAPTOP_WORK", DEFAULT_WORK)
     c = paramiko.SSHClient()

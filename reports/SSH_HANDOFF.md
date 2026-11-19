@@ -88,3 +88,110 @@ and which of git/ffmpeg/blender/colmap/node are installed.
 
 `colab` (per the earlier plan of record, GPU work goes to Colab) is not on the machine
 list yet either. If the laptop has a usable NVIDIA GPU, Colab becomes optional.
+
+
+---
+
+# Round 2 — tunnel is live, auth on the laptop itself fails
+
+Updated after the Cloudflare tunnel and key were installed on the Windows laptop.
+
+## What now works
+
+The endpoint is reachable. `blessed-worked-senators-dust.trycloudflare.com` answers, and
+through `cloudflared access ssh` it produces a real Windows SSH banner:
+
+```
+SSH-2.0-OpenSSH_for_Windows_9.5
+```
+
+So the tunnel, the sshd service and the network path are all fine. **Only authentication
+fails**, and it fails identically with two independent clients:
+
+| client | key auth | password auth | result |
+|---|---|---|---|
+| OpenSSH 10.0p2 (`ssh -v`) | offers `SHA256:qRBCHS8u5uV2DABzpb//jI0egAqmQyC/j/0oQFlL7ko` | — | `Permission denied (publickey,password)` |
+| paramiko 3.x | same key | — | `AuthenticationException` |
+| paramiko | — | `AryanDevv2026!` | `AuthenticationException` |
+
+The server advertises `publickey,password`, so nothing is disabled — it just refuses both.
+Password variants tried and all rejected: `AryanDevv2026!`, `AryanDevv2026`,
+`aryandevv2026!`, with a trailing space, and `aryan`.
+
+## The likely cause: the key was added to the wrong file
+
+`C:\Users\aryan` is a normal user, so the username really is `aryan` (no admin rename).
+But note the directory it was installed into:
+
+```
+C:\Users\aryan\.ssh\authorized_keys
+```
+
+For **Windows OpenSSH** those two locations are not interchangeable, depending on the
+account type:
+
+- **Standard user** → `C:\Users\aryan\.ssh\authorized_keys` (correct as installed)
+- **Administrator account** → the effective file for interactive logins is usually
+  `C:\ProgramData\ssh\administrators_authorized_keys`
+
+The members of the local Administrators group are matched against
+`administrators_authorized_keys`, **not** the per-user file. If `aryan` is an admin — which
+is the default on a personal Windows 11 machine — the installed key is being ignored.
+
+## Exact fix to run in an elevated PowerShell on the laptop
+
+```powershell
+# 1. which file does sshd actually read? test both, it is harmless
+$pub = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF/mKXQXhKcMcVxg+83j036iMeklM0p4DPjeuIFWTdHS ai-agent@aryandevv.space'
+
+$adminFile = 'C:\ProgramData\ssh\administrators_authorized_keys'
+if (-not (Test-Path $adminFile)) { New-Item -ItemType File -Path $adminFile -Force | Out-Null }
+$existing = Get-Content $adminFile -ErrorAction SilentlyContinue
+if ($existing -notcontains $pub) { Add-Content -Path $adminFile -Value $pub }
+
+# the ACL matters — sshd refuses the file if these are wrong
+icacls $adminFile /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F'
+```
+
+Then, in the **same** elevated shell, confirm the server is not silently rejecting it:
+
+```powershell
+Get-Service sshd | Select Status,StartType
+Get-Content C:\ProgramData\ssh\sshd_config | Select-String -Pattern 'PubkeyAuthentication|PasswordAuthentication|AuthorizedKeysFile|AllowUsers|AllowGroups'
+```
+
+`AuthorizedKeysFile` should be left at its default (`.ssh/authorized_keys`). If a custom
+value was set, `administrators_authorized_keys` above is still the one Windows uses for
+admin accounts, so leave it alone.
+
+## Also fix the password, because it may be the same account problem
+
+```powershell
+net user aryan                       # note: "Account active  Yes"
+net user aryan AryanDevv2026!        # set it explicitly, from an elevated shell
+```
+
+If `net user aryan` shows `Account active  No`, that alone explains a password refusal.
+
+## Verify from the laptop itself, before telling me
+
+```powershell
+ssh -i $HOME\.ssh\ymca_laptop aryan@localhost
+```
+
+If that succeeds locally, it will succeed through the tunnel. If it still says
+`Permission denied`, the key file location is wrong and no amount of client-side fixing
+will help.
+
+## Meanwhile — a much safer alternative
+
+A quick tunnel is fine for this. But the laptop's SSH is a more valuable thing than the
+Minecraft server on `172.105.34.57`. Two things to do once I am connecting:
+
+1. Restrict sshd to key auth only:
+   ```powershell
+   Add-Content C:\ProgramData\ssh\sshd_config "PasswordAuthentication no"
+   Restart-Service sshd
+   ```
+2. Firewall `172.105.34.57` down to 22 and 443. Ports 8000, 3000, 5000, 8080, 18789 and
+   11434 (Ollama) currently accept connections from the whole internet.
