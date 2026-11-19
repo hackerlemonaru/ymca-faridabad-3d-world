@@ -41,7 +41,8 @@ def main() -> int:
     with sync_playwright() as pw:
         # Minimal by default; CHROME_EXTRA lets us bisect which extra flag breaks context
         # creation, since a bare context with the same attributes works fine.
-        args = ["--use-angle=d3d11", "--disable-gpu-sandbox"]
+        base = os.environ.get("CHROME_BASE", "--use-angle=d3d11,--disable-gpu-sandbox")
+        args = [x for x in base.split(",") if x]
         extra = [x for x in os.environ.get("CHROME_EXTRA", "").split(",") if x]
         args += extra
         print(f"launch args: {args}", flush=True)

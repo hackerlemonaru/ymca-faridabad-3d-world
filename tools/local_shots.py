@@ -157,8 +157,11 @@ def main() -> None:
             if os.environ.get("HEADLESS", "1") == "0":
                 launch_kw["headless"] = False
         else:
-            args += ["--use-gl=angle", "--use-angle=swiftshader",
-                     "--enable-unsafe-swiftshader"]
+            # Plain --disable-gpu is the one software path that reliably creates a context
+            # here. The explicit swiftshader flags fail with "Failed to create
+            # WebGL2RenderingContext" on this machine, even though the same flags work in a
+            # bare page — established by tools/boot_probe.py.
+            args += ["--disable-gpu"]
             launch_kw = {}
         b = pw.chromium.launch(args=args, **launch_kw)
         vw, vh = (640, 370) if FAST else (900, 520)
