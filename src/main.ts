@@ -67,7 +67,16 @@ async function bootstrap() {
   const CAPTURE = new URLSearchParams(window.location.search).has('capture');
 
   // 1. WebGL2 Renderer, Scene & Camera
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // stencil: false is deliberate. three asks for a packed depth-stencil buffer by default,
+  // and Chrome's ANGLE/D3D11 path on this machine cannot provide one headlessly — it fails
+  // with "OES_packed_depth_stencil support is required" and no context is created at all.
+  // Nothing in the world or the PostFX chain uses the stencil buffer (verified: no
+  // stencilWrite/mask anywhere), so asking for it only loses the GPU for offline renders.
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    stencil: false,
+    powerPreference: 'high-performance',
+  });
   renderer.domElement.id = 'three-canvas';
   renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
