@@ -17,7 +17,38 @@ import { WEAPONS } from './systems/weaponData';
 
 type TimePreset = 'afternoon' | 'sunset' | 'night';
 
-async function bootstrap() {
+async /**
+ * Build the WebGL renderer, with a fallback for drivers that reject three's attribute object.
+ *
+ * Observed on an AMD Radeon RX 5500M under headless Chrome (Windows, ANGLE/D3D11): asking
+ * for a context with three's explicit attributes — even with `stencil: false` — fails with
+ * "A WebGL context could not be created. Reason: OES_packed_depth_stencil support is
+ * required", while a plain `canvas.getContext('webgl2')` on the very same page succeeds.
+ * The driver, not the app, is being picky about the attribute set.
+ *
+ * So: try the normal path, and if it throws, create the context ourselves with no explicit
+ * attributes and hand it to three. The fallback is only reached on such drivers; every other
+ * machine keeps three's own attribute handling untouched.
+ */
+function createRenderer(): THREE.WebGLRenderer {
+  const params = {
+    antialias: true,
+    stencil: false,
+    powerPreference: 'high-performance',
+  } as const;
+  try {
+    return new THREE.WebGLRenderer(params);
+  } catch (err) {
+    const canvas = document.createElement('canvas');
+    const context = (canvas.getContext('webgl2') ||
+      canvas.getContext('webgl')) as WebGL2RenderingContext | null;
+    if (!context) throw err;
+    console.warn('[renderer] explicit attributes rejected; using a bare WebGL2 context');
+    return new THREE.WebGLRenderer({ canvas, context, antialias: true, stencil: false });
+  }
+}
+
+function bootstrap() {
   const appEl = document.getElementById('app')!;
   const loadScreen = document.getElementById('loading-screen')!;
   const loadBar = document.getElementById('load-bar')!;
@@ -67,16 +98,7 @@ async function bootstrap() {
   const CAPTURE = new URLSearchParams(window.location.search).has('capture');
 
   // 1. WebGL2 Renderer, Scene & Camera
-  // stencil: false is deliberate. three asks for a packed depth-stencil buffer by default,
-  // and Chrome's ANGLE/D3D11 path on this machine cannot provide one headlessly — it fails
-  // with "OES_packed_depth_stencil support is required" and no context is created at all.
-  // Nothing in the world or the PostFX chain uses the stencil buffer (verified: no
-  // stencilWrite/mask anywhere), so asking for it only loses the GPU for offline renders.
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    stencil: false,
-    powerPreference: 'high-performance',
-  });
+  const renderer = createRenderer();
   renderer.domElement.id = 'three-canvas';
   renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
