@@ -49,7 +49,10 @@ Write-Output "dev server up on $Port"
 # ---- 3. capture
 $py = Join-Path $Root ".venv\Scripts\python.exe"
 $env:CI_GPU = "1"
-$env:HARDWARE_GL = "1"
+# HARDWARE_GL=0 forces the software rasteriser. Needed in practice: Chrome headless +
+# ANGLE/D3D11 on this Radeon refuses to create a WebGL context at all (it demands
+# OES_packed_depth_stencil, then blocks the page after repeated context loss).
+$env:HARDWARE_GL = if ($env:HARDWARE_GL) { $env:HARDWARE_GL } else { "1" }
 if ($Fast) { $env:FAST = "1" }
 $shots = Join-Path $Root "tools\local_shots.py"
 $args = @($shots, "--url", "http://127.0.0.1:$Port/?capture=1")
