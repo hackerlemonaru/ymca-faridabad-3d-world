@@ -213,6 +213,7 @@ def get(remote: str, local: str) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("command", nargs="?", default=None)
+    ap.add_argument("args", nargs=argparse.REMAINDER, help="args for --file")
     ap.add_argument("--put", nargs=2, metavar=("LOCAL", "REMOTE"))
     ap.add_argument("--get", nargs=2, metavar=("REMOTE", "LOCAL"))
     ap.add_argument("--file", metavar="LOCAL", help="upload a script and run it")
@@ -231,7 +232,9 @@ def main() -> int:
             return rc
         low = name.lower()
         if low.endswith(".ps1"):
-            return run(f'powershell -NoProfile -ExecutionPolicy Bypass -File "{name}"',
+            # extra args after `--` are forwarded to the script
+            extra = " ".join(shlex.quote(x) for x in a.args)
+            return run(f'powershell -NoProfile -ExecutionPolicy Bypass -File "{name}" {extra}',
                        a.timeout)
         if low.endswith(".bat") or low.endswith(".cmd"):
             return run(f'call "{name}"', a.timeout)
