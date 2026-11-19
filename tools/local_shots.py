@@ -140,16 +140,22 @@ def main() -> None:
         gi, gn = (int(x) for x in group.split("/", 1))
     os.makedirs(OUT, exist_ok=True)
     with sync_playwright() as pw:
-        b = pw.chromium.launch(
-            args=[
-                "--no-sandbox",
-                "--disable-dev-shm-usage",
-                "--use-gl=angle",
-                "--use-angle=swiftshader",
-                "--enable-unsafe-swiftshader",
-                "--ignore-gpu-blocklist",
-            ]
-        )
+        # GPU if the machine has one, SwiftShader otherwise. The sandbox has no GPU, so for
+        # years every capture here was software-rasterised; the user's laptop has a real
+        # Radeon, and there is no reason to waste it. HARDWARE_GL=0 forces software.
+        hardware = os.environ.get("HARDWARE_GL", "auto")
+        use_gpu = hardware == "1" or (hardware == "auto" and os.environ.get("CI_GPU") == "1")
+        args = ["--no-sandbox", "--disable-dev-shm-usage", "--ignore-gpu-blocklist"]
+        if use_gpu:
+            # Drive the real Chrome binary rather than the bundled Chromium, because that is
+            # the one with a working D3D11/ANGLE path to the Radeon.
+            args += ["--use-angle=d3d11", "--enable-gpu-rasterization"]
+            launch_kw = {"channel": "chrome"} if os.name == "nt" else {}
+        else:
+            args += ["--use-gl=angle", "--use-angle=swiftshader",
+                     "--enable-unsafe-swiftshader"]
+            launch_kw = {}
+        b = pw.chromium.launch(args=args, **launch_kw)
         vw, vh = (640, 370) if FAST else (900, 520)
         p = b.new_page(viewport={"width": vw, "height": vh})
         p.on("pageerror", lambda e: print("PAGEERROR", str(e)[:300], flush=True))

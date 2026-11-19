@@ -47,3 +47,9 @@ docs/renders/*.png
 # and are mirrored on the HF Space; the render workflow pulls them before building.
 game-assets/
 reference-images/
+
+# laptop-side scratch (never commit): venv, dev server log, playwright browser cache
+.venv/
+dev.log
+ms-playwright/
+webgl_out.txt
