@@ -148,9 +148,14 @@ def main() -> None:
         args = ["--no-sandbox", "--disable-dev-shm-usage", "--ignore-gpu-blocklist"]
         if use_gpu:
             # Drive the real Chrome binary rather than the bundled Chromium, because that is
-            # the one with a working D3D11/ANGLE path to the Radeon.
-            args += ["--use-angle=d3d11", "--enable-gpu-rasterization"]
+            # the one with a working D3D11/ANGLE path to the Radeon. --disable-gpu-sandbox
+            # is required: without it ANGLE refuses the context on this machine
+            # (tools/webgl_matrix.py is what established that, by trying each combination).
+            args += ["--use-angle=d3d11", "--disable-gpu-sandbox",
+                     "--enable-gpu-rasterization"]
             launch_kw = {"channel": "chrome"} if os.name == "nt" else {}
+            if os.environ.get("HEADLESS", "1") == "0":
+                launch_kw["headless"] = False
         else:
             args += ["--use-gl=angle", "--use-angle=swiftshader",
                      "--enable-unsafe-swiftshader"]
@@ -167,9 +172,12 @@ def main() -> None:
         p.on("response", lambda r: print("HTTP404", r.url.split("5173")[-1], flush=True)
              if r.status >= 400 else None)
         p.goto(URL, wait_until="domcontentloaded", timeout=600000)
+        # A failed boot used to cost a full 10 minutes here. SHOT_READY_TIMEOUT makes a
+        # broken configuration cheap to diagnose.
+        ready_ms = int(os.environ.get("SHOT_READY_TIMEOUT", "600000"))
         p.wait_for_function(
             "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
-            timeout=600000,
+            timeout=ready_ms,
         )
         print("world ready", flush=True)
         for idx, shot in enumerate(SHOTS):
