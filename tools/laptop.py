@@ -32,7 +32,10 @@ DEFAULT_WORK = "~/ymca-agent"
 def secret(key: str, default: str | None = None) -> str:
     for line in SECRETS.read_text().splitlines():
         if line.startswith(f"{key}="):
-            return line.split("=", 1)[1].strip()
+            # values may carry a trailing "# comment"; strip it so the host stays clean
+            val = line.split("=", 1)[1].split('#', 1)[0].strip()
+            if val:
+                return val
     if default is not None:
         return default
     raise SystemExit(f"{key} missing from .secrets.env")
