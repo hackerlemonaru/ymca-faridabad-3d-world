@@ -232,8 +232,11 @@ def main() -> int:
             return rc
         low = name.lower()
         if low.endswith(".ps1"):
-            # extra args after `--` are forwarded to the script
-            extra = " ".join(shlex.quote(x) for x in a.args)
+            # extra args after `--` are forwarded to the script. Strip the bare `--`, and
+            # double-quote (not shlex): the remote side is cmd.exe, which does not
+            # understand single-quoted arguments.
+            extra_args = [x for x in a.args if x != "--"]
+            extra = " ".join(win_quote(x) if " " in x else x for x in extra_args)
             return run(f'powershell -NoProfile -ExecutionPolicy Bypass -File "{name}" {extra}',
                        a.timeout)
         if low.endswith(".bat") or low.endswith(".cmd"):

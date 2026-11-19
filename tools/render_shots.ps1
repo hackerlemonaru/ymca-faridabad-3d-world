@@ -7,12 +7,18 @@
 #
 #     python3 tools/laptop.py --file tools/render_shots.ps1                        # all shots
 #     python3 tools/laptop.py --file tools/render_shots.ps1 -- --only v13-bank-front
+# Configuration comes from environment variables, not parameters: this script is invoked
+# through cmd.exe, and cmd happily mangles switch-style arguments before PowerShell ever
+# sees them (worse, a stray value lands in $Root and the whole run dies). Env vars cannot
+# be misbound.
+#   SHOT_ONLY  - substring filter, e.g. "v13-bank-front"
+#   SHOT_FAST  - "1" for the low-res checkpoint pass
 param(
     [string]$Root = "C:\Users\aryan\ymca-agent\ymca-world",
-    [string]$Only = "",
-    [int]$Port = 5173,
-    [switch]$Fast
+    [int]$Port = 5173
 )
+$Only = $env:SHOT_ONLY
+$Fast = ($env:SHOT_FAST -eq "1")
 
 $ErrorActionPreference = "Continue"
 Set-Location $Root
