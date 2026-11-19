@@ -41,16 +41,31 @@ def secret(key: str, default: str | None = None) -> str:
     raise SystemExit(f"{key} missing from .secrets.env")
 
 
+KEY_PATH = Path.home() / ".ssh" / "ymca_laptop"
+
+
 def connect() -> tuple[paramiko.SSHClient, str]:
     host = secret("LAPTOP_HOST")
     port = int(secret("LAPTOP_PORT", "22"))
     user = secret("LAPTOP_USER")
-    pw = secret("LAPTOP_PASS")
     work = os.environ.get("LAPTOP_WORK", DEFAULT_WORK)
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    c.connect(hostname=host, port=port, username=user, password=pw,
-              timeout=25, banner_timeout=30, auth_timeout=30)
+    auth: dict = {}
+    # A key is preferred: it can be revoked by deleting one line on the server, a password
+    # cannot. The key lives outside the repo and outside this workspace's git.
+    if KEY_PATH.exists():
+        for cls in (paramiko.Ed25519Key, paramiko.RSAKey, paramiko.ECDSAKey):
+            try:
+                auth["pkey"] = cls.from_private_key_file(str(KEY_PATH))
+                break
+            except Exception:  # noqa: BLE001 - wrong key type, try the next
+                continue
+    if not auth:
+        auth["password"] = secret("LAPTOP_PASS")
+    c.connect(hostname=host, port=port, username=user,
+              timeout=25, banner_timeout=30, auth_timeout=30,
+              allow_agent=False, look_for_keys=False, **auth)
     return c, work
 
 
