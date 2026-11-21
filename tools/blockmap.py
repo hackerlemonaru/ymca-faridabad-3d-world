@@ -116,6 +116,10 @@ def main() -> int:
         d.text((box[0] + 3, box[1] + 2), bid, fill=(255, 255, 255, 255))
 
     img.save(OUT)
+    import json as _json
+    with open(OUT.rsplit(".", 1)[0] + ".json", "w", encoding="utf-8") as f:
+        _json.dump({"cx": CX, "cz": CZ, "span": SPAN, "w": W, "h": H,
+                    "blocks": [{"label": l, "rect": r} for _, l, r in bl]}, f, indent=1)
     print(f"-> {OUT}")
     legend = ", ".join(f"{b}={n[:26]}" for b, n, _ in bl)
     print(legend)
