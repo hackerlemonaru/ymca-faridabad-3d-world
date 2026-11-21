@@ -57,10 +57,13 @@ function courtPavingMap(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const r = (n: number) => rnd(n, 3.7);
 
-  g.fillStyle = '#9d8f76';                       // sandy bedding, visible in the worn parts
+  /* The joints are dark and 4-5 px wide, and the bricks swing a long way from pale cream to
+   * wet ochre. Without that range the canvas averages out to flat sand at 10 m, which is
+   * exactly how the court was reading: you could not tell it was brick on edge at all. */
+  g.fillStyle = '#5f5648';                       // joint sand / bedding in shadow
   g.fillRect(0, 0, S, S);
 
-  // bricks laid herringbone-ish in rows; colour drifts between sand, cream and dull ochre
+  // bricks laid in running bond; colour drifts between sand, cream, dull ochre and wet brown
   const bh = 26;
   for (let row = 0; row * bh < S; row++) {
     const offset = row % 2 ? 34 : 0;
@@ -68,21 +71,27 @@ function courtPavingMap(): THREE.CanvasTexture {
       const x = col * 68 + offset;
       const y = row * bh;
       const t = r(row * 5.3 + col * 2.1);
-      const base = t > 0.86 ? [122, 100, 74] : t > 0.6 ? [166, 146, 116] : [184, 166, 138];
-      const v = 0.80 + r(row + col * 3.3) * 0.32;
-      g.fillStyle = `rgb(${(base[0] * v) | 0},${(base[1] * v) | 0},${(base[2] * v) | 0})`;
-      g.fillRect(x + 2.0, y + 2.0, 64, bh - 4);
+      const base = t > 0.88 ? [106, 84, 62] : t > 0.72 ? [140, 116, 86]
+        : t > 0.42 ? [188, 168, 136] : [206, 190, 158];
+      const v = 0.74 + r(row + col * 3.3) * 0.42;
+      g.fillStyle = `rgb(${Math.min(255, (base[0] * v) | 0)},${Math.min(255, (base[1] * v) | 0)},${Math.min(255, (base[2] * v) | 0)})`;
+      g.fillRect(x + 2.5, y + 2.5, 63, bh - 5);
+      // a worn top edge on some bricks, so the surface is not a flat grid
+      if (t > 0.55) {
+        g.fillStyle = 'rgba(255,248,230,0.10)';
+        g.fillRect(x + 2.5, y + 2.5, 63, 4);
+      }
     }
   }
   // the yellow-ochre band that runs across the court, and the darker bands
-  g.fillStyle = 'rgba(188,148,72,0.42)';
+  g.fillStyle = 'rgba(190,146,64,0.52)';
   g.fillRect(0, S * 0.42, S, S * 0.10);
-  g.fillStyle = 'rgba(120,102,78,0.28)';
+  g.fillStyle = 'rgba(104,86,62,0.34)';
   g.fillRect(0, S * 0.78, S, S * 0.06);
   // standing water: big soft pale-brown stains, not puddles with edges
   for (let i = 0; i < 22; i++) {
     const v = 128 + r(i * 3.1) * 40;
-    g.fillStyle = `rgba(${v},${v - 10},${v - 30},0.13)`;
+    g.fillStyle = `rgba(${v},${v - 12},${v - 34},0.20)`;
     g.beginPath();
     g.ellipse(r(i * 1.7) * S, r(i * 2.9) * S, 60 + r(i * 4.1) * 210,
       40 + r(i * 5.3) * 130, r(i * 6.7) * Math.PI, 0, Math.PI * 2);
