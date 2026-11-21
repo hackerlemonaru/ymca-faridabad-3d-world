@@ -121,7 +121,7 @@ async function bootstrap() {
   appEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xcfe1f2, 0.00088);
+  scene.fog = new THREE.FogExp2(0xc6d8ea, 0.00052);
 
   // DEPTH PRECISION. This was near = 0.12 / far = 1600, a ratio of 13,300:1, which is the
   // textbook way to destroy a 24-bit depth buffer. Anything layered within a few tens of
@@ -143,12 +143,20 @@ async function bootstrap() {
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.55);
+  /* Shadow distance is the single most visible realism parameter in an aerial frame.
+   *
+   * The map extends about 460 m from the origin (the sports ground, the hostels, and now
+   * the whole 300 m city ring), but the shadow camera was 225 m square with a 540 m far
+   * plane. Everything outside that square cast nothing, so the entire outer half of the
+   * campus and all of the surrounding sector stood in flat unbroken sunlight and the world
+   * read as pasted on. A 430 m square at 3072 px keeps ~0.28 m per texel, which is enough
+   * for a building shadow at 200 m and still crisp at 20 m. */
   sunLight.position.set(-125, 178, 112);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.mapSize.set(3072, 3072);
   sunLight.shadow.camera.near = 10;
-  sunLight.shadow.camera.far = 540;
-  const sc = 225;
+  sunLight.shadow.camera.far = 900;
+  const sc = 430;
   sunLight.shadow.camera.left = -sc;
   sunLight.shadow.camera.right = sc;
   sunLight.shadow.camera.top = sc;

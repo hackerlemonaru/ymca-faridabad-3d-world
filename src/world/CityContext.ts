@@ -351,6 +351,8 @@ export class CityContext {
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), p.body);
     body.position.y = plinthH + p.h * 0.5;
+    body.castShadow = true;
+    body.receiveShadow = true;
     g.add(body);
 
     // Parapet: every real roof has one, and from the air it is the line that makes a
@@ -426,7 +428,10 @@ export class CityContext {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
         m.receiveShadow = true;
-        m.castShadow = false;
+        // The city has to shadow itself. With the sun shadow camera widened to 430 m the
+        // sector is inside the shadow map, and houses that cast nothing next to houses that
+        // receive look like a collage. Only the largest parts cast, so this stays cheap.
+        m.castShadow = m.geometry?.type === 'BoxGeometry' && m.scale.y > 0.3;
       }
     });
     root.add(g);
