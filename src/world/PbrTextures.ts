@@ -249,9 +249,15 @@ export class PbrLibrary {
   public apply(
     mat: THREE.Material | undefined, name: string, keepColor = false, keepMap = false
   ): boolean {
-    // `!name` = relief only, never touch the authored albedo (see MATERIAL_TO_TEXTURE).
+    // `!name` = relief only: take the scan's normal and roughness, keep this material's own
+    // albedo OR its own flat colour. Both parts matter -- keeping the canvas map but
+    // letting `color` go to white turned every flat-coloured material that opted in
+    // (weathered GI sheet, painted steel) into a pure-white surface.
+    let reliefOnly = false;
     if (name.startsWith('!')) {
+      reliefOnly = true;
       keepMap = true;
+      keepColor = true;
       name = name.slice(1);
     }
     // `#name` = the scan's albedo IS used, but multiplied by the material's authored colour.
@@ -285,7 +291,7 @@ export class PbrLibrary {
     // survives. Unpainted surfaces go white, because the scan already carries the albedo.
     if (!keepColor) {
       m.color.setRGB(1, 1, 1);
-    } else if (set.mean.r > 0.05 && set.mean.g > 0.05 && set.mean.b > 0.05) {
+    } else if (!reliefOnly && set.mean.r > 0.05 && set.mean.g > 0.05 && set.mean.b > 0.05) {
       /* NEUTRALISE THE SCAN, THEN PAINT. A map multiplies the material colour, so the
        * rendered surface is authored x scan. If the scan is itself warm beige -- which every
        * plaster scan here is -- then ivory x warm-beige comes out tan, which is exactly the
