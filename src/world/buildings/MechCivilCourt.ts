@@ -55,7 +55,7 @@ function courtPavingMap(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const r = (n: number) => rnd(n, 3.7);
 
-  g.fillStyle = '#c9bda6';                       // sandy bedding, visible in the worn parts
+  g.fillStyle = '#9d8f76';                       // sandy bedding, visible in the worn parts
   g.fillRect(0, 0, S, S);
 
   // bricks laid herringbone-ish in rows; colour drifts between sand, cream and dull ochre
@@ -66,8 +66,8 @@ function courtPavingMap(): THREE.CanvasTexture {
       const x = col * 68 + offset;
       const y = row * bh;
       const t = r(row * 5.3 + col * 2.1);
-      const base = t > 0.86 ? [138, 114, 84] : t > 0.6 ? [182, 162, 130] : [198, 182, 156];
-      const v = 0.86 + r(row + col * 3.3) * 0.24;
+      const base = t > 0.86 ? [122, 100, 74] : t > 0.6 ? [166, 146, 116] : [184, 166, 138];
+      const v = 0.80 + r(row + col * 3.3) * 0.32;
       g.fillStyle = `rgb(${(base[0] * v) | 0},${(base[1] * v) | 0},${(base[2] * v) | 0})`;
       g.fillRect(x + 2.0, y + 2.0, 64, bh - 4);
     }

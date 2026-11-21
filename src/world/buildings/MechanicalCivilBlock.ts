@@ -63,8 +63,8 @@ export interface MechCivilOpts {
 /* --------------------------------------------------------------- measured tones */
 
 // Red-brick spandrels: dull brown-red, weathered, slightly different on every panel.
-const BRICK_A = 0x8a5a4a;
-const BRICK_B = 0x96634f;
+const BRICK_A = 0x9a6a56;
+const BRICK_B = 0xa87660;
 // White render: warm off-white, and it is FILTHY along the bottom of every band.
 const RENDER = 0xe4e1d8;
 // Exposed slab band / chhajja: cement grey, darker under the overhang.
@@ -89,7 +89,7 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
   c.width = c.height = S;
   const g = c.getContext('2d')!;
   const r = (n: number) => rnd(n, seed);
-  g.fillStyle = '#8f857a';           // mortar
+  g.fillStyle = '#b3a89a';           // mortar
   g.fillRect(0, 0, S, S);
   const rows = 24;
   const bh = S / rows;
@@ -101,10 +101,10 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
       const y = row * bh + 1.2;
       const t = r(row * 9.1 + col * 3.7);
       // brown-red, with a few bricks gone grey or nearly black from damp
-      const dark = t > 0.92 ? 38 + r(row + col) * 20 : t > 0.8 ? 66 : 0;
-      const rr = dark ? dark + 18 : 118 + r(row * 2.3 + col) * 34;
-      const gg = dark ? dark + 6 : rr * 0.62;
-      const bb = dark ? dark : rr * 0.55;
+      const dark = t > 0.95 ? 52 + r(row + col) * 18 : t > 0.86 ? 84 : 0;
+      const rr = dark ? dark + 22 : 138 + r(row * 2.3 + col) * 34;
+      const gg = dark ? dark + 8 : rr * 0.68;
+      const bb = dark ? dark : rr * 0.60;
       g.fillStyle = `rgb(${rr | 0},${gg | 0},${bb | 0})`;
       g.fillRect(x, y, bw - 2.4, bh - 2.4);
     }
