@@ -524,3 +524,50 @@ blocks at the tarmac edge.
 The block is ~1400 boxes. They are baked into one merged mesh per material
 (`buildings/Bakery.ts`, extracted from the Vishwakarma module), so the bay rhythm, the
 grille bars and the stair treads all cost triangles rather than draw calls.
+
+## 2026-11-21 (second pass) — the entrance stair, read off the frames and then rebuilt
+
+### What the frames actually show
+Cropped 3× out of `p1/f032.jpg` (`/tmp/stair-zoom.jpg`) and checked against `f045/f047`:
+
+- **One** external flight, full height, in the face — not a dog-leg, not two flights with a
+  mid landing. It rises from the forecourt paving to a **first-floor landing**.
+- The flight has **white rendered parapets on both sides** at seat height, and above them
+  **thin bright steel rails in pairs**, with a forest of close-spaced vertical infill bars.
+- At the head of the flight there is a **wide glazed frontage behind a heavy vertical-bar
+  railing**, a rendered corner column on its right, and a **boarded/grille door** set in a
+  rendered reveal — that door is the way in at first-floor level.
+- On the right of the flight, at low level, there is a **parapet-height stub wall** and a
+  loose **bamboo pole** lying at the foot. A small white plate (storey sign) on the wall.
+- `f045/f047/f050` are the scruffy **north/back elevation of the white 2-storey block**,
+  not this one — modelling from them was wrong and has been discarded.
+
+### The structural conclusion, which is why the stair is shaped this way
+A flight that lands on the **first** floor cannot be a four-storey block's only stair. The
+external flight is therefore the **entrance and the fire escape**; the building's actual
+circulation is an **internal stair that starts at ground level, immediately inside the
+first-floor landing**, behind the turning door. That is what the user described as "the
+turning doorway at the landing being the entrance from the outside stair to the inside
+stair", and the model now does exactly that:
+
+- `stairBayI = floor(nBays * 0.32)`, `stairW 3.0`, `stairProj 5.4`, `risers 14`,
+  going = 5.4 / 13 ≈ 0.415, rise = floorH / 14.
+- Landing at `plinthH + floorH`, 3-side parapet, corner column, 22-bar railing, boarded
+  grille door; twin sloping rails drawn as `unitBox` segments rotated to the flight, with
+  vertical infill and a post every 0.9 m; bamboo pole at the foot; storey plaque.
+- `buildInternalStair`: 1.5 m clear, 12 risers, 0.28 going, per floor, up-stand wall,
+  handrail posts, half-landing, door at the foot — and **real voids**: every slab is cast
+  as west piece / east piece / front and back bridges split at `STAIR_BAY_FRAC 0.32`, and
+  the slab band is split to match, so the well is a hole you can see up through rather
+  than a decal.
+
+Verified in `mc-stair-6`/`-7` (flight, parapets, rails, landing height) and `mc-inner-stair`
+(the foot of the internal run behind the landing door).
+
+### Court fix in the same pass
+`shakuntalam_road` used to run `[-58, 16, -51, 78]` — straight through the court — and its
+`planters: ['east']` put a red-brick planter and clipped hedge down the court as well. That
+is the "long straight grass block" the user kept pointing at. The road now stops at
+`z 42.5`, the planter is on its west side only, one speed breaker at 0.62, and the general
+canopy pass has a keep-out over the whole court (`[-59, 41, -19, 79.5]`) so only the
+deliberate thin-trunked rows in `MechCivilCourt` are planted there.
