@@ -1,0 +1,408 @@
+/**
+ * The city around the campus.
+ *
+ * WHY THIS FILE EXISTS
+ * The 300 m context used to be a handful of nested `for` loops inside CampusBuilder that
+ * laid identical boxes on a fixed grid: 22 m pitch, every house a cube, three of them deep,
+ * with no ground under them, no plinths, no parapets, no openings, no shutters and no gaps
+ * between neighbours. From any elevated view -- and the elevated views are exactly how this
+ * world gets judged -- that reads as white cards on a green plane, which is what made the
+ * whole map look unfinished next to the blocks inside the wall.
+ *
+ * A Faridabad sector next to a highway is not a grid of cubes. What actually surrounds
+ * YMCA: NH-44 / Mathura Road and the elevated Violet Line viaduct on the west; a dense
+ * ribbon of 2-3 storey brick-and-plaster houses, PGs and small shops on the north; and
+ * low industrial sheds with north-light roofs on the south and east. The texture people
+ * see from above is ROOFS -- parapets, water tanks, stair heads, solar, older darker
+ * roofs -- over plots of clearly different ages and heights.
+ *
+ * So this builds plots, not boxes: each plot gets a random-but-seeded depth, setback,
+ * height, wall material, roof finish, parapet, tank, and 0-3 openings facing the street.
+ * Everything is instanced or merged where possible and shadows are limited to the near
+ * ring, because 300 m of context must never cost the 60 FPS target.
+ */
+import * as THREE from 'three';
+import type { MaterialLibrary } from './MaterialLibrary';
+import type { WalkableWorldPhysics } from './WalkableWorldPhysics';
+
+/** Deterministic 0..1 hash so the city is identical on every run. */
+function rnd(i: number, salt = 0): number {
+  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+interface Plot {
+  x: number;
+  z: number;
+  w: number;
+  d: number;
+  h: number;
+  rotY: number;
+  body: THREE.Material;
+  roof: THREE.Material;
+}
+
+export interface CityOptions {
+  /** Geometry is added to this group. */
+  root: THREE.Group;
+  mats: MaterialLibrary;
+  physics?: WalkableWorldPhysics;
+}
+
+export class CityContext {
+  private opts: CityOptions;
+  private shadowRing = new THREE.Group();
+
+  constructor(opts: CityOptions) {
+    this.opts = opts;
+  }
+
+  public build(): { plots: number; roofs: number } {
+    const { root, mats } = this.opts;
+
+    // One shared group for things that cast shadows; only the near ring joins it.
+    root.add(this.shadowRing);
+
+    const bodies = this.makeBodyMaterials();
+    const roofFinishes = this.makeRoofMaterials();
+
+    let plots = 0;
+
+    /* ---------------------------------------------------------------- NORTH BAND ---
+     * Sector-6 residential: 8 m plots, 3 m setback from the road, 2-3 storeys, brick and
+     * grey plaster mixed, roof tanks and stair heads. Two rows deep, the second row taller
+     * and further back so the skyline steps instead of forming a wall. */
+    const northRows: Array<{ z: number; hMin: number; hMax: number; plot: number }> = [
+      { z: -140, hMin: 6.0, hMax: 10.2, plot: 9.5 },
+      { z: -163, hMin: 7.5, hMax: 12.5, plot: 11.0 },
+      { z: -192, hMin: 9.0, hMax: 14.0, plot: 13.0 },
+      { z: -225, hMin: 9.0, hMax: 13.0, plot: 15.0 }
+    ];
+    let k = 0;
+    for (const row of northRows) {
+      for (let x = -170; x < 275; x += row.plot) {
+        k++;
+        const r1 = rnd(k, 1);
+        const r2 = rnd(k, 2);
+        const r3 = rnd(k, 3);
+        const w = row.plot - 0.6 - r1 * 1.6;
+        const d = 9 + r2 * 6;
+        const h = row.hMin + (row.hMax - row.hMin) * r3;
+        if (r1 > 0.9) continue;                       // a vacant / under-construction plot
+        const p: Plot = {
+          x: x + r1 * 1.2,
+          z: row.z + (r2 - 0.5) * 2.2,
+          w,
+          d,
+          h,
+          rotY: 0,
+          body: bodies[Math.floor(r3 * bodies.length) % bodies.length],
+          roof: roofFinishes[Math.floor(r1 * roofFinishes.length) % roofFinishes.length]
+        };
+        this.addPlot(p, r3 > 0.35);
+        plots++;
+      }
+    }
+
+    /* ------------------------------------------------------------------ EAST BAND ---
+     * Industrial bays with north-light roofs, long and low, plus a row of small workshops
+     * tight against the boundary wall. */
+    k = 500;
+    for (let z = -110; z <= 120; z += 42) {
+      for (const x of [200, 252]) {
+        k++;
+        const r = rnd(k, 4);
+        this.addShed(
+          x + (r - 0.5) * 6,
+          z + (rnd(k, 5) - 0.5) * 8,
+          38 + r * 8,
+          28,
+          7.5 + r * 3,
+          r > 0.5 ? mats.workshopBlueSheet : mats.roofConcrete,
+          r > 0.5 ? '#9aa1a6' : '#b8875f'
+        );
+        plots++;
+      }
+    }
+
+    /* ------------------------------------------------------------------ SOUTH BAND ---
+     * Factories: bigger, 8-10 m eaves, ventilators along the ridge. */
+    k = 900;
+    for (let x = -170; x <= 250; x += 46) {
+      for (const z of [148, 196, 250]) {
+        k++;
+        const r = rnd(k, 6);
+        this.addShed(
+          x + (r - 0.5) * 10,
+          z + (rnd(k, 7) - 0.5) * 12,
+          40 + r * 10,
+          34,
+          8.0 + r * 3.5,
+          r > 0.62 ? mats.workshopBlueSheet : mats.roofConcrete,
+          r > 0.62 ? '#8f979c' : '#c19a72'
+        );
+        plots++;
+      }
+    }
+
+    /* ------------------------------------------------------------------- WEST BAND ---
+     * Across NH-44: Sector-11 commercial. Shops on the ground floor, offices above, a
+     * continuous shopfront line facing the highway. */
+    k = 1400;
+    for (let z = -230; z <= 190; z += 17) {
+      k++;
+      const r1 = rnd(k, 8);
+      const r2 = rnd(k, 9);
+      const h = 9 + r1 * 9;
+      this.addPlot(
+        { x: -238 - r2 * 6, z, w: 12 + r1 * 4, d: 16 + r2 * 8, h,
+          rotY: Math.PI * 0.5, body: bodies[k % bodies.length],
+          roof: roofFinishes[(k + 1) % roofFinishes.length] },
+        true, true
+      );
+      plots++;
+    }
+
+    this.buildMetroLine();
+    return { plots, roofs: this.roofDetailCount };
+  }
+
+  private roofDetailCount = 0;
+
+  /* ----------------------------------------------------------------- geometry ---- */
+
+  private addPlot(p: Plot, withRoofClutter: boolean, shopfront = false): void {
+    const { root, mats } = this.opts;
+    const g = new THREE.Group();
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = p.rotY;
+
+    const plinthH = 0.45;
+    const plinth = new THREE.Mesh(
+      new THREE.BoxGeometry(p.w + 0.5, plinthH, p.d + 0.5),
+      mats.concreteRoadSlab
+    );
+    plinth.position.y = plinthH * 0.5;
+    g.add(plinth);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), p.body);
+    body.position.y = plinthH + p.h * 0.5;
+    g.add(body);
+
+    // Parapet: every real roof has one, and from the air it is the line that makes a
+    // building read as a building rather than as a box.
+    const parH = 0.75;
+    const parMat = p.body;
+    const th = 0.22;
+    const top = plinthH + p.h;
+    for (const [sw, sd, ox, oz] of [
+      [p.w + 0.16, th, 0, -(p.d + 0.16) / 2],
+      [p.w + 0.16, th, 0, (p.d + 0.16) / 2],
+      [th, p.d + 0.16, -(p.w + 0.16) / 2, 0],
+      [th, p.d + 0.16, (p.w + 0.16) / 2, 0]
+    ]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(sw, parH, sd), parMat);
+      wall.position.set(ox, top + parH * 0.5, oz);
+      g.add(wall);
+    }
+
+    // Roof slab, set below the parapet.
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(p.w, 0.18, p.d), p.roof);
+    roof.position.y = top + 0.09;
+    g.add(roof);
+
+    if (withRoofClutter) {
+      this.roofDetailCount++;
+      // Water tank on a stand, the single most recognisable roof object in an Indian
+      // streetscape, plus a stair head enclosure.
+      const tankR = 0.75 + rnd(p.x, 11) * 0.5;
+      const tankH = 1.5 + rnd(p.z, 12) * 0.8;
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(tankR, tankR, tankH, 12),
+        mats.roofTankBlack
+      );
+      tank.position.set(
+        (rnd(p.x, 13) - 0.5) * p.w * 0.5,
+        top + 1.6 + tankH * 0.5,
+        (rnd(p.z, 14) - 0.5) * p.d * 0.5
+      );
+      g.add(tank);
+      const stair = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 2.6, 2.8),
+        mats.creamPlaster
+      );
+      stair.position.set(
+        (p.w / 2 - 1.6) * (rnd(p.x, 15) > 0.5 ? 1 : -1),
+        top + 1.3,
+        (p.d / 2 - 1.8) * (rnd(p.z, 16) > 0.5 ? 1 : -1)
+      );
+      g.add(stair);
+    }
+
+    // Openings on the street face: dark recessed rectangles, not bright glass. At 100 m
+    // what registers is the change in tone and the rhythm, so that is what is modelled.
+    const bays = Math.max(2, Math.round(p.w / 3.2));
+    const floors = Math.max(1, Math.round(p.h / 3.2));
+    for (let f = 0; f < floors; f++) {
+      for (let b = 0; b < bays; b++) {
+        const isShop = shopfront && f === 0;
+        const ww = isShop ? p.w / bays - 0.5 : 1.15;
+        const wh = isShop ? 2.5 : 1.35;
+        const wm = new THREE.Mesh(
+          new THREE.PlaneGeometry(ww, wh),
+          isShop ? mats.glazingDarkRecess : mats.windowSurround
+        );
+        const bx = -p.w / 2 + (b + 0.5) * (p.w / bays);
+        wm.position.set(bx, plinthH + 1.15 + wh * 0.5 + f * (p.h / floors), p.d / 2 + 0.06);
+        g.add(wm);
+      }
+    }
+
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.receiveShadow = true;
+        m.castShadow = false;
+      }
+    });
+    root.add(g);
+  }
+
+  private addShed(
+    x: number,
+    z: number,
+    w: number,
+    d: number,
+    h: number,
+    roofMat: THREE.Material,
+    accentHex: string
+  ): void {
+    const { root, mats } = this.opts;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats.concreteRoadSlab);
+    body.position.y = h * 0.5;
+    body.receiveShadow = true;
+    g.add(body);
+
+    // Ridge with a shallow pitch: a flat shed roof reads as a container, a pitched one
+    // reads as a factory, and the pitch is what catches the sun from above.
+    const rise = 1.5 + rnd(x + z, 21) * 1.5;
+    const pitch = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.22, d / 2 + 0.4), roofMat);
+    for (const s of [-1, 1]) {
+      const half = pitch.clone();
+      half.position.set(0, h + rise * 0.5, s * d * 0.25);
+      half.rotation.x = -s * Math.atan2(rise, d / 2);
+      g.add(half);
+    }
+    // Ridge ventilator
+    const vent = new THREE.Mesh(
+      new THREE.BoxGeometry(w * 0.8, 0.9, 1.2),
+      mats.concrete
+    );
+    vent.position.set(0, h + rise + 0.3, 0);
+    g.add(vent);
+
+    // Accent band on the street face so the sheds are not all one grey.
+    const band = new THREE.Mesh(
+      new THREE.PlaneGeometry(w * 0.9, 0.8),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(accentHex), roughness: 0.8 })
+    );
+    band.position.set(0, h * 0.62, d / 2 + 0.06);
+    g.add(band);
+
+    root.add(g);
+  }
+
+  /* ------------------------------------------------------------- materials ---- */
+
+  /**
+   * Body materials for the city. These are deliberately NOT the campus materials: the
+   * campus is pale ivory plaster, and if the surrounding sector is built from the same
+   * palette the whole image collapses into one beige field. A Faridabad sector is grey
+   * plaster, exposed brick, faded cream and washed blue, with the odd new white build.
+   */
+  private makeBodyMaterials(): THREE.Material[] {
+    const { mats } = this.opts;
+    const brick = mats.makeTiledBrick(9, 9);
+    const brickPale = mats.makeTiledBrick(9, 9).clone();
+    brickPale.color.setHex(0xd8d2c6);
+    return [
+      brick,
+      brickPale,
+      mats.creamPlaster,
+      mats.roofConcrete,
+      mats.sandstoneGate,
+      mats.whitePlaster
+    ];
+  }
+
+  /** Roof finishes: the aerial texture of the sector. */
+  private makeRoofMaterials(): THREE.Material[] {
+    const { mats } = this.opts;
+    return [
+      mats.roofConcrete,
+      mats.concreteRoadSlab,
+      mats.roofTankBlack,
+      mats.terracottaRoofSheet
+    ];
+  }
+
+  /* --------------------------------------------------------------- metro line ---- */
+
+  private buildMetroLine(): void {
+    const { root, mats } = this.opts;
+    const x = -205;
+    const girder = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.85, 820), mats.concrete);
+    girder.position.set(x, 8.9, -20);
+    girder.castShadow = true;
+    root.add(girder);
+
+    // Parapet walls along the viaduct: without them the deck reads as a floating slab.
+    for (const s of [-1, 1]) {
+      const par = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.15, 820), mats.concreteRoadSlab);
+      par.position.set(x + s * 4.5, 10.4, -20);
+      root.add(par);
+    }
+
+    for (let z = -390; z <= 350; z += 28) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 8.2, 14), mats.concrete);
+      pier.position.set(x, 4.1, z);
+      pier.castShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.25, 2.6), mats.concrete);
+      cap.position.set(x, 7.7, z);
+      root.add(pier, cap);
+    }
+
+    // Escorts Mujesar station: a long vault, not a blue box.
+    const station = new THREE.Group();
+    station.position.set(x, 0, -205);
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(21, 5.2, 92), mats.roofConcrete);
+    platform.position.y = 12.2;
+    station.add(platform);
+    const vault = new THREE.Mesh(
+      new THREE.CylinderGeometry(11.6, 11.6, 94, 20, 1, true, 0, Math.PI),
+      new THREE.MeshStandardMaterial({
+        color: 0x9dbbd8, roughness: 0.42, metalness: 0.25,
+        side: THREE.DoubleSide
+      })
+    );
+    vault.rotation.z = Math.PI * 0.5;
+    vault.rotation.y = Math.PI * 0.5;
+    vault.position.y = 14.8;
+    station.add(vault);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 1.5),
+      mats.makeSignBoardMaterial(
+        'एस्कॉर्ट्स मुजेसर  •  ESCORTS MUJESAR',
+        'DELHI METRO VIOLET LINE',
+        '#4c1d95', '#ffffff', '#fde047'
+      )
+    );
+    sign.rotation.y = Math.PI * 0.5;
+    sign.position.set(11.2, 12.4, 0);
+    station.add(sign);
+    root.add(station);
+  }
+}

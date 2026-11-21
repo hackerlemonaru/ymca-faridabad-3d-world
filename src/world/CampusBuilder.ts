@@ -3,6 +3,7 @@ import { DestructibleMesh } from '@dgreenheck/three-pinata';
 import { BuildingKit } from './BuildingKit';
 import { PropLibrary } from './PropLibrary';
 import { RoadNetwork } from './RoadNetwork';
+import { CityContext } from './CityContext';
 import { VegetationLibrary } from './VegetationLibrary';
 import { buildCampusPlanting } from './campusPlanting';
 import { optimizeStaticScene } from './SceneOptimizer';
@@ -2000,124 +2001,40 @@ export class CampusBuilder {
   }
 
   /**
-   * 9. Complete 300m Surrounding Faridabad Context (NO Empty Green Void Outside Any Wall!)
-   *    - West: 6-lane NH-44 Mathura Road + Elevated Delhi Metro Violet Line + Escorts Mujesar Metro Station (campus-4.png!)
-   *    - North: Sector-6 North Road + Residential Houses / PG Hostels / Market Shops
-   *    - South & East: Sector-6 Industrial Sheds (Anil Rubber, India Forge, Factory Roofs in ymca_campus_zoom19_uhd.jpg!)
+   * 9. The 300 m city around the campus.
+   *
+   * This used to be three nested loops laying identical boxes on a fixed 22 m grid. It now
+   * lives in CityContext, which builds actual plots -- varied depth, setback, height, wall
+   * material, roof finish, parapet, tank and street openings -- because from every elevated
+   * view the surrounding sector is most of the frame, and a grid of cubes is exactly what
+   * made the map read as unfinished.
    */
   private build300mSurroundingFaridabadContext(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    // A. West: NH-44 Mathura Road (6-lane highway + median) + Elevated Delhi Metro Viaduct + Escorts Mujesar Station!
+    // A. The highway itself, and its median. The viaduct and the station live in CityContext
+    //    so the whole west edge is built in one place.
     const nhRoad = new THREE.Mesh(new THREE.PlaneGeometry(32, 820), mats.roadAsphalt);
     nhRoad.rotation.x = -Math.PI * 0.5;
     nhRoad.position.set(-196, 0.01, -20);
     nhRoad.receiveShadow = true;
-    const median = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 820), mats.concrete);
+    root.add(nhRoad);
+
+    const median = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 820), mats.concreteRoadSlab);
     median.position.set(-196, 0.325, -20);
-    root.add(nhRoad, median);
+    root.add(median);
 
-    // Elevated Delhi Metro Violet Line Viaduct (X = -205)
-    const girder = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.85, 820), mats.concrete);
-    girder.position.set(-205, 8.9, -20);
-    girder.castShadow = true;
-    root.add(girder);
-    for (let z = -390; z <= 350; z += 28) {
-      const pier = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 8.2, 14), mats.concrete);
-      pier.position.set(-205, 4.1, z);
-      pier.castShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.25, 2.6), mats.concrete);
-      cap.position.set(-205, 7.7, z);
-      root.add(pier, cap);
-      this.kit.physics.addWallCenterSize(pier.position, new THREE.Vector3(2.4, 8.2, 2.4));
-    }
-
-    // Escorts Mujesar Elevated Metro Station (X = -205, Z = -205 — Blue Curved Vaulted Roof visible from campus in campus-4.png!)
-    const stBox = new THREE.Mesh(new THREE.BoxGeometry(21, 5.2, 92), mats.whitePlaster);
-    stBox.position.set(-205, 12.2, -205);
-    const stRoof = new THREE.Mesh(new THREE.BoxGeometry(23, 1.4, 96), mats.royalBlueAcp);
-    stRoof.position.set(-205, 15.4, -205);
-    const stSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(18, 1.5),
-      mats.makeSignBoardMaterial(
-        'एस्कॉर्ट्स मुजेसर • ESCORTS MUJESAR METRO STATION',
-        'DELHI METRO VIOLET LINE (DMRC)',
-        '#4c1d95',
-        '#ffffff',
-        '#fde047'
-      )
-    );
-    stSign.rotation.y = Math.PI * 0.5;
-    stSign.position.set(-194.4, 12.4, -205);
-    root.add(stBox, stRoof, stSign);
-
-    // B. North: Sector-6 North Road (Z = -128, X = -190 -> +320) + Sector-6 Houses, PG Hostels & Shops!
+    // B. Sector-6 North Road in front of the residential band.
     const northSecRoad = new THREE.Mesh(new THREE.PlaneGeometry(510, 9.5), mats.roadAsphalt);
     northSecRoad.rotation.x = -Math.PI * 0.5;
     northSecRoad.position.set(65, 0.012, -127);
     northSecRoad.receiveShadow = true;
     root.add(northSecRoad);
 
-    const houseMats = [mats.creamPlaster, mats.whitePlaster, mats.sandstoneGate, mats.cafeteriaPeach];
-    for (let x = -165; x <= 265; x += 22) {
-      for (const zRow of [-148, -182, -225]) {
-        const hw = 14 + (Math.abs(x * 7) % 6);
-        const hd = 14 + (Math.abs(x * 3) % 5);
-        const hf = 2 + (Math.abs(x + zRow) % 3);
-        const hMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(hw, hf * 3.4, hd),
-          houseMats[Math.abs(x + zRow) % houseMats.length]
-        );
-        hMesh.position.set(x, (hf * 3.4) * 0.5, zRow);
-        hMesh.castShadow = true;
-        hMesh.receiveShadow = true;
-        root.add(hMesh);
-      }
-    }
-
-    // C. South & East Outside Boundary: Sector-6 Industrial Sheds & Factories (Anil Rubber, India Forge, etc. — NO empty green void!)
-    const indRoofMats = [mats.concrete, mats.workshopBlueSheet, mats.sandstoneGate];
-    // South of Z = +115 (Industrial Complex seen at bottom of ymca_campus_zoom19_uhd.jpg!)
-    for (let sx = -150; sx <= 250; sx += 44) {
-      for (const sz of [142, 192, 248]) {
-        const sw = 36;
-        const sd = 34;
-        const sh = 7.5 + (Math.abs(sx) % 3);
-        const shed = new THREE.Mesh(new THREE.BoxGeometry(sw, sh, sd), mats.concrete);
-        shed.position.set(sx, sh * 0.5, sz);
-        shed.receiveShadow = true;
-        const roof = new THREE.Mesh(
-          new THREE.BoxGeometry(sw + 0.8, 0.35, sd + 0.8),
-          indRoofMats[Math.abs(sx + sz) % indRoofMats.length]
-        );
-        roof.position.set(sx, sh + 0.18, sz);
-        root.add(shed, roof);
-      }
-    }
-    // East of X = +174 (Anil Rubber & India Forge Industrial Bays seen on right of ymca_campus_zoom19_uhd.jpg!)
-    for (let ez = -105; ez <= 110; ez += 38) {
-      for (const ex of [206, 258]) {
-        const sh = 8.2;
-        const shed = new THREE.Mesh(new THREE.BoxGeometry(40, sh, 30), mats.creamPlaster);
-        shed.position.set(ex, sh * 0.5, ez);
-        const roof = new THREE.Mesh(
-          new THREE.BoxGeometry(40.8, 0.4, 30.8),
-          ez % 2 === 0 ? mats.workshopBlueSheet : mats.concrete
-        );
-        roof.position.set(ex, sh + 0.2, ez);
-        root.add(shed, roof);
-      }
-    }
-    // West of NH-44 (Sector-11 Commercial Blocks)
-    for (let wz = -220; wz <= 180; wz += 34) {
-      const h = 11 + (Math.abs(wz) % 10);
-      const b = new THREE.Mesh(
-        new THREE.BoxGeometry(22, h, 22),
-        houseMats[Math.abs(wz) % houseMats.length]
-      );
-      b.position.set(-236, h * 0.5, wz);
-      root.add(b);
-    }
+    // C. Everything else: plots, sheds, viaduct, station.
+    const city = new CityContext({ root, mats, physics: this.kit.physics });
+    const built = city.build();
+    console.info(`[city] ${built.plots} plots, ${built.roofs} with roof detail`);
   }
 
   /**
