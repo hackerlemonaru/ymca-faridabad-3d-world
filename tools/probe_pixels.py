@@ -83,8 +83,7 @@ async () => {
     for (let x = 0; x < W; x += 3) {
       const i = (y * W + x) * 4;
       const R_ = buf[i], G_ = buf[i + 1], B_ = buf[i + 2];
-      if (R_ + G_ + B_ < 12) continue;                                      // pure black = sky dome
-      if (Math.abs(R_ - G_) < 6 && Math.abs(G_ - B_) < 10 && R_ > 150) continue; // sky-ish
+      if (R_ + G_ + B_ < 12) continue;   // pure black = the unlit sky dome in capture mode
       const k = (R_ >> 3) + ',' + (G_ >> 3) + ',' + (B_ >> 3);
       counts.set(k, (counts.get(k) || 0) + 1);
     }
@@ -106,8 +105,13 @@ async () => {
     mats.set(hex, (mats.get(hex) || 0) + 1);
     const key = m.uuid;
     const scan = w.pbr && w.pbr.appliedName ? w.pbr.appliedName.get(m) : null;
-    const e = byMesh.get(key) || { hex, name: (scan ? 'pbr:' + scan : (m.name || '(unnamed)')), map: !!m.map,
-                                   nrm: !!m.normalMap, rgh: !!m.roughnessMap, n: 0 };
+    const chain = [];
+    let p = o.parent, depth = 0;
+    while (p && depth < 4) { if (p.name) chain.push(p.name); p = p.parent; depth++; }
+    const e = byMesh.get(key) || { hex, name: (scan ? 'pbr:' + scan : (m.name || '(unnamed)')),
+                                   map: !!m.map, nrm: !!m.normalMap, rgh: !!m.roughnessMap, n: 0,
+                                   where: chain.join(' < ') || '(no named ancestor)',
+                                   at: [Math.round(o.position.x), Math.round(o.position.y), Math.round(o.position.z)] };
     e.n++;
     byMesh.set(key, e);
   });
@@ -142,8 +146,8 @@ def main() -> int:
         print(f"\ndistinct materials touched by PBR: {out['pbrSets']}")
         print("\nunique materials (most meshes first) -- hex / albedo map / normal / rough:")
         for m in out["unique"]:
-            print(f"  {m['hex']}  {m['n']:>5} meshes  map={int(m['map'])} nrm={int(m['nrm'])} "
-                  f"rgh={int(m['rgh'])}  {m['name']}")
+            print(f"  {m['hex']}  {m['n']:>5}  map={int(m['map'])} nrm={int(m['nrm'])} "
+                  f"rgh={int(m['rgh'])}  {m['name']}\n          {m['where']}  @{m['at']}")
         b.close()
     return 0
 
