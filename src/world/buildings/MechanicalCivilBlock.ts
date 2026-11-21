@@ -304,19 +304,59 @@ function buildInternalStair(
       post.position.set(x - stairW / 2 - 0.06, y0 + rise * 12 * t + 0.5, z + run * t);
       group.add(post);
     }
-    // the well: a dark void beside the flight so the shaft reads as open
+    /* The half-landing that turns you back. Each floor rises the first half of the storey
+     * on the +z run, turns on this slab, and rises the rest on the return run at the other
+     * side of the shaft — a proper dog-leg, which is what fits inside a 3.6 m bay at a
+     * walkable 0.28 m going. The returns alternate side every floor. */
+    const landD = 1.30;
+    const land = new THREE.Mesh(
+      new THREE.BoxGeometry(stairW * 2 + 0.30, 0.16, landD), materials.tread
+    );
+    land.position.set(x, y0 + floorH / 2 - 0.08, z + run + landD / 2);
+    land.receiveShadow = true;
+    land.castShadow = true;
+    group.add(land);
+
+    // the second half of the storey, returning towards the front, offset to one side
+    const backSgn = f % 2 === 0 ? 1 : -1;
+    const rx = x + backSgn * (stairW / 2 + 0.15);
+    for (let r = 0; r < 6; r++) {
+      const top = y0 + floorH / 2 + rise * (r + 1);
+      const zc = z + run - going * (r + 0.5);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(stairW, rise, going + 0.01), materials.tread);
+      t.position.set(rx, top - rise / 2, zc);
+      t.castShadow = true;
+      t.receiveShadow = true;
+      group.add(t);
+    }
+    // its own handrail, so the return run is not a ledge in mid-air
+    for (let q = 0; q <= 4; q++) {
+      const tt = q / 4;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6), materials.steel);
+      post.position.set(rx - backSgn * (stairW / 2 + 0.06),
+        y0 + floorH / 2 + rise * 6 * tt + 0.5, z + run - going * 6 * tt);
+      group.add(post);
+    }
+    // the well: open on the side the flight is NOT using, so the shaft reads as a hole
     const well = new THREE.Mesh(
-      new THREE.BoxGeometry(o.bay - stairW - 0.4, floorH, run),
+      new THREE.BoxGeometry(stairW - 0.05, floorH, run),
       materials.dark
     );
-    well.position.set(x - 0.55, y0 + floorH / 2, z + run / 2);
+    well.position.set(x - backSgn * (stairW / 2 + 0.15), y0 + floorH / 2, z + run / 2);
     well.castShadow = false;
     group.add(well);
-    // half-landing slab at the head of the flight
-    const land = new THREE.Mesh(new THREE.BoxGeometry(stairW + 1.2, 0.16, 1.2), materials.tread);
-    land.position.set(x, y0 + floorH - 0.08, z + run + 0.6);
-    land.receiveShadow = true;
-    group.add(land);
+
+    // and the floor-level guard round the hole, which is the frame's black railing
+    for (const zq of [z - 0.02, z + run + landD - 0.02]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(stairW * 2 + 0.3, 0.04, 0.04), materials.steel);
+      rail.position.set(x, y0 + 1.05, zq);
+      group.add(rail);
+      for (let q = 0; q <= 6; q++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.05, 0.03), materials.steel);
+        bar.position.set(x - stairW + (2 * stairW * q) / 6, y0 + 0.52, zq);
+        group.add(bar);
+      }
+    }
   }
   // the door at the foot of the internal stair, on the landing side
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.06), materials.dark);
@@ -660,7 +700,11 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   storeyPlaque.position.set(stairX - stairW / 2 - 0.65, plinthH + 1.35, frontZ + frontDir * 0.10);
   group.add(storeyPlaque);
 
-  /* --------------------------------------------------------------- the roof */
+  /* --------------------------------------------------------------- the roof
+   * The head sits directly over the internal stair's shaft, which is what a stair head is. */
+  const boxW = 2.6, boxD = 3.4;
+  const stairHeadX = stairX;
+  const stairHeadZ = 1.9 + 12 * 0.28 + 0.65;
   mass(slabMat, cx, topY + 0.10, cz, W + 0.2, 0.20, D + 0.2);
   const parH = 0.85;
   for (const [w, d, px, pz] of [
@@ -681,7 +725,12 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     t.castShadow = true;
     group.add(t);
   }
-  box(renderUp, maxX - 5.0, topY + 1.4, cz + 2.0, 3.2, 2.4, 3.6);          // stair head
+  /* the stair head — moved over the real shaft. It used to sit at the east end of the roof,
+   * 40 m from the stair, which is a lift machine room, not a stair head. */
+  mass(renderUp, stairHeadX, topY + 1.3, stairHeadZ, boxW + 0.4, 2.2, boxD + 0.4);
+  // its door, facing the roof deck on the west, so the head is obviously enterable
+  box(new THREE.MeshStandardMaterial({ color: 0x6d6a60, roughness: 0.9 }),
+    stairHeadX - boxW / 2 - 0.22, topY + 1.05, stairHeadZ, 0.06, 2.0, 0.95);
   box(slabMat, maxX - 5.0, topY + 2.7, cz + 2.0, 3.4, 0.14, 3.8);
   // dish antennas on short masts
   for (const [dx, dz] of [[-6, 4], [7, -2], [12, 5]] as Array<[number, number]>) {
