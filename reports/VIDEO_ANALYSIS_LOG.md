@@ -467,3 +467,60 @@ plus the user's three marked screenshots (img-1/2/3 = `uploads/image-6/7/8.png`)
   the minimap all ignored it.
 - Lawn: `normalScale` 0.45 of a rock normal map at 6 m tiling gave the ground a smeared
   pale sheen in grazing views; 0.16 at 3 m, and the anti-tiling scale doubled.
+
+## 2026-11-22 — the mechanical + civil block, rebuilt from 225 frames
+
+Sources, extracted at **1 frame per second, 1920 px wide** (the earlier pass used 1 per 3 s
+at 1280 and missed most of the elevation):
+
+- `civil-and-machinal-blockis-same-shown-from-starting-infront-og-shankutlam-to-civil-block-part-1-…MOV` — 55 frames
+- `civil-block-full-360-view-part-2.MOV` — 170 frames
+
+### Which building, settled by the user's own annotation
+The frames were mid-leading: part 1 opens in front of a **2-storey rendered-white block**
+with small grilles (that is B18's neighbour, NOT this building), then walks east into the
+court. The user annotated their screenshot: the **3-storey white-frame/red-brick block is the
+mechanical one**, and it is the one the videos show at **4 storeys**, with **Civil on the
+fourth floor**. One building, two departments. There is no separate Civil block anywhere on
+campus — the L-shaped "Civil & Environmental Labs" (B21) was a holding and is deleted.
+
+### Deletions
+| what | why |
+|---|---|
+| B19 old module, 3 floors, curved maroon entrance canopy, roof solar | wrong height, wrong entrance, wrong canopy |
+| B21 "Civil & Environmental Engineering Labs" (L-shaped, x 44..84) | a holding for Civil; Civil is B19's 4th floor |
+| its classroom fit-out, courtyard planting exception, survey row | follow-through |
+| **the long grass block stranded in the court** | the user: "remove that grass straight long block kept" |
+| the 15 m gap | widened to **38 m** |
+
+### Measured off the frames
+- **4 storeys**, floor-to-floor ~3.85 m, ~15.9 m overall — not the 12.0 m the old row had.
+- **Ground floor is RENDERED**, with one dark brick band under each sill. Upper floors are
+  roughly **half red brick, half white**: a tall brick spandrel from slab up to sill, a
+  second band over the head. Brick is a **muted dusty red-brown** (~#8a5a4a), not oxblood.
+- **White pilasters ~0.55 m wide, 0.34 m proud**, one per bay, crossing every slab band.
+- **Heavy white slab band** at every floor — but ~0.22 m, not the 0.35 m first built; at
+  0.35 the block read as white with red stripes instead of red with white bands.
+- Windows **2.2 × 1.3**, wide and low, with a **tubular steel grating** of vertical bars
+  standing proud, and a concrete **hood ledge** over each.
+- Glazing is a **dirty grey-green haze you cannot see through** — not black holes.
+- Entrance: an **open dog-leg stair** in its own bay, in the slab band, steel tube rails.
+- Roof: flat, low parapet, **terrace boards** — tanks, stair head, dish antennas.
+- AC condenser on nearly every bay's ledge, with its white drain pipe and the stain below.
+
+### The court between Shakuntalam and the block
+Not grass. **Coarse brick-on-edge paving**, sand-coloured with a yellow-ochre band across
+it, worn through to the bedding, with large pale-brown standing-water stains. Down the
+middle, parallel to the block: a **low dark-brick wall ~0.88 m high, 0.70 m thick, with a
+white rendered coping that overhangs 80 mm** — a sitting wall, in long segments with gaps
+at the crossings closed by grey bollards.
+Trees: **thin pale trunks (0.18-0.28 m) with the canopy starting 3-4 m up**, two loose rows,
+11-15 m apart, white painted collars at the foot. Deliberately sparse — the first pass at
+~1.4 scale and 6-9 m spacing made a solid wall of canopy that hid the building.
+Also: green wheelie bins, white stone benches on the wall line, drain covers, white kerb
+blocks at the tarmac edge.
+
+### Geometry cost
+The block is ~1400 boxes. They are baked into one merged mesh per material
+(`buildings/Bakery.ts`, extracted from the Vishwakarma module), so the bay rhythm, the
+grille bars and the stair treads all cost triangles rather than draw calls.
