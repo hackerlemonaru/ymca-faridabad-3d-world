@@ -193,8 +193,14 @@ export class PbrLibrary {
 
   /** Load every material that has a mapping. Failures are silent by design. */
   public async loadAll(): Promise<number> {
+    // Strip BOTH prefixes. `!` and `#` are directives about how to apply a scan, not part of
+    // its folder name; failing to strip `#` here made every `#name` mapping 404 and fall back
+    // to the old canvas albedo -- which is why painted plaster kept rendering white even
+    // after the colour calibration was added.
     const names = Array.from(new Set(
-      Object.values(MATERIAL_TO_TEXTURE).map((n) => (n.startsWith('!') ? n.slice(1) : n))
+      Object.values(MATERIAL_TO_TEXTURE).map((n) =>
+        n.startsWith('!') || n.startsWith('#') ? n.slice(1) : n
+      )
     ));
     const jobs = names.map(async (name) => {
       const base = assetUrl(`game-assets/textures_pbr/${name}`);

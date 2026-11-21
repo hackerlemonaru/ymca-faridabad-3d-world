@@ -40,6 +40,7 @@ async (s) => {
     w.postFx.composer.render();
   } else { r.render(w.scene, cam); }
 
+  const calls = r.info.render.calls, tris = r.info.render.triangles;
   const gl = r.getContext();
   const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
   const buf = new Uint8Array(W * H * 4);
@@ -97,8 +98,8 @@ async (s) => {
     }
   }
   const used = new Set(samples.filter(x => x.hit !== null).map(x => x.scan + '|' + x.hex + '|' + x.mapSrc));
-  return { png: cv.toDataURL('image/png'), W, H, calls: r.info.render.calls,
-           tris: r.info.render.triangles, samples, distinct: [...used] };
+  return { png: cv.toDataURL('image/png'), W, H, calls, tris, samples,
+           nTargets: targets.length, distinct: [...used] };
 }
 """
 
@@ -119,10 +120,11 @@ def main() -> int:
         png = base64.b64decode(out["png"].split(",", 1)[1])
         with open(OUT, "wb") as f:
             f.write(png)
-        print(f"frame {out['W']}x{out['H']}  calls={out['calls']} tris={out['tris']}  -> {OUT}")
+        print(f"frame {out['W']}x{out['H']}  targets={out['nTargets']} calls={out['calls']} "
+              f"tris={out['tris']}  -> {OUT}")
         print(f"\n{'ndc':>10} {'dist':>6} {'pixel':>9}  {'mat.color':>9} {'mapLuma':>7} {'matLuma':>7}  scan / map / block")
         for s in out["samples"]:
-            if s["hit"] is None:
+            if "dist" not in s:
                 print(f"  {s['ux']:.2f},{s['uy']:.2f}   {s['pixel']}  (no hit)")
                 continue
             print(f"  {s['ux']:.2f},{s['uy']:.2f} {s['dist']:>6} {s['pixel']:>9}  {s['hex']:>9} "
