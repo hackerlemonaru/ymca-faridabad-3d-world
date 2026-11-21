@@ -101,11 +101,13 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
       const y = row * bh + 1.2;
       const t = r(row * 9.1 + col * 3.7);
       // brown-red, with a few bricks gone grey or nearly black from damp
-      const dark = t > 0.95 ? 52 + r(row + col) * 18 : t > 0.86 ? 84 : 0;
-      // A brick panel in the footage is one red mass with a slight roll in it, not a
-      // checkerboard. The canvas roll used to span 138..172 which at facade scale read as
-      // random tiles; it now spans 122..142 and the dark bricks are the only outliers.
-      const rr = dark ? dark + 22 : 122 + r(row * 2.3 + col) * 20;
+      const dark = t > 0.965 ? 58 + r(row + col) * 18 : t > 0.90 ? 92 : 0;
+      /* A brick panel in the footage is one RED mass with a slight roll in it, not a
+       * checkerboard. The canvas roll is deliberately narrow (134..156 red) and the bricks
+       * gone grey/dark are the only outliers — at facade scale these panels sit in the
+       * shadow of the ledge above, so the canvas has to be a little lighter than the target
+       * on screen or the whole band drops to brown. */
+      const rr = dark ? dark + 26 : 134 + r(row * 2.3 + col) * 22;
       const gg = dark ? dark + 8 : rr * 0.68;
       const bb = dark ? dark : rr * 0.60;
       g.fillStyle = `rgb(${rr | 0},${gg | 0},${bb | 0})`;
