@@ -708,6 +708,9 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const balconyBays = new Set<number>([1, 2].filter((i) => i < bays && i !== entranceBay));
 
   const sillY = (f: number) => plinthH + f * floorH + WIN_SILL + WIN_H / 2;
+  // the entrance is centred in its bay; its x is needed by the elevation above, the porch
+  // and the signage below, so it is defined here rather than with the porch.
+  const entX = minX + step * (entranceBay + 0.5);
 
   for (const fc of faces) {
     const n = fc.n;
@@ -810,7 +813,6 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   }
 
   /* ------------------------------------------------------------- entrance */
-  const entX = minX + step * (entranceBay + 0.5);
   const porchW = 4.8;
   const porchD = 2.6;
 
