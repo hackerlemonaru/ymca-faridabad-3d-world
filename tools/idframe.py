@@ -26,11 +26,25 @@ LOOK = [float(v) for v in (os.environ.get("LOOK") or "-142,11,86").split(",")]
 OUT = os.environ.get("IDOUT", "idframe.png")
 
 # Read the footprints straight out of the config so this can never drift from the world.
-CFG = os.path.join(os.path.dirname(__file__), "..", "src", "config", "campus2026.ts")
+# The script is --put into C:\Users\aryan\ymca-agent and executed there, but the repo
+# lives in the sibling `ymca-world` folder. Probe the likely locations rather than assume.
+CFG_CANDIDATES = [
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "config", "campus2026.ts"),
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "ymca-world", "src", "config", "campus2026.ts"),
+    "ymca-world/src/config/campus2026.ts",
+    "src/config/campus2026.ts",
+]
+
+
+def find_cfg() -> str:
+    for c in CFG_CANDIDATES:
+        if os.path.exists(c):
+            return c
+    raise SystemExit("campus2026.ts not found; looked in: " + repr(CFG_CANDIDATES))
 
 
 def blocks() -> list[tuple[str, str, tuple[float, float, float, float]]]:
-    s = open(CFG, encoding="utf-8").read()
+    s = open(find_cfg(), encoding="utf-8").read()
     out = []
     for m in re.finditer(r"\{\s*id: '(B\d+)',([\s\S]*?)\n  \},", s):
         bid, body = m.group(1), m.group(2)
