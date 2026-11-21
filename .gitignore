@@ -53,3 +53,7 @@ reference-images/
 dev.log
 ms-playwright/
 webgl_out.txt
+
+# bulk frame archives: the frames live on the laptop and in /home/user/campus-frames
+frames.zip
+frames4k/
