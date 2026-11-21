@@ -68,12 +68,19 @@ SHOTS = [
     {"name": "v12-vishwakarma-end", "pos": [-134, 1.7, 84], "look": [-136, 9.5, 72]},
     # ---- IOB BANK (B13), ground floor only. Block is x -150..-118, z 40..55, front faces
     # SOUTH at z = 40, with the approach road at z 30.5..37.5.
-    {"name": "v13-bank-front", "pos": [-102, 3.0, 33], "look": [-134, 7.0, 42], "fov": 58},
-    {"name": "v13-bank-sign", "pos": [-125, 3.0, 31.0], "look": [-134, 3.6, 40], "fov": 50},
-    {"name": "v13-bank-ground", "pos": [-112, 1.9, 28.0], "look": [-134, 2.6, 40], "fov": 62},
-    {"name": "v13-bank-3q", "pos": [-96, 3.0, 20], "look": [-130, 9.0, 46]},
-    {"name": "v13-bank-right", "pos": [-104, 2.4, 26], "look": [-124, 5.0, 42]},
-    {"name": "v13-bank-plan", "pos": [-134, 32.0, 30.0], "look": [-134, 0.0, 50]},
+    # B13 bank: rect [-150,40,-118,55], so the bank frontage is the SOUTH face at z = 40,
+    # running x -150..-118, centred x = -134. B12 fills x -150..-130, z -10..24, so the
+    # camera has to sit south of z = 40 and close to the centre line, or it ends up looking
+    # along the wall rather than at it (which is exactly what the first v43 shot did).
+    {"name": "v13-bank-front", "pos": [-134, 4.2, 22], "look": [-134, 4.6, 40], "fov": 62},
+    {"name": "v13-bank-sign", "pos": [-134, 3.4, 29.5], "look": [-134, 3.5, 40], "fov": 46},
+    {"name": "v13-bank-ground", "pos": [-132, 1.8, 30.0], "look": [-133, 2.2, 40], "fov": 60},
+    {"name": "v13-bank-3q", "pos": [-152, 9.0, 20], "look": [-132, 6.0, 42], "fov": 55},
+    {"name": "v13-bank-right", "pos": [-116, 3.0, 28], "look": [-126, 4.4, 40], "fov": 58},
+    {"name": "v13-bank-plan", "pos": [-134, 34.0, 18.0], "look": [-134, 0.0, 46], "fov": 60},
+    # close on the ATM end and the shutter/ramp end, so each measured element is legible
+    {"name": "v13-bank-atm", "pos": [-121.5, 2.6, 33.5], "look": [-121.5, 3.0, 40], "fov": 42},
+    {"name": "v13-bank-shutter", "pos": [-140, 2.4, 34.0], "look": [-140, 2.0, 40], "fov": 42},
     # the two buildings the user flagged for bad texture: B12 (Shri Krishna) and the block
     # at -66,36, plus the grass, so the fix is verifiable in one frame each.
     {"name": "v12-b12-texture", "pos": [-170, 4.0, 20], "look": [-140, 9.0, 12]},
