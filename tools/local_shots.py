@@ -118,6 +118,8 @@ SHOTS = [
     # compound between Shri Krishna Bhawan (left) and Vishwakarma Bhawan (right), which is
     # the axis toward (-140, 20, 90). Used to verify the Mother Dairy / green ball deletion.
     {"name": "hud-user", "pos": [-78, 36.8, 46], "look": [-140, 18, 92], "fov": 62},
+    # the compound ground itself, close, to check what the bright streaks are
+    {"name": "compound-ground", "pos": [-100, 8, 44], "look": [-135, 0, 78], "fov": 62},
 ]
 
 RENDER = """(s) => {
