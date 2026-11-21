@@ -309,6 +309,24 @@ class Bakery {
   }
 }
 
+/**
+ * Rewrite box UVs so one texture tile spans `tile` METRES, not one box face.
+ *
+ * This is the difference between staining and blancmange. Every piece here is a
+ * BoxGeometry with 0..1 UVs, and the pieces are 0.1 m and 32 m across; mapping the canvas
+ * once per face stretched a 40 mm drip track over a whole elevation and it read as a faint
+ * grey wash. At 2.5 m/tile the tracks are the size the footage shows them.
+ */
+function worldUV(g: THREE.BufferGeometry, w: number, h: number, d: number, tile: number) {
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  const su = Math.max(w, d) / tile;
+  const sv = h / tile;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
+  }
+  uv.needsUpdate = true;
+}
+
 /** One unit box per material, so the bakery can share geometry across every piece. */
 const unitCache = new Map<THREE.Material, THREE.BoxGeometry>();
 function unitBox(mat: THREE.Material): THREE.BoxGeometry {
@@ -357,6 +375,7 @@ function buildWindow(
     g.scale(face === 'north' || face === 'south' ? dims[0] : dims[2],
             dims[1],
             face === 'north' || face === 'south' ? dims[2] : dims[0]);
+    worldUV(g, dims[0], dims[1], dims[2], 1.2);
     // position: north/south vary x, east/west vary z
     if (face === 'north' || face === 'south') b.add(g, across + u, y + dy, wallAt + dir * out);
     else b.add(g, wallAt + dir * out, y + dy, across + u);
@@ -443,20 +462,16 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const plasterUpper = new THREE.MeshStandardMaterial({
     map: plasterMap(3.1, 0), roughness: 0.95, metalness: 0
   });
-  plasterUpper.map!.repeat.set(3, 2);
   const plasterMid = new THREE.MeshStandardMaterial({
     map: plasterMap(5.3, 0.55), roughness: 0.96, metalness: 0
   });
-  plasterMid.map!.repeat.set(3, 1.2);
   const plasterLower = new THREE.MeshStandardMaterial({
     map: plasterMap(7.7, 1.4), roughness: 0.97, metalness: 0
   });
-  plasterLower.map!.repeat.set(3, 1);
 
   const plinthMat = new THREE.MeshStandardMaterial({
     map: plinthMap(11.3), roughness: 0.98, metalness: 0
   });
-  plinthMat.map!.repeat.set(Math.max(3, W / 3), 1);
 
   const cementMat = new THREE.MeshStandardMaterial({ color: CEMENT, roughness: 0.95, metalness: 0 });
   const frameMat = new THREE.MeshStandardMaterial({ color: FRAME, roughness: 0.78, metalness: 0.02 });
@@ -514,6 +529,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   ) => {
     const g = unitBox(mat).clone();
     g.scale(w, h, d);
+    worldUV(g, w, h, d, 2.5);
     b.add(g, x, y, z, ry);
   };
   /** A box given its own material instance that is NOT shared (textured masses). */
@@ -524,6 +540,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   ) => {
     const g = new THREE.BoxGeometry(w, h, d);
     g.userData.material = mat;
+    worldUV(g, w, h, d, 2.5);
     b.add(g, x, y, z);
   };
 
