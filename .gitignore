@@ -57,3 +57,13 @@ webgl_out.txt
 # bulk frame archives: the frames live on the laptop and in /home/user/campus-frames
 frames.zip
 frames4k/
+
+# map-data: 5 MB of reference GIS/OSM extracts and satellite crops. Nothing at runtime reads
+# them -- they were used once to place the campus against NH-44 -- and they were eating the
+# workspace snapshot budget, which is what made images stop loading in the UI.
+map-data/
+# old superseded render folders
+docs/renders/v40/
+docs/renders/v41/
+docs/renders/v42/
+docs/renders/v43/
