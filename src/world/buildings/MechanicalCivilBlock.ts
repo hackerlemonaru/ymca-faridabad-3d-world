@@ -107,9 +107,9 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
        * gone grey/dark are the only outliers — at facade scale these panels sit in the
        * shadow of the ledge above, so the canvas has to be a little lighter than the target
        * on screen or the whole band drops to brown. */
-      const rr = dark ? dark + 26 : 134 + r(row * 2.3 + col) * 22;
-      const gg = dark ? dark + 8 : rr * 0.68;
-      const bb = dark ? dark : rr * 0.60;
+      const rr = dark ? dark + 26 : 152 + r(row * 2.3 + col) * 26;
+      const gg = dark ? dark + 8 : rr * 0.56;
+      const bb = dark ? dark : rr * 0.46;
       g.fillStyle = `rgb(${rr | 0},${gg | 0},${bb | 0})`;
       g.fillRect(x, y, bw - 2.4, bh - 2.4);
     }
