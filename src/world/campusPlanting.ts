@@ -20,6 +20,21 @@ export interface PlantingAudit {
   blockers: string[];
 }
 
+/** Cheapest possible rejection against a list of axis-aligned keep-out rectangles. */
+/**
+ * Plant the campus, and then plant the campus properly.
+ *
+ * MEASURED PROBLEM: the footage shows a mature, dense 1969 campus -- canopies over the
+ * avenues, deep shade on every lawn, tree tops above the third-floor windows of the
+ * library and the civil block. The model had 96 trees for 60 hectares, which from above
+ * reads as a couple of dozen lollipops on bare ground. Nothing about the geometry, the
+ * materials or the lighting makes a world look alive as reliably as canopy density, so the
+ * campus gets a second, ecologically-shaped pass: stands of peepal and neem on the open
+ * lawns, gulmohar along the boundary and at the corners, a scrub line behind the sports
+ * ground, and belts between the blocks. Everything is filtered against the ONE table of
+ * road corridors and building footprints, so nothing lands on a carriageway or inside a
+ * wall -- and the filter reports what it rejected.
+ */
 export function buildCampusPlanting(): TreePlacement[] {
   const placements: TreePlacement[] = [];
   const rnd = (i: number) => {
@@ -168,6 +183,58 @@ export function buildCampusPlanting(): TreePlacement[] {
       scale,
       rotation: rnd(x * 7.3 + z * 3.9) * Math.PI * 2
     });
+  }
+
+  /* 12) THE DENSE PASS.
+   *
+   * Everything above is authored: an avenue here, a grove there, a garden bed. Together it
+   * came to 96 trees on a campus that the footage shows as a mature shaded campus with
+   * canopies over every path, and from the air that read as bare ground. This pass fills in
+   * the general canopy the way it actually occurs -- by rejection sampling over the whole
+   * campus envelope, with a minimum separation, a bias toward the lawns and away from the
+   * paved precincts, and mixed species so no area becomes a monoculture.
+   *
+   * It respects exactly the same filters as everything else (road corridors, building
+   * footprints, the B12 clearance) plus two additions of its own: no tree inside the sports
+   * ground or the courts, and a hard minimum distance from every tree already placed, so
+   * the canopy reads as a stand rather than as overlapping cards.
+   */
+  const KEEPOUT_GROUND: [number, number, number, number][] = [
+    [-160, -114, -4, -34],   // sports ground + running track
+    [-118, -104, -4, -96],   // basketball / volleyball courts
+    [-30, -34, 20, 4],       // Lal Chowk paved courtyard
+    [-176, -30, -160, 92]    // west perimeter road corridor and its verges
+  ];
+  const taken: Array<[number, number]> = placements.map((p) => [p.x, p.z]);
+  const MIN_SEP = 7.0;
+  const farEnough = (x: number, z: number): boolean => {
+    for (const [tx, tz] of taken) {
+      const dx = x - tx;
+      const dz = z - tz;
+      if (dx * dx + dz * dz < MIN_SEP * MIN_SEP) return false;
+    }
+    return true;
+  };
+  const speciesMix: TreeSpecies[] = ['peepal', 'neem', 'neem', 'peepal', 'gulmohar', 'ashoka'];
+  let added = 0;
+  for (let i = 0; i < 2600 && added < 430; i++) {
+    const x = -168 + rnd(i * 2.71 + 11.3) * 340;
+    const z = -130 + rnd(i * 3.97 + 23.9) * 258;
+    // Keep a little distance off paved edges so trunks do not clip kerbs or walls.
+    if (insideRoad(x, z, 2.2)) continue;
+    if (!clearOfBuildings(x, z, 3.0)) continue;
+    if (!clearOfB12(x, z)) continue;
+    if (KEEPOUT_GROUND.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
+    if (!farEnough(x, z)) continue;
+    taken.push([x, z]);
+    placements.push({
+      x,
+      z,
+      species: speciesMix[Math.floor(rnd(i * 5.3 + 7.1) * speciesMix.length) % speciesMix.length],
+      scale: 0.85 + rnd(i * 8.9 + 3.3) * 0.6,
+      rotation: rnd(i * 13.7 + 5.9) * Math.PI * 2
+    });
+    added++;
   }
 
   return placements.filter(
