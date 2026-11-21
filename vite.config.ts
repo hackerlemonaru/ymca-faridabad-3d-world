@@ -107,6 +107,18 @@ function sharedAssetDirs(): Plugin {
 }
 
 export default defineConfig({
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    // Vite rejects unknown Host headers to stop DNS-rebinding attacks, so a tunnel
+    // hostname gets "Blocked request". These are the hosts this project is served on.
+    allowedHosts: ['.trycloudflare.com', '.aryandevv.space', 'localhost', '127.0.0.1'],
+    // HMR needs to know the public name it is being reached on, otherwise the websocket
+    // points at localhost:5173 and live reload silently never fires through the tunnel.
+    hmr: process.env.VITE_HMR_HOST
+      ? { host: process.env.VITE_HMR_HOST, protocol: 'wss', clientPort: 443 }
+      : undefined,
+  },
   plugins: [sharedAssetDirs()],
   // Stamped into the HUD so a running build is always identifiable — see the note in
   // src/main.ts. Derived from the git SHA plus the build clock.
