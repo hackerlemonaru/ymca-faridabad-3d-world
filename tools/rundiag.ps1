@@ -8,5 +8,5 @@ for ($i = 0; $i -lt 90; $i++) {
   $r = Test-NetConnection -ComputerName 127.0.0.1 -Port 5173 -InformationLevel Quiet -WarningAction SilentlyContinue
   if ($r) { break }
 }
-& $py diag_shaders.py
+& $py (Join-Path 'C:\Users\aryan\ymca-agent' 'diag_shaders.py')
 Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force
