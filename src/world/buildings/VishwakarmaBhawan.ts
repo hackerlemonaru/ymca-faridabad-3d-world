@@ -100,9 +100,9 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
   g.fillRect(0, 0, S, S);
 
   // 1. broad grey wash — damp, algae and the general grubbiness of a hot climate
-  for (let i = 0; i < 150 + exposure * 200; i++) {
+  for (let i = 0; i < 170 + exposure * 220; i++) {
     const v = 150 + r(i * 5.3) * 70;
-    g.fillStyle = `rgba(${v},${v - 3},${v - 10},${0.030 + exposure * 0.022})`;
+    g.fillStyle = `rgba(${v},${v - 3},${v - 10},${0.040 + exposure * 0.028})`;
     g.beginPath();
     g.ellipse(r(i * 1.3) * S, r(i * 2.7) * S,
       22 + r(i * 3.9) * 120, 14 + r(i * 7.1) * 90,
@@ -119,7 +119,7 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
     const len = S * (0.18 + r(i * 8.9) * 0.7);
     const dark = 84 + r(i * 9.7) * 58;
     const grad = g.createLinearGradient(0, top, 0, top + len);
-    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.34 + exposure * 0.14})`);
+    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.42 + exposure * 0.16})`);
     grad.addColorStop(0.7, `rgba(${dark + 18},${dark + 12},${dark},0.10)`);
     grad.addColorStop(1, 'rgba(200,196,186,0)');
     g.fillStyle = grad;
@@ -476,11 +476,24 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const graniteMat = new THREE.MeshStandardMaterial({ color: 0x2a2321, roughness: 0.35, metalness: 0.06 });
 
   /* ---- photoscanned surfaces (tags read by PbrLibrary.applyTagged) ---- */
+  /* pbrKeepMap is essential here, not a detail.
+   *
+   * Without it PbrLibrary.apply replaces the material's map with the scan's albedo, and the
+   * damp, the drip tracks and the algae — which are painted into these canvases from the
+   * footage — are thrown away at boot. The building then renders as a clean white block
+   * with the scan's faint mottling, which is precisely what the previous pass looked like.
+   * The scan is still wanted for its NORMAL and ROUGHNESS. So: keep the canvas albedo, take
+   * the relief. */
   plasterUpper.userData.pbrName = 'plaster_white';
+  plasterUpper.userData.pbrKeepMap = true;
   plasterMid.userData.pbrName = 'plaster_white';
+  plasterMid.userData.pbrKeepMap = true;
   plasterLower.userData.pbrName = 'plaster_algae';
+  plasterLower.userData.pbrKeepMap = true;
   plinthMat.userData.pbrName = 'plaster_algae';
-  cementMat.userData.pbrName = 'concrete_cast';
+  plinthMat.userData.pbrKeepMap = true;
+  // '!' = relief only, so the authored cement grey survives.
+  cementMat.userData.pbrName = '!concrete_cast';
   frameMat.userData.pbrName = 'metal_painted';
   frameMat.userData.pbrKeepColor = true;
   copingMat.userData.pbrName = 'plaster_fine';
