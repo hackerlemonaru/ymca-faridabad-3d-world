@@ -147,12 +147,14 @@ def main() -> None:
         use_gpu = hardware == "1" or (hardware == "auto" and os.environ.get("CI_GPU") == "1")
         args = ["--no-sandbox", "--disable-dev-shm-usage", "--ignore-gpu-blocklist"]
         if use_gpu:
-            # Drive the real Chrome binary rather than the bundled Chromium, because that is
-            # the one with a working D3D11/ANGLE path to the Radeon. --disable-gpu-sandbox
-            # is required: without it ANGLE refuses the context on this machine
-            # (tools/webgl_matrix.py is what established that, by trying each combination).
-            args += ["--use-angle=d3d11", "--disable-gpu-sandbox",
-                     "--enable-gpu-rasterization"]
+            # Real Chrome, and ANGLE pointed at Vulkan. This is the combination that
+            # actually reaches the Radeon on this machine:
+            #   ANGLE (AMD, Vulkan 1.4.315 (Radeon RX 5500M), AMD proprietary driver)
+            # measured by tools/gpucheck.py. d3d11 loses the context during world boot;
+            # d3d11on12 boots but reports no WebGL context at all; plain d3d11 in a bare
+            # page works yet fails on the real scene. Vulkan is stable on both.
+            args += ["--use-angle=vulkan", "--enable-features=Vulkan",
+                     "--ignore-gpu-blocklist", "--enable-gpu-rasterization"]
             launch_kw = {"channel": "chrome"} if os.name == "nt" else {}
             if os.environ.get("HEADLESS", "1") == "0":
                 launch_kw["headless"] = False
