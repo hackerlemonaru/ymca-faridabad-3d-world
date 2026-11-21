@@ -716,7 +716,10 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     }
   }
   // ---- the flight: dark grey treads with a pale nosing on each, in a light trough
-  const treadMat = new THREE.MeshStandardMaterial({ color: 0x4a4a46, roughness: 0.92 });
+  /* Dark grey, not black. Under the landing's shadow at 0x4a4a46 the whole flight rendered as
+   * a solid black wedge with no treads visible in it, which is the opposite of the frames —
+   * there the treads are clearly separate, with pale nosings catching the light. */
+  const treadMat = new THREE.MeshStandardMaterial({ color: 0x74746c, roughness: 0.94 });
   mass(treadMat, stairX, plinthH + 0.03, frontZ + frontDir * (stairProj / 2),
     stairW + 0.16, 0.06, stairProj);
   for (let r = 0; r < risers; r++) {
