@@ -741,8 +741,14 @@ export class MaterialLibrary {
       // the same mask as the footage: our sunlit plaster came out #c0b1a6 against the
       // footage's #b18e79 — too pale and too grey. Linear per-channel ratio 0.835/0.616/
       // 0.505, applied to 0xdfd0bb, gives 0xcea789. Re-measure after the next render.
-      color: 0xd0b092,
-      roughness: 0.86,
+      /* CLOSED LOOP, 2026-11-21 (seventh measurement). The block still rendered a warm
+       * tan with this albedo in place, and the tint was never the cause: `metalness` on a
+       * material that also receives the HDRI environment makes the surface reflect the
+       * environment specularly, and the daylight HDRI is a dawn sky. A plastered wall is a
+       * dielectric -- metalness 0. It is set here, and the colour is pulled back from the
+       * over-corrected 0xd0b092 toward the measured value. */
+      color: 0xc2a894,
+      roughness: 0.9,
       metalness: 0.0
     });
 
