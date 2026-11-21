@@ -24,6 +24,13 @@ export const GROUND_ZONES: GroundZone[] = [
   { kind: 'earth', rect: [-58, 80, -16, 100], label: 'behind Mechanical' },
   { kind: 'earth', rect: [34, 66, 92, 98], label: 'east of workshops' },
   { kind: 'earth', rect: [-96, 60, -60, 76], label: 'north-west compound' },
+  /* The compound behind Shri Krishna Bhawan.
+   *
+   * With the three invented blocks deleted this is the ground the user described: open
+   * compound, dusty earth between patches of grass, trees along the boundary, no road. It
+   * was previously unzoned, which meant it fell through to the campus lawn plane and read
+   * as mown grass everywhere; compacted earth with dust is what the footage shows. */
+  { kind: 'earth', rect: [-150, 38, -86, 104], label: 'Shri Krishna / Vishwakarma compound' },
   { kind: 'earth', rect: [152, -60, 172, 40], label: 'eastern boundary strip' },
   // Girls' hostel compound is bare compacted earth, as in the walkthrough: it is a
   // separate walled enclosure, not lawn. The lane and hostels are drawn on top.
