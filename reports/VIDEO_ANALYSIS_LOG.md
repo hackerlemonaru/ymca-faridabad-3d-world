@@ -303,3 +303,62 @@ answers in `reports/vision/`. What changed as a result:
 The single most useful correction: the trims are all *off-white cream* (#D6D3C9) that reads
 **gold in low sun**. Two passes had modelled the window frames as cream-white and assumed the
 gold was the material; it is the light.
+
+## 2026-11-21 — map-level pass (whole campus, not one block)
+
+Frames read this session: library 24, main-gate→Krishna Bhawan 14, Shakuntalam 24,
+CV Raman 12, civil 12, Lal Bahadur Shastri 24 (selected), Vivekanand 3, VC office 11,
+Shri Krishna Bhawan 360 (covers the cafeteria), playground walkway.
+
+### What the footage says about the campus as a whole
+- The campus is **ivory/cream plaster with maroon trim**, not white. Old blocks 2-3 storeys.
+- **Lal Bahadur Shastri (admin)** is exposed red brick: deep brick reveals, white-framed
+  glazing, a brick arch over the entry, one large glazed portal with a shutter.
+- **VC office** is orange-red brick with deep vertical fins, white balcony slabs on
+  brackets, a warm internal-lit entrance bay and white bollards along the forecourt.
+- **Vivekanand Auditorium** is red brick piers/upper band over a **white plinth storey with
+  arched red-brick infill panels**, white chajjas, blue "VIVEKANAND AUDITORIUM" board.
+- **Civil** is ivy-covered ivory with **red-brick window surrounds under white lintels**,
+  deep open balconies with steel railings, open-air stair at the south end. Read the
+  brick from 20 m — at 70 m it reads as a dark band, which is why the earlier reading of
+  "maroon surrounds" was ambiguous.
+- **Shri Krishna Bhawan** wall is a warm mid-beige; white-framed windows with white
+  grilles; the entrance has a **white canopy with the blue Devanagari board**; the
+  cafeteria block carries a blue "CAFETERIA" fascia.
+- Interiors (LBS) are cream terrazzo, wall-mounted benches, white ceilings.
+
+### Rendering faults found and fixed (all measured, not guessed)
+1. `PbrTextures.apply()` forced every mapped material's colour to white, and `whitePlaster`
+   pointed at `plaster_white` — a literally white albedo. **606 meshes rendered #ffffff.**
+   Plaster now keeps its own albedo (a `!` scan = relief only).
+2. `apply()` also multiplied authored colours by near-white scans, so colour edits could not
+   show. `#scan` = tinted: the scan's own mean colour is divided out first, then the
+   authored colour is applied, so a measured ivory renders as ivory.
+3. Exposure was written four times and the `afternoon` preset always won. One `EXPOSURE`.
+4. A `#`-prefixed scan name was not stripped before load, so every tinted mapping 404'd and
+   silently kept the old canvas albedo. Found by `tools/probe_pixels.py`.
+5. N8AO intensity 2.4 was removing about a stop of light from the whole frame; 1.35.
+6. A standalone HueSaturation/BrightnessContrast `EffectPass` blacked out the entire frame
+   on the Radeon/Vulkan path. The grade is folded into the merged main pass instead.
+7. Sun shadow camera was 225 m square against a map that is 460 m across: the outer half of
+   the campus and the whole city ring cast no shadows. 430 m square at 3072 px.
+8. Solar panels and the weathered GI sheet roofs rendered white (bright albedo x metalness).
+9. B12's plaster had `metalness 0.35`, so it reflected the dawn HDRI and read orange
+   regardless of its albedo. A plastered wall is a dielectric.
+
+### Structural changes
+- New `src/world/CityContext.ts`: the 300 m city is built as **plots**, not boxes — varied
+  depth, setback, height, wall material, roof finish, parapet, water tanks, stair heads,
+  condensers, street openings, shopfronts on the highway, mono-pitch GI sheds with shutters,
+  a sector ground plane and a street grid, 450+ street/plot trees, and a far massing ring
+  at 380-800 m so the horizon is not empty.
+- Terrace clutter added to every campus block (tanks on stands, stair head + cap,
+  condensers), because roofs are most of what an elevated view shows.
+- Campus planting: 96 trees → **362**, by rejection sampling over the campus envelope with
+  the existing road/footprint filters plus a minimum separation.
+- Roof slabs use their own darker material; the aerial image was mostly bright slabs.
+
+### Verified
+`tsc --noEmit` clean, `npm run build` clean, live Space rebuilt and verified
+(`assets/index-B89FYSGM.js` served from https://ymca.aryandevv.space).
+Renders in `docs/renders/map/`.
