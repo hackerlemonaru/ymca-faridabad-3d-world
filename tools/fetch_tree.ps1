@@ -31,10 +31,17 @@ $json = Get-Content $gltf -Raw | ConvertFrom-Json
 foreach ($b in $json.buffers) {
     if ($b.uri -and $b.uri -notlike "data:*") { Get-F "$base/$($b.uri)" (Join-Path $work $b.uri) | Out-Null }
 }
-foreach ($img in $json.images) {
-    if ($img.uri -and $img.uri -notlike "data:*") {
-        Get-F "$base/$($img.uri)" (Join-Path $work ($img.uri -replace '/', '\')) | Out-Null
-    }
+# Textures are NOT served from the model folder -- the API publishes a separate "include"
+# map with the real URL for every referenced file. Guessing the path 404s.
+$files = & curl.exe -s -S -L --fail -A "Mozilla/5.0" "https://api.polyhaven.com/files/$Asset"
+$meta = $files | ConvertFrom-Json
+$inc = $meta.gltf.$Res.gltf.include
+foreach ($rel in $inc.PSObject.Properties.Name) {
+    $url = $inc.$rel.url
+    if (-not $url) { continue }
+    $dest = Join-Path $work ($rel -replace '/', '\')
+    New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+    Get-F $url $dest | Out-Null
 }
 
 function Tris([string]$p) {
