@@ -535,6 +535,9 @@ async function bootstrap() {
     postFx,
     pbr,
     THREE,
+    // Live tuning hooks: __ymcaWorld.grade(false) drops the grade pass without a rebuild,
+    // which is how a suspect pass gets isolated in one render instead of one commit.
+    grade: (on: boolean) => postFx?.setGrade(on),
     captureMode: CAPTURE,
     // Ground realism is the thing most likely to need live judging on real hardware.
     // e.g. __ymcaWorld.mats.tuneGround({ albedo: 0.35, dust: 0.7 })

@@ -205,6 +205,11 @@ export class PostFX {
     }
   }
 
+  /** Enable/disable the colour-grade pass at runtime. */
+  public setGrade(on: boolean): void {
+    (this.gradePass as unknown as { enabled: boolean }).enabled = on;
+  }
+
   public get settings(): PostFXSettings {
     return {
       aoIntensity: this.ao.configuration.intensity,
