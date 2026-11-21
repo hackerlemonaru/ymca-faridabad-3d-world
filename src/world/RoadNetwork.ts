@@ -82,20 +82,33 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     speedBreakers: [0.34, 0.72]
   },
   {
+    /* BANK APPROACH — SHORTENED.
+     *
+     * This ran from the west road to x = -100, i.e. right through the compound, to serve a
+     * bank building that no longer exists. It now stops at x = -150, the western edge of the
+     * ground the bank block used to occupy, so the compound behind Shri Krishna Bhawan stays
+     * open ground. It still links the west road to the Shri Krishna Bhawan forecourt, which
+     * is the approach the footage walks in on. */
     id: 'bank_approach',
-    name: 'IOB Bank Approach Road (from the Shri Krishna Bhawan road)',
-    // IMG_3076: the bank court is a 8-15 m paver apron and then a kerbed road with a
-    // black-and-white kerb. This is that road, running along the bank's front elevation.
-    rect: [-160, 30.5, -100, 37.5],
+    name: 'Shri Krishna Bhawan Approach (from the west road)',
+    rect: [-160, 30.5, -150, 37.5],
     surface: 'paver',
     kerbs: ['north', 'south'],
-    footpathW: 1.6,
-    centreLine: true
+    footpathW: 1.6
   },
   {
+    /* GATE 2 DRIVE — CUT BACK TO A STUB.
+     *
+     * It used to run all the way from the west road to x = -90, i.e. straight across the
+     * compound between Shri Krishna Bhawan and the blocks behind it. The user is explicit
+     * that there is no road there: that ground is open compound. It now leaves the west
+     * road, serves the gate, and stops at the compound's edge (x = -152), so nothing is
+     * drawn between the two buildings and the ground plane / lawns take over.
+     *
+     * Gate 2 itself and the west road are untouched, so the drive still works. */
     id: 'gate2_drive',
-    name: 'Gate 2 Exit Driveway (Bank · Mechanics · Exit)',
-    rect: [-176, 81.6, -90, 87.4],
+    name: 'Gate 2 Exit Driveway (west road → Gate 2)',
+    rect: [-176, 81.6, -152, 87.4],
     surface: 'asphalt',
     kerbs: ['north'],
     footpathW: 1.8,

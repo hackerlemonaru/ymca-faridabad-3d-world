@@ -157,37 +157,31 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     heightM: 21.9,
     style: 'cafeteria_modern'
   },
-  {
-    id: 'B13',
-    shortLabel: 'IOB Bank, ATM & Academic Branch',
-    // The bank is the GROUND FLOOR ONLY of a 4-storey academic block. Long axis east-west.
-    // Moved from (-150,66,-118,81), which overlapped Vishwakarma Bhawan by 6 m in z, to this
-    // clear site on the apron south of Vishwakarma; the T&P block, the CCSD block and the
-    // Gate-2 driveway fill all the ground north of Vishwakarma.
-    name: 'Indian Overseas Bank (IOB) Branch & 24x7 ATM — ground floor of a 4-storey academic block',
-    rect: [-150, 40, -118, 55],
-    floors: 4,
-    heightM: 14.8,
-    style: 'cream_chajja_academic'
-  },
-  {
-    id: 'B14',
-    shortLabel: 'Training & Placement Cell',
-    name: 'Employment, Training & Placement Cell (T&P)',
-    rect: [-150, 91, -131, 102],
-    floors: 4,
-    heightM: 14.5,
-    style: 'cream_chajja_academic'
-  },
-  {
-    id: 'B15',
-    shortLabel: 'Vishwakarma CCSD (B.Voc)',
-    name: 'Vishwakarma Bhawan — Community College of Skill Development (CCSD)',
-    rect: [-122, 88, -88, 101],
-    floors: 3,
-    heightM: 11.6,
-    style: 'cream_chajja_academic'
-  },
+  /* B13 — the "IOB bank block" — is REMOVED FROM THE SURVEY.
+   *
+   * It described a 32 x 15 m, four-storey block at x -150..-118, z 40..55. No such building
+   * exists: the user identified it by screenshot as an invented object standing in what
+   * should be open compound between Shri Krishna Bhawan and Vishwakarma Bhawan. The IOB
+   * branch is a ground-floor tenancy inside an academic block, so there is nothing to
+   * survey here. The id is retired rather than renumbered so older reports still line up.
+   *
+   * B15 — Vishwakarma Bhawan — has the same problem in reverse: this table's row named
+   * "Vishwakarma Bhawan" actually describes the CCSD workshop block at x -122..-88,
+   * z 88..101, while the real block is built by buildings/VishwakarmaBhawan.ts at
+   * x -150..-118, z 57..72. Rather than silently rewriting a survey row (which is how the
+   * geometry and the table drifted apart in the first place), every block now registers its
+   * own footprint at build time — see world/BlockRegistry.ts — and the tools label from
+   * that. Fixing the survey nomenclature is a separate job.
+   */
+  /* B14 — the Training & Placement cell at x -150..-131, z 91..102 is REMOVED FROM THE
+   * SURVEY. The user identified it by screenshot as an invented building in the compound
+   * behind Shri Krishna Bhawan; the footage shows open ground there.
+   */
+  /* B15 as surveyed — a 34 x 13 m "Vishwakarma Bhawan CCSD" block at x -122..-88,
+   * z 88..101 — is REMOVED FROM THE SURVEY for the same reason: it is an invented block in
+   * that compound. (Note the naming: the real Vishwakarma Bhawan is built by
+   * buildings/VishwakarmaBhawan.ts at x -150..-118, z 57..72 and never had a row here.)
+   */
   {
     id: 'B16',
     shortLabel: 'Shakuntalam Multipurpose Hall',

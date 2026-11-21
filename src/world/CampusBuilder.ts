@@ -1372,238 +1372,36 @@ export class CampusBuilder {
       vishwakarma.group, -149, -119, 58, 71, 1.05, 1.05 + 3.55, false
     );
 
-    // --- INDIAN OVERSEAS BANK (B13) ------------------------------------------
-    // REVERTED. The custom BankBlock module is gone: it dropped a second, different-looking
-    // 4-storey block onto the campus and read as a building nobody asked for. What the user
-    // wanted was the ORIGINAL academic block kept, made horizontal, with the road on its
-    // right pushed away, and the bank simply occupying its ground floor.
-    //
-    // So: the same generic enterable block every other academic building uses, same cream
-    // finish and brown window surrounds, 4 floors, long axis EAST-WEST.
-    //
-    // SITE. A 32 x 15 m rectangle cannot go immediately north of Vishwakarma: the T&P block
-    // (z 91..102), the CCSD block (z 88..101) and the Gate-2 driveway (z 81.6..87.4) fill
-    // that ground, and Vishwakarma itself ends at z = 72. A clearance search over the whole
-    // SW quadrant finds exactly one clear 32 x 15 site within 40 m of Vishwakarma: here,
-    // x -150..-118, z 40..55, on the open apron between Vishwakarma and the east garden.
-    // Its long front faces SOUTH, down the road that comes from Shri Krishna Bhawan, which
-    // is the approach the footage walks in on.
-    const bank = this.kit.buildEnterableBuilding(root, {
-      rect: [-150, 40, -118, 55],
-      floors: 4,
-      plinthH: 0.45,
-      style: 'cream_chajja_academic',
-      label: 'Indian Overseas Bank (IOB) — ground floor, with 24x7 ATM',
-      entranceSide: 'south',
-      doorWidth: 3.6
-    });
-    this.props.furnishClassroom(bank.group, -149, -119, 41, 54, bank.floorY, bank.ceilY, false);
-
-    /* ---- the bank itself: GROUND FLOOR ONLY, exactly as IMG_3076 shows ----------------
-     * A long navy fascia projecting off the wall over the entrance, Devanagari above the
-     * Latin name, the ATM to the RIGHT of the bank door, and a rolling shutter to its left.
-     * The three floors above stay plain academic — no bank branding at all.
+    /* ---- B13: DELETED ---------------------------------------------------------------
+     *
+     * A whole 32 x 15 m, four-storey block used to stand at x -150..-118, z 40..55, put
+     * here by an earlier pass as "the bank". It was rebuilt twice -- the first attempt was
+     * rejected as a new bank building nobody asked for, and the second, with the measured
+     * navy fascia, ATM and shutter, was still a building that does not exist. The user
+     * identified it by screenshot: that ground is open lawn/compound between Shri Krishna
+     * Bhawan and Vishwakarma Bhawan, and there is no bank building there at all.
+     *
+     * The IOB branch is on the ground floor of the academic block, which is where the
+     * footage shows it, and that is where all of the fascia / ATM / shutter work now lives
+     * (see the IOB ground-floor fit-out on the block that carries it).
+     *
+     * The footprint is also gone from campus2026.ts, groundZones.ts, the road obstacle list
+     * and the planting keep-out, so nothing is drawn, paved, collided or lit for it.
      */
-    {
-      const bMinX = -150, bMaxX = -118, frontZ = 40;   // south face
-      const entX = (bMinX + bMaxX) / 2;
-      const g = bank.group;
-      const y0 = bank.floorY;
 
-      /* MEASURED 2026-11-21 from the 4K footage
-       * (building-with-bank-and-atm-...-360-coverage-top-to-bottom-shown.MOV, frames 0-15 s).
-       *
-       * What the frames actually show, left to right across the frontage: gridded windows with
-       * vertical bars, plain white piers, then a DEEP NAVY FASCIA carrying the IOB mark,
-       * "Indian Overseas Bank", a Government of India Undertaking, and
-       * "YMCA Sector-8, Faridabad Branch" -- with a separate white "ATM / ए टी एम" panel at
-       * its right-hand end. Below the fascia: a fully ribbed galvanised shutter, and an
-       * accessible RAMP with a dark grip surface running up to the door.
-       *
-       * Proportions off the crop, using the shutter as the scale reference (2.4 m):
-       *   fascia   ~1.8 m tall, bottom edge ~2.4 m up, i.e. it spans the whole storey band
-       *   the board is not a 5.5 m plaque -- it is the full width of the banking hall
-       * The earlier 5.5 x 1.1 m board was roughly a third of the real size.
-       */
-      const frontageW = 29.0;                       // bMinX..bMaxX, the banking hall width
-      const fasciaH = 1.78;
-      const fasciaY = y0 + 3.30;                    // bottom edge at 2.41 m above pavement
-      const fasciaW = frontageW - 1.2;
+    /* ---- B14: the Training & Placement cell at x -150..-131, z 91..102 is DELETED ----
+     *
+     * Same report as B15: an invented 4-storey block with a solar roof and a recruiters'
+     * wall in a compound that the footage shows as open ground. Removed with its props.
+     */
 
-      const fascia = new THREE.Mesh(
-        new THREE.BoxGeometry(fasciaW, fasciaH, 0.16),
-        mats.makeSignBoardMaterial(
-          'इण्डियन ओवरसीज़ बैंक  •  भारत सरकार का उद्यम',
-          'Indian Overseas Bank',
-          '#12245e', '#ffffff', '#2f5bb0'
-        )
-      );
-      fascia.position.set(entX - 0.6, fasciaY, frontZ + 0.30);
-      fascia.castShadow = true;
-      g.add(fascia);
-
-      // the branch name strip under the Latin name, as in the footage
-      const branchStrip = new THREE.Mesh(
-        new THREE.BoxGeometry(fasciaW * 0.52, 0.34, 0.06),
-        mats.makeSignBoardMaterial(
-          'वै.से.से. सेक्टर-8, फरीदाबाद शाखा',
-          'YMCA SECTOR-8, Faridabad Branch',
-          '#0d1a45', '#dbe4f5', '#0d1a45', false, 0.62
-        )
-      );
-      branchStrip.position.set(entX - 2.2, fasciaY - 0.52, frontZ + 0.40);
-      g.add(branchStrip);
-
-      // fixing brackets, visible in the footage as thin arms off the wall
-      for (const dx of [-8.5, -3.0, 2.5, 7.5]) {
-        const br = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.36), mats.darkSteel);
-        br.position.set(entX + dx, fasciaY + 0.72, frontZ + 0.16);
-        g.add(br);
-      }
-
-      /* ATM panel: a SEPARATE white-backed block standing proud at the RIGHT end of the
-       * fascia, not a small plate bolted to the middle. */
-      const atmPanelX = bMaxX - 2.6;
-      const atmBack = new THREE.Mesh(
-        new THREE.BoxGeometry(2.9, fasciaH, 0.20),
-        new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.82 })
-      );
-      atmBack.position.set(atmPanelX, fasciaY, frontZ + 0.36);
-      atmBack.castShadow = true;
-      g.add(atmBack);
-      const atmPlate = new THREE.Mesh(
-        new THREE.BoxGeometry(2.55, 0.92, 0.06),
-        mats.makeSignBoardMaterial('ए टी एम', 'ATM', '#1a3f8f', '#ffffff', '#2f5bb0')
-      );
-      atmPlate.position.set(atmPanelX, fasciaY - 0.05, frontZ + 0.47);
-      g.add(atmPlate);
-
-      // ATM vestibule to the RIGHT of the door: dark recess + machine, under the panel
-      const atmX = entX + 5.6;
-      const rec = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.9, 0.26),
-        new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 1 }));
-      rec.position.set(atmX, y0 + 1.45, frontZ + 0.14);
-      g.add(rec);
-      const machine = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.72, 0.62),
-        new THREE.MeshStandardMaterial({ color: 0x59606a, roughness: 0.45, metalness: 0.35 }));
-      machine.position.set(atmX, y0 + 0.90, frontZ + 0.40);
-      g.add(machine);
-      const scr = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.40, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.25 }));
-      scr.position.set(atmX, y0 + 1.38, frontZ + 0.72);
-      g.add(scr);
-
-      /* Rolling shutter to the LEFT of the door. Ribbed, edge-lit metal, not a flat plate --
-       * the ribbing is the most recognisable thing about it in the footage. */
-      const shX = entX - 4.4;
-      const shutterH = 2.42;
-      const shutter = new THREE.Group();
-      const slat = new THREE.BoxGeometry(2.6, 0.085, 0.10);
-      const slatMat = new THREE.MeshStandardMaterial(
-        { color: 0x9aa0a4, roughness: 0.52, metalness: 0.48 });
-      const nSlats = Math.round(shutterH / 0.092);
-      const slats = new THREE.InstancedMesh(slat, slatMat, nSlats);
-      const m4 = new THREE.Matrix4();
-      for (let i = 0; i < nSlats; i++) {
-        m4.makeTranslation(0, 0.046 + i * 0.092, 0);
-        slats.setMatrixAt(i, m4);
-      }
-      slats.instanceMatrix.needsUpdate = true;
-      shutter.add(slats);
-      shutter.position.set(shX, y0, frontZ + 0.10);
-      g.add(shutter);
-      // lintel box the shutter rolls into
-      const box = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.30, 0.28), mats.darkSteel);
-      box.position.set(shX, y0 + shutterH + 0.15, frontZ + 0.16);
-      g.add(box);
-
-      /* Accessible RAMP up to the entrance.
-       * Present in every frame of the bank footage: a concrete wedge with a dark grip
-       * surface, running from the paver forecourt up to the door threshold. It is a strong,
-       * immediately recognisable feature and it was missing entirely. */
-      const rampW = 1.62;
-      const rampLen = 3.1;
-      const rise = 0.26;
-      const rampShape = new THREE.Shape();
-      rampShape.moveTo(0, 0);
-      rampShape.lineTo(rampLen, 0);
-      rampShape.lineTo(rampLen, rise);
-      rampShape.lineTo(0, 0);
-      const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: rampW, bevelEnabled: false });
-      rampGeo.rotateY(Math.PI / 2);
-      const ramp = new THREE.Mesh(rampGeo,
-        new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 0.94 }));
-      ramp.position.set(entX + 1.05, y0, frontZ + 0.05);
-      ramp.castShadow = true;
-      ramp.receiveShadow = true;
-      g.add(ramp);
-      // the dark grip strip on the ramp surface
-      const grip = new THREE.Mesh(new THREE.PlaneGeometry(rampW * 0.86, rampLen * 0.92),
-        new THREE.MeshStandardMaterial({ color: 0x2a2b2c, roughness: 0.98 }));
-      grip.rotation.x = -Math.PI / 2;
-      grip.rotation.z = 0;
-      const slope = Math.atan2(rise, rampLen);
-      grip.rotation.y = 0;
-      grip.position.set(entX + 1.05, y0 + rise * 0.5 + 0.012, frontZ + 0.05 + rampLen * 0.5);
-      grip.rotation.x = -Math.PI / 2 + slope;
-      g.add(grip);
-      // kerb along the ramp edge
-      const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.14, rise + 0.08, rampLen),
-        new THREE.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }));
-      kerb.position.set(entX + 1.05 + rampW / 2, y0 + (rise + 0.08) / 2, frontZ + 0.05 + rampLen / 2);
-      g.add(kerb);
-    }
-
-    // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
-    const tp = this.kit.buildEnterableBuilding(root, {
-      rect: [-150, 91, -131, 102],
-      floors: 4,
-      plinthH: 0.16,
-      style: 'cream_chajja_academic',
-      label: 'Employment & Training / Placement Cell',
-      entranceSide: 'north',
-      doorWidth: 3.8,
-      rooftopSolar: true
-    });
-    const recWall = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.7), mats.recruitersWall);
-    recWall.rotation.y = Math.PI;
-    recWall.position.set(-140.5, tp.floorY + 1.85, 101.65);
-    tp.group.add(recWall);
-    this.props.spawnProp(tp.group, 'metal_office_desk', -145, tp.floorY, 96.5, 0);
-    this.props.spawnProp(tp.group, 'WoodenChair_01', -145, tp.floorY, 95.3, 0, [0.95, 0.46, 0.95]);
-    this.props.addCeilingFansAndLights(tp.group, -149, 92, -132, 101, tp.ceilY, 2, 1);
-
-    // --- B15: VISHWAKARMA BHAWAN — COMMUNITY COLLEGE OF SKILL DEVELOPMENT (-122..-88, +88..+101 — Photo 15_12!) ---
-    const ccsd = this.kit.buildEnterableBuilding(root, {
-      rect: [-122, 88, -88, 101],
-      floors: 3,
-      plinthH: 0.18,
-      style: 'cream_chajja_academic',
-      label: 'CCSD Workshop Block',
-      entranceSide: 'north',
-      doorWidth: 4.0,
-      rooftopSolar: true
-    });
-    // Photo 15_12: Navy-blue "COMMUNITY COLLEGE OF SKILL DEVELOPMENT (B.Voc, D.Voc)" banner on 1st-floor balcony beam!
-    const ccsdBanner = new THREE.Mesh(
-      new THREE.BoxGeometry(9.6, 0.85, 0.12),
-      mats.makeSignBoardMaterial(
-        'WORKSHOP  •  SKILL DEVELOPMENT',
-        'CCSD PRACTICAL BLOCK',
-        '#283868',
-        '#ffffff',
-        '#e2e8f0'
-      )
-    );
-    ccsdBanner.position.set(-105, 4.35, 87.75);
-    root.add(ccsdBanner);
-    this.props.furnishClassroom(ccsd.group, -121, -89, 89, 100, ccsd.floorY, ccsd.ceilY, false);
-
-    /* The standalone Mother Dairy milk booth that used to stand here at (-105, +77) is
-     * DELETED. The user walked that ground: the open compound between Shri Krishna Bhawan
-     * and Vishwakarma Bhawan has no kiosk in it, and a 4.2 m blue box with a light-blue
-     * fascia was the single most obviously-invented object in that view. The Mother Dairy
-     * counter inside the cafeteria stays -- that one is in the footage. */
+    /* ---- B15: the CCSD workshop block at x -122..-88, z 88..101 is DELETED ----------
+     *
+     * The user identified it by screenshot as one of the invented buildings in the compound
+     * between Shri Krishna Bhawan and Vishwakarma Bhawan. It carried a "WORKSHOP • SKILL
+     * DEVELOPMENT" banner invented to justify itself; none of that is in the footage of
+     * this ground, which shows open compound, trees and a boundary wall.
+     */
   }
 
   /**

@@ -46,10 +46,14 @@ export const GROUND_ZONES: GroundZone[] = [
   // The band between Vishwakarma and the T&P block used to be paved as well, which turned
   // the whole compound into one grey apron; it is the open ground in the footage, so only
   // the strips the buildings actually need are paved now.
-  { kind: 'concrete', rect: [-118, 62, -86, 100], label: 'east of CCSD apron' },
-  { kind: 'concrete', rect: [-150, 81.4, -118, 87], label: 'Gate 2 forecourt' },
-  { kind: 'concrete', rect: [-150, 55, -118, 57], label: 'bank / Vishwakarma gap' },
-  { kind: 'concrete', rect: [-154, 40, -150, 100], label: 'west service margin' },
+  /* The compound behind Shri Krishna Bhawan.
+   *
+   * Three aprons used to pave it: one for the (deleted) bank block, one for the (deleted)
+   * T&P / CCSD blocks and one between them. With those buildings gone the user's report is
+   * that this ground is open compound, so it stays as the lawn/earth ground plane rather
+   * than being repaved. Only the strip Vishwakarma Bhawan's own forecourt needs is kept. */
+  { kind: 'paver', rect: [-150, 55, -118, 57], label: 'Vishwakarma south margin' },
+  { kind: 'paver', rect: [-150, 72, -118, 74.5], label: 'Vishwakarma north margin' },
   { kind: 'concrete', rect: [34, -20, 92, 20], label: 'east courtyard apron' },
   { kind: 'concrete', rect: [-72, 76, 34, 82], label: 'Mechanical forecourt' }
 ];
