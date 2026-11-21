@@ -824,19 +824,18 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   /* the stair head — moved over the real shaft. It used to sit at the east end of the roof,
    * 40 m from the stair, which is a lift machine room, not a stair head. */
   mass(renderUp, stairHeadX, topY + 1.2, stairHeadZ, boxW + 0.4, 2.0, boxD + 0.4);
-  // its doorway: two jambs and a head, so the opening is a hole and not a painted door
+  /* Its door, on the west face, facing the roof deck: a dark recess in a rendered surround so
+   * the head reads as enterable from the roof rather than as a blank lift box. A whole
+   * walk-through doorway is invisible from every camera you can reach — what you can see is
+   * that the head sits over the shaft and that there is a way in. */
   {
-    const headDoorW = 1.0, headDoorH = 2.0;
-    const hz0 = stairHeadZ - headDoorW / 2;
-    mass(renderUp, stairHeadX - boxW / 2 - 0.05, topY + headDoorH + (0.6 - headDoorH) / 2,
-      stairHeadZ + (headDoorW / 2 + headDoorW / 2) * 0, 0.30, 0.6, boxD + 0.4);  // lintel band
-    // jambs on the window side of the head
-    for (const sgn of [-1, 1]) {
-      mass(renderUp, stairHeadX - boxW / 2 - 0.05, topY + headDoorH / 2,
-        hz0 + sgn * (headDoorW / 2 + (boxD - headDoorW) / 4), 0.30, headDoorH,
-        (boxD - headDoorW) / 2);
-    }
+    const faceX = stairHeadX - (boxW + 0.4) / 2 - 0.02;
+    mass(renderUp, faceX, topY + 1.05, stairHeadZ, 0.10, 2.30, 1.70);
+    mass(new THREE.MeshStandardMaterial({ color: 0x4e4b44, roughness: 0.9 }),
+      faceX - 0.06, topY + 1.00, stairHeadZ, 0.06, 2.00, 1.15);
+    mass(slabMat, faceX - 0.20, topY + 0.34, stairHeadZ, 0.40, 0.16, 1.45);   // threshold step
   }
+  // the stock roof ladder deck (not a stair head) moved off the shaft
   box(slabMat, maxX - 5.0, topY + 2.7, cz + 2.0, 3.4, 0.14, 3.8);
   // dish antennas on short masts
   for (const [dx, dz] of [[-6, 4], [7, -2], [12, 5]] as Array<[number, number]>) {
