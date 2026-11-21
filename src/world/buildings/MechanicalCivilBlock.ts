@@ -290,8 +290,10 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const slabMat = new THREE.MeshStandardMaterial({ color: SLAB_BAND, roughness: 0.95 });
   const steelMat = new THREE.MeshStandardMaterial({ color: STEEL, roughness: 0.55, metalness: 0.55 });
   const steelDarkMat = new THREE.MeshStandardMaterial({ color: STEEL_DARK, roughness: 0.5, metalness: 0.6 });
+  // MEASURED: the glass in the footage is a dirty grey-green haze you cannot see through,
+  // catching the sky. Near-black glazing is what made the elevation read as punched holes.
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x6f7a7c, roughness: 0.45, metalness: 0.2
+    color: 0xa9b2ac, roughness: 0.62, metalness: 0.10
   });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cb, roughness: 0.7 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x2b2a27, roughness: 1 });
@@ -362,8 +364,8 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const frontDir = front === 'south' ? -1 : 1;
   const backDir = -frontDir;
 
-  const winW = 2.30;
-  const winH = 1.55;
+  const winW = 2.20;
+  const winH = 1.30;
 
   /* ---- the elevation, floor by floor.
    * Ground floor: window sits higher in its bay, brick under the sill only 0.5 m.
@@ -371,7 +373,7 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * Every band is drawn as: brick spandrel, window row, white slab band, pilaster. */
   for (let f = 0; f < floors; f++) {
     const y0 = plinthH + f * floorH;
-    const sillY = y0 + (f === 0 ? 1.05 : 1.15);
+    const sillY = y0 + (f === 0 ? 1.05 : 1.20);
     const winMid = sillY + winH / 2;
 
     // ---- slab band under this floor (the heavy white line between storeys)
@@ -385,14 +387,24 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
       const stairBay = i === Math.floor(nBays * 0.32);
 
       if (!(f === 0 && stairBay)) {
-        // brick spandrel under the sill, full bay width, and the panel over the head
         const spandrelH = sillY - y0;
-        mass(i % 3 === 1 ? brickB : brickA, bx, y0 + spandrelH / 2, frontZ + frontDir * 0.06,
-          step - 0.05, spandrelH, 0.12);
         const above = y0 + floorH - (sillY + winH);
-        if (above > 0.12) {
-          mass(i % 3 === 2 ? brickB : brickA, bx, sillY + winH + above / 2,
-            frontZ + frontDir * 0.06, step - 0.05, above, 0.12);
+        if (f === 0) {
+          /* GROUND FLOOR IS RENDERED, NOT BRICK. f012 and f037 both show it that way: a white
+           * wall with a single dark brick band under each sill, no brick above. Getting this
+           * the same as the upper floors made the whole block read as a brick box. */
+          mass(renderLo, bx, y0 + floorH / 2, frontZ + frontDir * 0.05, step - 0.05, floorH, 0.10);
+          mass(i % 3 === 1 ? brickB : brickA, bx, y0 + 0.62 / 2, frontZ + frontDir * 0.07,
+            step - 0.06, 0.62, 0.13);
+        } else {
+          // upper floors: a TALL brick spandrel from the slab band up to the sill, and a
+          // second band over the head. Roughly half the elevation is brick in the footage.
+          mass(i % 3 === 1 ? brickB : brickA, bx, y0 + spandrelH / 2, frontZ + frontDir * 0.06,
+            step - 0.05, spandrelH, 0.12);
+          if (above > 0.12) {
+            mass(i % 3 === 2 ? brickB : brickA, bx, sillY + winH + above / 2,
+              frontZ + frontDir * 0.06, step - 0.05, above, 0.12);
+          }
         }
         // the window itself
         buildWindow(b, front === 'south' ? 'south' : 'north', bx, winMid, frontZ + frontDir * 0.12,

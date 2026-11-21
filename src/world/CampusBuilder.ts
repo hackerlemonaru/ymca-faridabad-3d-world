@@ -1580,7 +1580,8 @@ export class CampusBuilder {
       floors: 4,
       floorH: 3.85,
       plinthH: 0.45,
-      front: 'north'
+      // the court and Shakuntalam are SOUTH of the block, so that is the front
+      front: 'south'
     });
     // interior: Mechanical on the lower three, Civil on the fourth
     this.props.furnishClassroom(mechCivil.group, -67, -21, 80, 96, 0.45, 0.45 + 3 * 3.85, true);
