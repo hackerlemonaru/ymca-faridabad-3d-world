@@ -738,26 +738,32 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
    * balcony bays are then cut by NOT drawing wall there, which means the face is built
    * bay by bay: a pier between every pair of openings, a spandrel over the windows, and
    * nothing at all where a balcony void is. */
-  for (let f = 1; f < floors; f++) {
+  for (let f = 0; f < floors; f++) {
     const y0 = plinthH + f * floorH;
     let cursor = minX;
     const voids: Array<[number, number]> = [];
-    for (const bayIdx of balconyBays) {
-      const ac = minX + step * (bayIdx + 0.5);
-      voids.push([ac - step * 0.36, ac + step * 0.36]);
+    if (f === 0) {
+      // ground floor: no balcony voids, but the DOORWAY is a real opening, cut only as
+      // wide as the granite portal so the portal covers its edges.
+      voids.push([entX - 1.22, entX + 1.22]);
+    } else {
+      for (const bayIdx of balconyBays) {
+        const ac = minX + step * (bayIdx + 0.5);
+        voids.push([ac - step * 0.36, ac + step * 0.36]);
+      }
     }
     voids.sort((a, bb) => a[0] - bb[0]);
     for (const [vx0, vx1] of voids) {
       if (vx0 > cursor) {
         const w = vx0 - cursor;
-        box(f === 1 ? plasterMid : plasterUpper, cursor + w / 2, y0 + floorH / 2,
+        box(f <= 1 ? plasterMid : plasterUpper, cursor + w / 2, y0 + floorH / 2,
             maxZ - 0.16, w, floorH, 0.32);
       }
       cursor = vx1;
     }
     if (cursor < maxX) {
       const w = maxX - cursor;
-      box(f === 1 ? plasterMid : plasterUpper, cursor + w / 2, y0 + floorH / 2,
+      box(f <= 1 ? plasterMid : plasterUpper, cursor + w / 2, y0 + floorH / 2,
           maxZ - 0.16, w, floorH, 0.32);
     }
   }
@@ -853,7 +859,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     new THREE.BoxGeometry(2.30, 0.42, 0.05),
     mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f4f1e9', '#1b2a44', '#8d949e')
   );
-  nameBoard.position.set(entX, plinthH + doorH + 0.52, maxZ + 0.12);
+  nameBoard.position.set(entX, plinthH + doorH + 0.62, maxZ + 0.30);
   nameBoard.castShadow = true;
   group.add(nameBoard);
 
@@ -861,14 +867,14 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     new THREE.BoxGeometry(0.78, 0.52, 0.04),
     mats.makeSignBoardMaterial('विश्वकर्मा भवन', '', '#f4f1e9', '#1e3a6e', '#1e3a6e')
   );
-  blueBoard.position.set(entX + doorW / 2 + 1.55, plinthH + 1.95, maxZ + 0.10);
+  blueBoard.position.set(entX + doorW / 2 + 1.62, plinthH + 1.95, maxZ + 0.20);
   group.add(blueBoard);
   // maroon-framed notice board, f013 to the left of the door
   const notice = new THREE.Mesh(
     new THREE.BoxGeometry(1.05, 0.78, 0.04),
     new THREE.MeshStandardMaterial({ color: 0x233a63, roughness: 0.78 })
   );
-  notice.position.set(entX - doorW / 2 - 1.85, plinthH + 1.85, maxZ + 0.10);
+  notice.position.set(entX - doorW / 2 - 1.85, plinthH + 1.85, maxZ + 0.20);
   group.add(notice);
 
   // fire hose reel on the other side of the door
