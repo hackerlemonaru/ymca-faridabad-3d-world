@@ -270,7 +270,10 @@ export class MaterialLibrary {
       map: this.loadTex('game-assets/textures_hdri/brick_pavement_02_diff_1k.jpg', 5, 5, true),
       normalMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_nor_gl_1k.jpg', 5, 5, false),
       roughnessMap: this.loadTex('game-assets/textures_hdri/brick_pavement_02_rough_1k.jpg', 5, 5, false),
-      color: 0xc7c2bc,
+      // Measured: the paving in the footage is a warm grey-brown block, not the near-white
+      // it was reading as. `brick_pavement_02` averages 0.28 luma, so this tint is also
+      // doing the work of pulling the scan back up to the measured value.
+      color: 0xa39a90,
       roughness: 0.86
     });
 

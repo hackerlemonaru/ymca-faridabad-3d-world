@@ -239,8 +239,12 @@ export class CityContext {
     const { root, mats } = this.opts;
     const g = new THREE.Group();
     g.name = 'city:far';
-    const body = new THREE.MeshStandardMaterial({ color: 0xada79b, roughness: 0.95 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 0.98 });
+    /* Deliberately low-contrast against the haze. The first version of this ring was
+     * 0xada79b against 0x8d8478, which at 500 m read as a field of bright white cards
+     * scattered on the ground -- the opposite of what a distant city looks like. Real
+     * distant massing sits within a few percent of the haze value with a faint warm bias. */
+    const body = new THREE.MeshStandardMaterial({ color: 0x8d8b84, roughness: 0.95 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x7b766d, roughness: 0.98 });
 
     let i = 0;
     for (let ring = 0; ring < 4; ring++) {
@@ -486,8 +490,10 @@ export class CityContext {
   private makeBodyMaterials(): THREE.Material[] {
     const { mats } = this.opts;
     const brick = mats.makeTiledBrick(9, 9);
+    // The sector's plaster is GREY-white and grubby, which is what stops it reading as a
+    // continuation of the campus's ivory blocks.
     const brickPale = mats.makeTiledBrick(9, 9).clone();
-    brickPale.color.setHex(0xd8d2c6);
+    brickPale.color.setHex(0xb9b3a6);
     return [
       brick,
       brickPale,

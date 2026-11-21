@@ -104,7 +104,11 @@ export class PostFX {
     // ---- Ambient occlusion -------------------------------------------------
     this.ao = new N8AOPostPass(this.scene, this.camera, size.x, size.y);
     this.ao.configuration.aoRadius = 1.6;
-    this.ao.configuration.intensity = 2.4;
+    // N8AO multiplies its term into the colour, so at 2.4 the whole frame lost about a
+    // stop: every sunny facade rendered mid-grey and the sunlit/shaded contrast that makes
+    // a photograph look real disappeared. 1.35 keeps the contact shading and gives the
+    // light back. Same reason intensity is easy to overdo in three's SSAO too.
+    this.ao.configuration.intensity = 1.35;
     this.ao.configuration.distanceFalloff = 1.0;
     this.ao.configuration.aoSamples = this.tier === 'high' ? 16 : 8;
     this.ao.configuration.denoiseSamples = this.tier === 'high' ? 8 : 4;
