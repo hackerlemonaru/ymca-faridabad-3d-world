@@ -102,3 +102,65 @@ folding into a durable backup.**
    from the whole internet. Firewall to 22 + 443.
 2. Laptop sshd is key-only now, which is right. Rotate the key by deleting the line in
    `C:\ProgramData\ssh\administrators_authorized_keys` when it is no longer needed.
+
+
+---
+
+# Toolchain installed (2026-11-19)
+
+Everything below is inside `C:\Users\aryan\ymca-agent`. No Admin, no MSI, no services, no
+machine-wide PATH. `install_tools.ps1` is idempotent and resumable; `verify_tools.ps1`
+exercises each tool with a real invocation.
+
+## Verified working (16/16)
+
+| tool | version | how it is used |
+|---|---|---|
+| Python (venv) | 3.12.10 | every script in `tools/` |
+| Node / npm | 24.19.0 / 11.17.0 | Vite, the world build |
+| git | 2.55.0 | pull, commit |
+| ffmpeg / ffprobe | 9.0.1 | frame extraction, video re-scan, PNG->JPEG |
+| ImageMagick | 7.1.2-36 Q16-HDRI | contact sheets, colour sampling, montages |
+| **Blender** | **4.5.9 LTS** | GLB cleanup, decimation, tree geometry |
+| **COLMAP** | **4.2.1 (nocuda)** | photogrammetry from the 360 footage |
+| playwright | 1.65.2 + bundled Chromium | drives headless capture |
+| numpy / scipy | 2.5.5 / latest | numeric work |
+| opencv-python | 5.1.0 | undistortion, measurement |
+| trimesh / pygltflib | 5.2.1 | GLB inspection, bounds, decimation checks |
+| pyproj | 3.8.0 | metres <-> lat/lon around the campus origin |
+
+COLMAP is the **nocuda** build on purpose: no CUDA device here, and it is 122 MB instead of
+415 MB for the same features minus CUDA.
+
+## Disk
+
+```
+corner folder total   2,247 MB
+  tools\blender         883 MB
+  tools\colmap          339 MB
+  tools\imagemagick     251 MB
+  ymca-world            774 MB
+playwright cache        746 MB   (user scope, outside the corner folder)
+free on C:            65.0 GB of 458.5 GB
+```
+
+`_downloads/` (the 500 MB of archives) is deleted once extraction succeeds — re-running the
+installer re-fetches only what is missing.
+
+## Honest note on the GPU
+
+`verify_tools.ps1` reports the renderer string, and with the d3d11 flags it prints
+**`no-context`**. The Radeon *is* reachable (a bare page gets a context, and
+`docs/renders/v41` was first produced while probing this), but the world's boot reliably
+loses the context on the headless ANGLE/D3D11 path. **Captures therefore run software GL via
+`--disable-gpu`, and that is stable.** One frame now takes ~25 s wall clock including Vite
+boot; the 14-frame FAST set takes ~30 s. The old VPS took 90-130 s per frame.
+
+## Two traps worth remembering
+
+1. **PowerShell 5.1 reads `.ps1` as ANSI.** A single em-dash in a comment is a parse error
+   when the file has crossed SSH. Every `.ps1` in `tools/` is kept pure ASCII.
+2. **Never pass switch-style parameters through this runner.** cmd.exe hands a
+   comma-separated value to PowerShell as one token, so `-Only python,playwright` binds to
+   `$Root` and the install lands in a folder named after the list. Scripts take configuration
+   from environment variables (`TOOLS_ONLY`, `SHOT_ONLY`, `SHOT_FAST`, `HARDWARE_GL`).

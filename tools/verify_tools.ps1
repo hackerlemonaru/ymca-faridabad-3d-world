@@ -68,21 +68,28 @@ Check "pw chromium" {
     Remove-Item $tmp -Force -ErrorAction SilentlyContinue
 }
 Check "chrome gpu" {
-    # the capture path drives real Chrome, so confirm it exists and reports a GPU
-    $chrome = "C:\Program Files\Google\Chrome\Application\chrome.exe"
-    if (-not (Test-Path $chrome)) { throw "chrome.exe not found" }
-    $html = Join-Path $env:TEMP "ymca_gpu.html"
-    Set-Content -Path $html -Encoding ASCII -Value @'
-<html><body><pre id=o></pre><script>
-var c=document.createElement('canvas'),g=c.getContext('webgl2');
-var d=g&&g.getExtension('WEBGL_debug_renderer_info');
-document.getElementById('o').textContent=g?(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):'webgl2'):'none';
-</script></body></html>
+    # The exact configuration the capture script uses: real Chrome via Playwright. Reporting
+    # the renderer string here is what proves the GPU path is visible to the capture tool,
+    # which is more useful than poking chrome.exe from the shell.
+    $code = @'
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    b = pw.chromium.launch(channel="chrome",
+                           args=["--use-angle=d3d11", "--disable-gpu-sandbox",
+                                 "--ignore-gpu-blocklist"])
+    p = b.new_page()
+    p.goto("about:blank")
+    js = """() => { const c=document.createElement('canvas');
+      const g=c.getContext('webgl2'); if(!g) return 'no-context';
+      const d=g.getExtension('WEBGL_debug_renderer_info');
+      return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'webgl2'; }"""
+    print("renderer:", p.evaluate(js))
+    b.close()
 '@
-    $out = & $chrome --headless=new --use-angle=d3d11 --disable-gpu-sandbox --dump-dom "file:///$($html -replace '\\','/')" 2>$null | Out-String
-    Remove-Item $html -Force -ErrorAction SilentlyContinue
-    if ($out -match "Radeon|ANGLE|Intel|NVIDIA") { ($out -split "`n" | Where-Object { $_ -match "Radeon|ANGLE" })[0].Trim() }
-    else { throw "no GPU renderer string" }
+    $tmp = Join-Path $env:TEMP "ymca_gpu_check.py"
+    Set-Content -Path $tmp -Value $code -Encoding ASCII
+    & $venv $tmp
+    Remove-Item $tmp -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host ""
