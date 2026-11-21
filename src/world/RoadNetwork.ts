@@ -587,40 +587,13 @@ export class RoadNetwork {
     guide.position.set(cx, 0.028, cz);
     root.add(guide);
 
-    // Low planted island in the middle of the circle
-    const island = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 0.42, r * 0.42, 0.34, 28),
-      this.mats.makeTiledBrick(r * 0.9, 0.34)
-    );
-    island.position.set(cx, 0.17, cz);
-    island.castShadow = true;
-    island.receiveShadow = true;
-    root.add(island);
-    const cap = new THREE.Mesh(
-      new THREE.CylinderGeometry(r * 0.42, r * 0.42, 0.06, 28),
-      this.mats.whitePlaster
-    );
-    cap.position.set(cx, 0.37, cz);
-    root.add(cap);
-    /* The 2.7 m hedge BALL that used to sit on this island is gone.
+    /* The planter island is gone.
      *
-     * From 40 m up it read as a green sphere hovering over a white disc -- the single most
-     * obviously-procedural object on the whole map, and the user singled it out. A real
-     * turning-circle island is a kerbed bed of shrubs and a tree, so that is what this is
-     * now: a bed of small hedge modules, not one sphere. */
-    const bedTop = 0.34;
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2;
-      const rr = r * 0.22;
-      const bush = new THREE.Mesh(
-        new THREE.SphereGeometry(rr * (0.7 + (i % 3) * 0.16), 9, 7),
-        this.mats.hedgeLeaf
-      );
-      bush.position.set(cx + Math.cos(a) * r * 0.18, bedTop + rr * 0.5, cz + Math.sin(a) * r * 0.18);
-      bush.scale.y = 0.62;
-      bush.castShadow = true;
-      root.add(bush);
-    }
+     * It used to be a brick cylinder, a white cap and a hedge sphere -- and from 40 m up
+     * that read as a green ball hovering on a white disc, which the user singled out. A
+     * cul-de-sac this size does not need a bed in the middle of it: the footage of this
+     * corner shows plain paving, kerbs and trees. So the circle is paving, a painted guide
+     * ring and its kerb, and nothing else. */
   }
 
   /** Pre-cast concrete drainage junction boxes where the channels meet. */
