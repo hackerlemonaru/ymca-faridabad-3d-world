@@ -721,7 +721,10 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
         // keep the corners clear
         const edge = Math.min(ac - fc.start, fc.start + fc.len - ac);
         if (edge < 1.25) continue;
-        if (fc.face === 'north' && f === 0 && i === entranceBay) continue;
+        // The entrance bay and its two neighbours are blank wall on the ground floor: that
+        // is where the door, the granite portal and the housekeeping boards are (f013),
+        // and a window behind a notice board is what made the last pass look pasted on.
+        if (fc.face === 'north' && f === 0 && Math.abs(i - entranceBay) <= 1) continue;
         // the west face has fewer openings: the footage (f007) shows long blank stretches
         if (fc.face === 'west' && i % 2 === 1) continue;
         // the east flank is where the balconies are; windows sit behind them
@@ -859,8 +862,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
    * had one small board hung at an odd height, which read as a scrap of paper. */
   // Over the door, in the band between the door head (3.17) and the porch soffit.
   const nameBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(2.10, 0.34, 0.05),
-    mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f4f1e9', '#1b2a44', '#8d949e')
+    new THREE.BoxGeometry(2.40, 0.40, 0.05),
+    mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f7f4ec', '#16233a', '#6f7a8c')
   );
   nameBoard.position.set(entX, plinthH + doorH + 0.24, maxZ + 0.05);
   nameBoard.castShadow = true;
