@@ -2032,9 +2032,9 @@ export class CampusBuilder {
     root.add(northSecRoad);
 
     // C. Everything else: plots, sheds, viaduct, station.
-    const city = new CityContext({ root, mats, physics: this.kit.physics });
+    const city = new CityContext({ root, mats, physics: this.kit.physics, veg: this.veg });
     const built = city.build();
-    console.info(`[city] ${built.plots} plots, ${built.roofs} with roof detail`);
+    console.info(`[city] ${built.plots} plots, ${built.roofs} with roof detail, ${built.trees} trees`);
   }
 
   /**

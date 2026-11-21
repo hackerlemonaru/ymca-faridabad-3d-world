@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from './MaterialLibrary';
 import type { WalkableWorldPhysics } from './WalkableWorldPhysics';
+import type { VegetationLibrary, TreePlacement, TreeSpecies } from './VegetationLibrary';
 
 /** Deterministic 0..1 hash so the city is identical on every run. */
 function rnd(i: number, salt = 0): number {
@@ -47,6 +48,8 @@ export interface CityOptions {
   root: THREE.Group;
   mats: MaterialLibrary;
   physics?: WalkableWorldPhysics;
+  /** Shared tree library -- the same instanced cards the campus uses. */
+  veg?: VegetationLibrary;
 }
 
 export class CityContext {
@@ -57,7 +60,7 @@ export class CityContext {
     this.opts = opts;
   }
 
-  public build(): { plots: number; roofs: number } {
+  public build(): { plots: number; roofs: number; trees: number } {
     const { root, mats } = this.opts;
 
     // One shared group for things that cast shadows; only the near ring joins it.
@@ -165,10 +168,104 @@ export class CityContext {
 
     this.buildCityGround();
     this.buildMetroLine();
-    return { plots, roofs: this.roofDetailCount };
+    this.buildFarRing();
+    const trees = this.buildStreetTrees();
+    return { plots, roofs: this.roofDetailCount, trees };
   }
 
   private roofDetailCount = 0;
+
+  /**
+   * Trees, in the numbers a Faridabad sector actually has them.
+   *
+   * From the air, a city is not blocks on dirt -- it is blocks inside a mass of canopy, and
+   * the canopy is what breaks up the ground plane into readable parcels. The campus forest
+   * is deliberate and sparse; the sector around it is not. These are the same instanced
+   * cards, so 400 extra trees cost a few thousand triangles in already-batched draw calls.
+   */
+  private buildStreetTrees(): number {
+    const veg = this.opts.veg;
+    if (!veg) return 0;
+    const placements: TreePlacement[] = [];
+    const species: TreeSpecies[] = ['neem', 'peepal', 'gulmohar', 'ashoka'];
+
+    // Avenue trees along every north-south street, on both kerbs.
+    for (let x = -180; x <= 320; x += 62) {
+      for (const side of [-6.5, 6.5]) {
+        for (let z = -230; z <= -110; z += 11) {
+          if (rnd(x * 3 + z, 31) > 0.72) continue;
+          placements.push({ x: x + side, z, species: species[Math.floor(rnd(x + z, 32) * 4) % 4],
+                            scale: 0.8 + rnd(z, 33) * 0.5, rotation: rnd(x, 34) * 6.28 });
+        }
+        for (let z = 140; z <= 280; z += 14) {
+          if (rnd(x + 7 + z, 35) > 0.55) continue;
+          placements.push({ x: x + side, z, species: species[Math.floor(rnd(x + z, 36) * 4) % 4],
+                            scale: 0.85 + rnd(z, 37) * 0.5, rotation: rnd(z, 38) * 6.28 });
+        }
+      }
+    }
+
+    // Trees inside the residential plots -- every second back garden, plus front verges.
+    for (let x = -170; x < 275; x += 9.5) {
+      for (const z of [-140, -163, -192, -225]) {
+        if (rnd(x * 1.7 + z, 39) > 0.62) continue;
+        placements.push({ x: x + (rnd(x, 40) - 0.5) * 5, z: z + 7 + rnd(z, 41) * 4,
+                          species: rnd(x, 42) > 0.75 ? 'gulmohar' : 'neem',
+                          scale: 0.85 + rnd(x + z, 43) * 0.55, rotation: rnd(z, 44) * 6.28 });
+      }
+    }
+
+    // A scrub belt between the campus wall and the highway, and along the east works.
+    for (let z = -140; z <= 130; z += 6) {
+      placements.push({ x: -172 - rnd(z, 45) * 8, z, species: 'peepal',
+                        scale: 0.9 + rnd(z, 46) * 0.6, rotation: rnd(z, 47) * 6.28 });
+    }
+    for (let z = -120; z <= 130; z += 7) {
+      placements.push({ x: 182 + rnd(z, 48) * 10, z, species: 'neem',
+                        scale: 0.9 + rnd(z, 49) * 0.6, rotation: rnd(z, 50) * 6.28 });
+    }
+
+    return veg.plant(this.opts.root, placements).count;
+  }
+
+  /**
+   * The far ring: 350-800 m out, the rest of Faridabad.
+   *
+   * This exists only to stop the horizon. With the camera far plane at 900 m and fog on,
+   * these read as a soft band of grey massing behind the sector -- which is what makes an
+   * aerial shot look like a city rather than a plateau. No detail, no shadows, no collisions.
+   */
+  private buildFarRing(): void {
+    const { root, mats } = this.opts;
+    const g = new THREE.Group();
+    g.name = 'city:far';
+    const body = new THREE.MeshStandardMaterial({ color: 0xada79b, roughness: 0.95 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 0.98 });
+
+    let i = 0;
+    for (let ring = 0; ring < 4; ring++) {
+      const dist = 380 + ring * 105;
+      const count = 26 + ring * 10;
+      for (let a = 0; a < count; a++) {
+        i++;
+        const ang = (a / count) * Math.PI * 2 + rnd(ring, 51) * 0.1;
+        const r = dist + (rnd(i, 52) - 0.5) * 90;
+        const x = Math.cos(ang) * r + 20;
+        const z = Math.sin(ang) * r + 10;
+        // Leave the western highway corridor and the metro line clear.
+        if (x < -186 && x > -230) continue;
+        const w = 18 + rnd(i, 53) * 30;
+        const d = 16 + rnd(i, 54) * 26;
+        const h = 7 + rnd(i, 55) * 16;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), body);
+        b.position.set(x, h * 0.5, z);
+        const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), roofMat);
+        t.position.set(x, h + 0.25, z);
+        g.add(b, t);
+      }
+    }
+    root.add(g);
+  }
 
   /**
    * The ground the city stands on, and the streets that explain the plot layout.
