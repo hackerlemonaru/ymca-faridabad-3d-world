@@ -587,7 +587,11 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
           /* THE TURNING DOOR. Base of the door sits exactly at the first-floor landing
            * level, so you step off the external flight, turn, and walk into the building —
            * and immediately you are at the foot of the internal stair. */
-          mass(brickA, bx, y0 + floorH / 2, wallZ, step - 0.05, floorH, 0.12);
+          /* brick only ABOVE the door head. It used to run from the floor up to the sill
+           * line, which buried the bottom 1.2 m of the door in brick and made it read as a
+           * hatch. */
+          mass(brickA, bx, (y0 + 2.42 + y0 + floorH) / 2, wallZ,
+            step - 0.05, floorH - 2.42, 0.12);
           mass(renderUp, bx, y0 + 1.16, frontZ + frontDir * 0.11, 1.72, 2.42, 0.24);
           mass(doorMat, bx, y0 + 1.05, frontZ + frontDir * 0.19, 1.16, 2.10, 0.07);
           for (let q = 0; q < 7; q++) {
