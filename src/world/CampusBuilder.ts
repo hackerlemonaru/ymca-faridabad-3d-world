@@ -1408,36 +1408,79 @@ export class CampusBuilder {
       const g = bank.group;
       const y0 = bank.floorY;
 
-      // fascia: 5.5 x 1.1 m, bottom edge 2.5 m up, standing 0.34 m off the wall
+      /* MEASURED 2026-11-21 from the 4K footage
+       * (building-with-bank-and-atm-...-360-coverage-top-to-bottom-shown.MOV, frames 0-15 s).
+       *
+       * What the frames actually show, left to right across the frontage: gridded windows with
+       * vertical bars, plain white piers, then a DEEP NAVY FASCIA carrying the IOB mark,
+       * "Indian Overseas Bank", a Government of India Undertaking, and
+       * "YMCA Sector-8, Faridabad Branch" -- with a separate white "ATM / ए टी एम" panel at
+       * its right-hand end. Below the fascia: a fully ribbed galvanised shutter, and an
+       * accessible RAMP with a dark grip surface running up to the door.
+       *
+       * Proportions off the crop, using the shutter as the scale reference (2.4 m):
+       *   fascia   ~1.8 m tall, bottom edge ~2.4 m up, i.e. it spans the whole storey band
+       *   the board is not a 5.5 m plaque -- it is the full width of the banking hall
+       * The earlier 5.5 x 1.1 m board was roughly a third of the real size.
+       */
+      const frontageW = 29.0;                       // bMinX..bMaxX, the banking hall width
+      const fasciaH = 1.78;
+      const fasciaY = y0 + 3.30;                    // bottom edge at 2.41 m above pavement
+      const fasciaW = frontageW - 1.2;
+
       const fascia = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, 1.1, 0.12),
+        new THREE.BoxGeometry(fasciaW, fasciaH, 0.16),
         mats.makeSignBoardMaterial(
-          'इण्डियन ओवरसीज़ बैंक',
+          'इण्डियन ओवरसीज़ बैंक  •  भारत सरकार का उद्यम',
           'Indian Overseas Bank',
-          '#1a3f8f', '#ffffff', '#2f5bb0'
+          '#12245e', '#ffffff', '#2f5bb0'
         )
       );
-      fascia.position.set(entX, y0 + 3.05, frontZ + 0.34);
+      fascia.position.set(entX - 0.6, fasciaY, frontZ + 0.30);
       fascia.castShadow = true;
       g.add(fascia);
-      for (const dx of [-2.5, 2.5]) {
-        const br = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.42), mats.darkSteel);
-        br.position.set(entX + dx, y0 + 3.45, frontZ + 0.17);
+
+      // the branch name strip under the Latin name, as in the footage
+      const branchStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(fasciaW * 0.52, 0.34, 0.06),
+        mats.makeSignBoardMaterial(
+          'वै.से.से. सेक्टर-8, फरीदाबाद शाखा',
+          'YMCA SECTOR-8, Faridabad Branch',
+          '#0d1a45', '#dbe4f5', '#0d1a45', false, 0.62
+        )
+      );
+      branchStrip.position.set(entX - 2.2, fasciaY - 0.52, frontZ + 0.40);
+      g.add(branchStrip);
+
+      // fixing brackets, visible in the footage as thin arms off the wall
+      for (const dx of [-8.5, -3.0, 2.5, 7.5]) {
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.36), mats.darkSteel);
+        br.position.set(entX + dx, fasciaY + 0.72, frontZ + 0.16);
         g.add(br);
       }
-      // "ए टी एम / ATM" plate on the right-hand end of the fascia
+
+      /* ATM panel: a SEPARATE white-backed block standing proud at the RIGHT end of the
+       * fascia, not a small plate bolted to the middle. */
+      const atmPanelX = bMaxX - 2.6;
+      const atmBack = new THREE.Mesh(
+        new THREE.BoxGeometry(2.9, fasciaH, 0.20),
+        new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.82 })
+      );
+      atmBack.position.set(atmPanelX, fasciaY, frontZ + 0.36);
+      atmBack.castShadow = true;
+      g.add(atmBack);
       const atmPlate = new THREE.Mesh(
-        new THREE.BoxGeometry(0.95, 0.62, 0.08),
+        new THREE.BoxGeometry(2.55, 0.92, 0.06),
         mats.makeSignBoardMaterial('ए टी एम', 'ATM', '#1a3f8f', '#ffffff', '#2f5bb0')
       );
-      atmPlate.position.set(entX + 3.3, y0 + 3.22, frontZ + 0.34);
+      atmPlate.position.set(atmPanelX, fasciaY - 0.05, frontZ + 0.47);
       g.add(atmPlate);
 
-      // ATM vestibule to the RIGHT of the door: dark recess + machine
-      const atmX = entX + 2.9;
-      const rec = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.7, 0.26),
+      // ATM vestibule to the RIGHT of the door: dark recess + machine, under the panel
+      const atmX = entX + 5.6;
+      const rec = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.9, 0.26),
         new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 1 }));
-      rec.position.set(atmX, y0 + 1.35, frontZ + 0.14);
+      rec.position.set(atmX, y0 + 1.45, frontZ + 0.14);
       g.add(rec);
       const machine = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.72, 0.62),
         new THREE.MeshStandardMaterial({ color: 0x59606a, roughness: 0.45, metalness: 0.35 }));
@@ -1448,12 +1491,65 @@ export class CampusBuilder {
       scr.position.set(atmX, y0 + 1.38, frontZ + 0.72);
       g.add(scr);
 
-      // rolling shutter to the LEFT of the door
-      const shX = entX - 2.9;
-      const sh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.5, 0.10),
-        new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.55, metalness: 0.45 }));
-      sh.position.set(shX, y0 + 1.25, frontZ + 0.10);
-      g.add(sh);
+      /* Rolling shutter to the LEFT of the door. Ribbed, edge-lit metal, not a flat plate --
+       * the ribbing is the most recognisable thing about it in the footage. */
+      const shX = entX - 4.4;
+      const shutterH = 2.42;
+      const shutter = new THREE.Group();
+      const slat = new THREE.BoxGeometry(2.6, 0.085, 0.10);
+      const slatMat = new THREE.MeshStandardMaterial(
+        { color: 0x9aa0a4, roughness: 0.52, metalness: 0.48 });
+      const nSlats = Math.round(shutterH / 0.092);
+      const slats = new THREE.InstancedMesh(slat, slatMat, nSlats);
+      const m4 = new THREE.Matrix4();
+      for (let i = 0; i < nSlats; i++) {
+        m4.makeTranslation(0, 0.046 + i * 0.092, 0);
+        slats.setMatrixAt(i, m4);
+      }
+      slats.instanceMatrix.needsUpdate = true;
+      shutter.add(slats);
+      shutter.position.set(shX, y0, frontZ + 0.10);
+      g.add(shutter);
+      // lintel box the shutter rolls into
+      const box = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.30, 0.28), mats.darkSteel);
+      box.position.set(shX, y0 + shutterH + 0.15, frontZ + 0.16);
+      g.add(box);
+
+      /* Accessible RAMP up to the entrance.
+       * Present in every frame of the bank footage: a concrete wedge with a dark grip
+       * surface, running from the paver forecourt up to the door threshold. It is a strong,
+       * immediately recognisable feature and it was missing entirely. */
+      const rampW = 1.62;
+      const rampLen = 3.1;
+      const rise = 0.26;
+      const rampShape = new THREE.Shape();
+      rampShape.moveTo(0, 0);
+      rampShape.lineTo(rampLen, 0);
+      rampShape.lineTo(rampLen, rise);
+      rampShape.lineTo(0, 0);
+      const rampGeo = new THREE.ExtrudeGeometry(rampShape, { depth: rampW, bevelEnabled: false });
+      rampGeo.rotateY(Math.PI / 2);
+      const ramp = new THREE.Mesh(rampGeo,
+        new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 0.94 }));
+      ramp.position.set(entX + 1.05, y0, frontZ + 0.05);
+      ramp.castShadow = true;
+      ramp.receiveShadow = true;
+      g.add(ramp);
+      // the dark grip strip on the ramp surface
+      const grip = new THREE.Mesh(new THREE.PlaneGeometry(rampW * 0.86, rampLen * 0.92),
+        new THREE.MeshStandardMaterial({ color: 0x2a2b2c, roughness: 0.98 }));
+      grip.rotation.x = -Math.PI / 2;
+      grip.rotation.z = 0;
+      const slope = Math.atan2(rise, rampLen);
+      grip.rotation.y = 0;
+      grip.position.set(entX + 1.05, y0 + rise * 0.5 + 0.012, frontZ + 0.05 + rampLen * 0.5);
+      grip.rotation.x = -Math.PI / 2 + slope;
+      g.add(grip);
+      // kerb along the ramp edge
+      const kerb = new THREE.Mesh(new THREE.BoxGeometry(0.14, rise + 0.08, rampLen),
+        new THREE.MeshStandardMaterial({ color: 0xb8b8b2, roughness: 0.9 }));
+      kerb.position.set(entX + 1.05 + rampW / 2, y0 + (rise + 0.08) / 2, frontZ + 0.05 + rampLen / 2);
+      g.add(kerb);
     }
 
     // --- B14: TRAINING & PLACEMENT CELL (-150..-131, +91..+102 — Solar Roof + "OUR RECRUITERS" Wall Inside, Photo 16!) ---
