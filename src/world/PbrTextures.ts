@@ -76,8 +76,15 @@ const TILE_M: Record<string, number> = {
  * ourselves keeps its colour and borrows only the surface relief.
  */
 export const MATERIAL_TO_TEXTURE: Record<string, string> = {
-  whitePlaster: 'plaster_white',
-  creamPlaster: 'plaster_fine',
+  /* The two most-used facade materials on campus.
+   *
+   * plaster_white's albedo is literally WHITE. Applying it set the material colour to pure
+   * white too (see `apply`), so every plastered wall -- 606 meshes -- rendered as #ffffff and
+   * no material colour could ever show. That is the root of "the campus looks like white
+   * boxes", and of material tweaks making no visible difference. These take the scan's
+   * geometry detail only and keep their own measured ivory/cream albedo. */
+  whitePlaster: '!plaster_fine',
+  creamPlaster: '!plaster_fine',
   renderTan: 'plaster_worn',
   redBrick: 'brick_weathered',
   sandstoneGate: 'concrete_cast',
@@ -109,7 +116,10 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   cvRamanPlum: 'plaster_worn',
   lalithaTaupe: 'plaster_fine',
   terracottaRoofSheet: 'metal_rusted',
-  workshopBlueSheet: 'metal_painted'
+  workshopBlueSheet: 'metal_painted',
+  ivoryPlaster: '!plaster_fine',
+  sageTileClad: '!paver_slab',
+  maroonTrim: '!plaster_worn'
 };
 
 export class PbrLibrary {
