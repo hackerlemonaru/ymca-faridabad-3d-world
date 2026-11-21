@@ -792,7 +792,16 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const boxW = 2.6, boxD = 3.4;
   const stairHeadX = stairXc;
   const stairHeadZ = (shaftZ0 + shaftZ1) / 2;
-  mass(slabMat, cx, topY + 0.10, cz, W + 0.2, 0.20, D + 0.2);
+  /* THE ROOF IS OPEN OVER THE SHAFT. The stair head has to be a real one — you climb the
+   * well through the fourth floor and step out into the head box, which needs a hole in the
+   * roof, not a cap with a box sitting on it. Cast the deck as four pieces round it. */
+  {
+    const rz0 = minZ - 0.1, rz1 = maxZ + 0.1;
+    mass(slabMat, (minX + shaftX0) / 2 - 0.05, topY + 0.10, cz, shaftX0 - minX, 0.20, rz1 - rz0);
+    mass(slabMat, (shaftX1 + maxX) / 2 + 0.05, topY + 0.10, cz, maxX - shaftX1, 0.20, rz1 - rz0);
+    mass(slabMat, stairXc, topY + 0.10, (rz0 + shaftZ0) / 2, SHAFT_W + 0.2, 0.20, shaftZ0 - rz0);
+    mass(slabMat, stairXc, topY + 0.10, (shaftZ1 + rz1) / 2, SHAFT_W + 0.2, 0.20, rz1 - shaftZ1);
+  }
   const parH = 0.85;
   for (const [w, d, px, pz] of [
     [W + 0.3, 0.25, cx, minZ - 0.05],
@@ -814,10 +823,20 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   }
   /* the stair head — moved over the real shaft. It used to sit at the east end of the roof,
    * 40 m from the stair, which is a lift machine room, not a stair head. */
-  mass(renderUp, stairHeadX, topY + 1.3, stairHeadZ, boxW + 0.4, 2.2, boxD + 0.4);
-  // its door, facing the roof deck on the west, so the head is obviously enterable
-  box(new THREE.MeshStandardMaterial({ color: 0x6d6a60, roughness: 0.9 }),
-    stairHeadX - boxW / 2 - 0.22, topY + 1.05, stairHeadZ, 0.06, 2.0, 0.95);
+  mass(renderUp, stairHeadX, topY + 1.2, stairHeadZ, boxW + 0.4, 2.0, boxD + 0.4);
+  // its doorway: two jambs and a head, so the opening is a hole and not a painted door
+  {
+    const headDoorW = 1.0, headDoorH = 2.0;
+    const hz0 = stairHeadZ - headDoorW / 2;
+    mass(renderUp, stairHeadX - boxW / 2 - 0.05, topY + headDoorH + (0.6 - headDoorH) / 2,
+      stairHeadZ + (headDoorW / 2 + headDoorW / 2) * 0, 0.30, 0.6, boxD + 0.4);  // lintel band
+    // jambs on the window side of the head
+    for (const sgn of [-1, 1]) {
+      mass(renderUp, stairHeadX - boxW / 2 - 0.05, topY + headDoorH / 2,
+        hz0 + sgn * (headDoorW / 2 + (boxD - headDoorW) / 4), 0.30, headDoorH,
+        (boxD - headDoorW) / 2);
+    }
+  }
   box(slabMat, maxX - 5.0, topY + 2.7, cz + 2.0, 3.4, 0.14, 3.8);
   // dish antennas on short masts
   for (const [dx, dz] of [[-6, 4], [7, -2], [12, 5]] as Array<[number, number]>) {
