@@ -281,11 +281,16 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
   {
     id: 'B19',
     shortLabel: 'Mechanical + Civil Engg. (4F)',
-    /* REBUILT 2026-11-21: 4 storeys, Mechanical on ground-to-third and Civil on the fourth.
-     * The old 3-storey box and its curved entrance canopy are deleted. Old row was
-     * rect [-68, 79, -20, 97], floors 3, height 12.0, style white_frame_red_brick. */
+    /* REBUILT 2026-11-21: ONE building, one footprint — Mechanical on the ground, first,
+     * second and third floors, Civil on the fourth. The old 3-storey box and its curved
+     * entrance canopy are deleted (old row was floors 3, height 12.0).
+     *
+     * SET BACK 5 m ON 2026-11-22. Its front face was at z 79, which left a 15 m gap to
+     * Shakuntalam — an alley, not the court the footage shows. The depth is unchanged, so
+     * the whole block now runs z 84..102: the court is 41 m deep and the back face pushes
+     * 5 m into what used to be its own rear compound. */
     name: 'Department of Mechanical Engineering & Department of Civil Engineering',
-    rect: [-68, 79, -20, 97],
+    rect: [-68, 84, -20, 102],
     floors: 4,
     heightM: 15.9,
     style: 'white_frame_red_brick'

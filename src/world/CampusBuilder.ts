@@ -1430,14 +1430,15 @@ export class CampusBuilder {
   private buildSouthCentralShakuntalamWorkshopMechAndCVRaman(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    /* --- B16: SHAKUNTALAM MULTIPURPOSE HALL (-50..-18, z 22..41)
+    /* --- B16: SHAKUNTALAM MULTIPURPOSE HALL (-50..-18, +22..+64 — Photos 16, 07 & campus-4!)
      *
-     * SHORTENED 2026-11-21 from 42 m to 19 m of length. The user asked for the court between
-     * this hall and the mechanical block to be much wider; the mechanical block cannot move,
-     * so the hall gives the ground (campus2026 B16). Its width is unchanged, the barrel vault
-     * is rebuilt at the new length, and the badminton courts inside are relaid to fit. */
+     * REVERTED 2026-11-22. It was shortened to 19 m on 2026-11-21 to widen the court, and that
+     * was the wrong trade: the hall is 42 m long in the footage and in campus-4, it has two
+     * badminton courts in it, and cutting it in half destroyed its structure (the barrel vault,
+     * the buttress rhythm and the interior courts all had to be faked to fit). The court now
+     * takes its width from the mechanical block's setback instead. */
     const shak = this.kit.buildEnterableBuilding(root, {
-      rect: [-50, 22, -18, 41],
+      rect: [-50, 22, -18, 64],
       floors: 1,
       floorH: 7.4,
       plinthH: 0.18,
@@ -1450,7 +1451,7 @@ export class CampusBuilder {
       hasInteriorStairs: false
     });
     // Photo 16: Stepped Cream-Stone Buttress Projections + Dark-Brown Upper Fascia Band!
-    for (let bz = 25.5; bz <= 38.5; bz += 6.5) {
+    for (let bz = 26; bz <= 60; bz += 8.5) {
       for (const bx of [-50.35, -17.65]) {
         const buttress = new THREE.Mesh(new THREE.BoxGeometry(0.85, 7.4, 3.2), mats.stoneDadoTile);
         buttress.position.set(bx, 3.88, bz);
@@ -1460,16 +1461,16 @@ export class CampusBuilder {
       }
     }
     // Aerial Photo campus-4.png: Curved Terracotta-Red Barrel Vault Roof!
-    const barrelGeom = new THREE.CylinderGeometry(16.2, 16.2, 19.4, 24, 1, false, 0, Math.PI);
+    const barrelGeom = new THREE.CylinderGeometry(16.2, 16.2, 42.4, 24, 1, false, 0, Math.PI);
     barrelGeom.rotateZ(Math.PI * 0.5);
     barrelGeom.rotateY(Math.PI * 0.5);
     barrelGeom.scale(1.0, 0.25, 1.0);
     const barrelRoof = new THREE.Mesh(barrelGeom, mats.terracottaRoofSheet);
-    barrelRoof.position.set(-34, 7.65, 31.5);
+    barrelRoof.position.set(-34, 7.65, 43);
     barrelRoof.castShadow = true;
     root.add(barrelRoof);
 
-    this.props.furnishShakuntalamBadmintonHall(shak.group, -49, -19, 23, 40, shak.floorY, 7.3);
+    this.props.furnishShakuntalamBadmintonHall(shak.group, -49, -19, 23, 63, shak.floorY, 7.3);
 
 
     // --- B17: DEPT. OF MANAGEMENT STUDIES (MBA, Photo 15!) & ROYAL ENFIELD COE (-84..-58, +58..+71) ---
@@ -1550,26 +1551,29 @@ export class CampusBuilder {
     /* ---- THE MECHANICAL + CIVIL BLOCK, AND THE COURT IN FRONT OF IT -----------------
      *
      * Placement, and why it is where it is:
-     *   - The block keeps its surveyed footprint x -68..-20, z 79..97 and its front on the
-     *     SOUTH face, which is the side the footage shows from the court and from
-     *     Shakuntalam. Nothing that the rest of the campus depends on moves.
-     *   - Shakuntalam was shortened 42 m -> 19 m (campus2026 B16) so the court between the
-     *     two is 38 m instead of 15 m: a court, not an alley.
+     *   - The block's width is unchanged at x -68..-20 and its front is the SOUTH face, which
+     *     is the side the footage shows from the court and from Shakuntalam. It has been SET
+     *     BACK 5 m (front face z 79 -> 84), so the court between it and Shakuntalam is 41 m
+     *     deep instead of 15 m: a court, not an alley.
+     *   - Shakuntalam is back at its full 42 m (campus2026 B16). Cutting it in half to buy the
+     *     court was the previous attempt and it broke the hall; the setback buys the same
+     *     ground without touching it.
+     *   - The court also pulls back off the Shakuntalam road, so no road runs through it.
      *   - The sitting wall runs down the middle of that court at x = -44, the block's centre
      *     line, which is where the footage has it — parallel to the block, gaps at the
      *     crossings, benches and bins along it. */
-    const COURT_X0 = -58;      // the court's west edge, by the spine road
+    const COURT_X0 = -49.3;    // clear of the Shakuntalam road's east footpath
     const COURT_X1 = -20;      // up to the block's own line
-    const COURT_Z0 = 42;       // the mechanical block's forecourt wall
-    const COURT_Z1 = 78.2;     // up to the block's plinth, leaving a 0.8 m skirt
+    const COURT_Z0 = 64.4;     // Shakuntalam's north wall, plus a 0.4 m drip margin
+    const COURT_Z1 = 83.2;     // up to the block's plinth, leaving a 0.8 m skirt
     const court = buildMechCivilCourt({
       root,
       mats,
       rect: [COURT_X0, COURT_Z0, COURT_X1, COURT_Z1],
       wallX: -44,
-      wallZ: [COURT_Z0 + 2.5, COURT_Z1 - 1.5],
+      wallZ: [COURT_Z0 + 4.5, COURT_Z1 - 6.0],
       // the stair bay in the block above, so no tree lands in front of the flight
-      stairX: -54.3
+      stairX: -53.0
     });
     // The court's two rows of thin high-canopy trees join the campus forest, so they are
     // instanced with every other tree rather than being a second unbatched set.
@@ -1578,7 +1582,7 @@ export class CampusBuilder {
     const mechCivil = buildMechanicalCivilBlock({
       root,
       mats,
-      rect: [-68, 79, -20, 97],
+      rect: [-68, 84, -20, 102],
       floors: 4,
       floorH: 3.85,
       plinthH: 0.45,
@@ -1586,7 +1590,7 @@ export class CampusBuilder {
       front: 'south'
     });
     // interior: Mechanical on the lower three, Civil on the fourth
-    this.props.furnishClassroom(mechCivil.group, -67, -21, 80, 96, 0.45, 0.45 + 3 * 3.85, true);
+    this.props.furnishClassroom(mechCivil.group, -67, -21, 85, 101, 0.45, 0.45 + 3 * 3.85, true);
 
     // --- B20: C. V. RAMAN 8-STORY SCIENCE BLOCK (-14..+30, +75..+97 — Photos 13, 14, 12, 15!) ---
     const cvr = this.kit.buildEnterableBuilding(root, {

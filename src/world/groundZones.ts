@@ -21,7 +21,7 @@ export const GROUND_ZONES: GroundZone[] = [
   // ---- Compacted earth compounds (undeveloped ground, measured rgb(135,106,83))
   { kind: 'earth', rect: [-122, 22, -90, 62], label: 'old boys hostel compound' },
   { kind: 'earth', rect: [-124, -6, -96, 20], label: 'ground behind cafeteria' },
-  { kind: 'earth', rect: [-58, 80, -16, 100], label: 'behind Mechanical' },
+  { kind: 'earth', rect: [-58, 85, -16, 105], label: 'behind Mechanical' },
   // The court between Shakuntalam and the mechanical block is paved by
   // buildings/MechCivilCourt (its own brick-on-edge paving, not this zone map), so only
   // the ground it does NOT cover is zoned here.
