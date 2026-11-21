@@ -14,11 +14,19 @@
 #
 # Afterwards:  call C:\Users\aryan\ymca-agent\env.cmd   (or source env.ps1)
 param(
-    [string]$Root = "C:\Users\aryan\ymca-agent",
-    [string[]]$Only = @(),
-    [switch]$Force,
-    [switch]$SkipPip
+    [string]$Root = "C:\Users\aryan\ymca-agent"
 )
+# Configuration by environment variable, not parameters: this script is launched through
+# cmd.exe, which hands PowerShell a comma-separated value as ONE token -- "-Only a,b" then
+# binds to $Root and the whole install lands in a folder called "a,b".
+#   TOOLS_ONLY   - comma-separated subset: python,playwright,ffmpeg,blender,colmap,imagemagick
+#   TOOLS_FORCE  - "1" to re-download and reinstall everything
+#   TOOLS_NOPIP  - "1" to skip pip
+$Only = @()
+if ($env:TOOLS_ONLY) { $Only = $env:TOOLS_ONLY -split ',' | ForEach-Object { $_.Trim() } }
+$Force = ($env:TOOLS_FORCE -eq "1")
+$SkipPip = ($env:TOOLS_NOPIP -eq "1")
+if (-not $Root -or -not $Root.StartsWith("C:\")) { $Root = "C:\Users\aryan\ymca-agent" }
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"   # Invoke-WebRequest is unusably slow otherwise
@@ -33,7 +41,7 @@ function Want([string]$name) {
     return ($Only -contains $name)
 }
 
-function Say([string]$msg) { Write-Output "==> $msg" }
+function Say([string]$msg) { Write-Host "==> $msg" }
 
 # ---------------------------------------------------------------- download helper
 function Fetch([string]$url, [string]$dest) {
@@ -48,7 +56,7 @@ function Fetch([string]$url, [string]$dest) {
     # curl.exe ships with Windows and reports progress; fall back to IWR if it is absent
     $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
     if ($curl) {
-        & $curl.Source -L --fail --retry 3 --retry-delay 2 -o $tmp $url
+        & $curl.Source -s -S -L --fail --retry 3 --retry-delay 2 -o $tmp $url
         if ($LASTEXITCODE -ne 0) { throw "download failed: $url" }
     } else {
         Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing
@@ -112,7 +120,7 @@ if (-not $SkipPip -and (Want "python")) {
         & $py -m pip install --quiet --disable-pip-version-check $p
         if ($LASTEXITCODE -ne 0) { Write-Output "   WARN: $p failed to install" }
     }
-    & $py -m pip list 2>$null | Out-String | Write-Output
+    & $py -m pip list 2>$null | Out-Host
 }
 
 # ---------------------------------------------------------------- playwright browsers
@@ -124,8 +132,8 @@ if (Want "playwright") {
     # where Playwright hard-codes its cache -- redirecting it breaks the tool. They are
     # user-scope files only, no installer, and can be deleted with `playwright uninstall`.
     $env:PLAYWRIGHT_BROWSERS_PATH = ""
-    & $py -m playwright install chromium 2>&1 | Write-Output
-    & $py -m playwright install ffmpeg 2>&1 | Write-Output
+    & $py -m playwright install chromium 2>&1 | Out-Host
+    & $py -m playwright install ffmpeg 2>&1 | Out-Host
 }
 
 # ---------------------------------------------------------------- ffmpeg (static)
@@ -237,10 +245,10 @@ $checks = @(
 foreach ($chk in $checks) {
     try {
         $out = (& $chk.c 2>&1 | Select-Object -First 1)
-        Write-Output ("  {0,-11} {1}" -f $chk.n, ("$out".Trim()))
+        Write-Host ("  {0,-11} {1}" -f $chk.n, ("$out".Trim()))
     } catch {
-        Write-Output ("  {0,-11} MISSING" -f $chk.n)
+        Write-Host ("  {0,-11} MISSING" -f $chk.n)
     }
 }
-Write-Output ""
-Write-Output "Done. New shells:  call $Root\env.cmd"
+Write-Host ""
+Write-Host "Done. New shells:  call $Root\env.cmd"
