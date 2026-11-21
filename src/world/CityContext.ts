@@ -121,7 +121,7 @@ export class CityContext {
           38 + r * 8,
           28,
           7.5 + r * 3,
-          r > 0.5 ? mats.workshopBlueSheet : mats.roofConcrete,
+          r > 0.5 ? mats.giSheetWeathered : mats.roofConcrete,
           r > 0.5 ? '#9aa1a6' : '#b8875f'
         );
         plots++;
@@ -141,7 +141,7 @@ export class CityContext {
           40 + r * 10,
           34,
           8.0 + r * 3.5,
-          r > 0.62 ? mats.workshopBlueSheet : mats.roofConcrete,
+          r > 0.62 ? mats.giSheetWeathered : mats.roofConcrete,
           r > 0.62 ? '#8f979c' : '#c19a72'
         );
         plots++;
@@ -243,8 +243,8 @@ export class CityContext {
      * 0xada79b against 0x8d8478, which at 500 m read as a field of bright white cards
      * scattered on the ground -- the opposite of what a distant city looks like. Real
      * distant massing sits within a few percent of the haze value with a faint warm bias. */
-    const body = new THREE.MeshStandardMaterial({ color: 0x8d8b84, roughness: 0.95 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x7b766d, roughness: 0.98 });
+    const body = new THREE.MeshStandardMaterial({ color: 0x94897c, roughness: 0.97 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x867a6c, roughness: 1.0 });
 
     let i = 0;
     for (let ring = 0; ring < 4; ring++) {
@@ -258,9 +258,10 @@ export class CityContext {
         const z = Math.sin(ang) * r + 10;
         // Leave the western highway corridor and the metro line clear.
         if (x < -186 && x > -230) continue;
-        const w = 18 + rnd(i, 53) * 30;
-        const d = 16 + rnd(i, 54) * 26;
-        const h = 7 + rnd(i, 55) * 16;
+        const w = 22 + rnd(i, 53) * 44;
+        const d = 20 + rnd(i, 54) * 38;
+        // Lower on average, with the occasional taller block: a skyline, not a dice roll.
+        const h = 5 + rnd(i, 55) * 11 + (rnd(i, 56) > 0.88 ? 14 : 0);
         const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), body);
         b.position.set(x, h * 0.5, z);
         const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), roofMat);
@@ -282,6 +283,11 @@ export class CityContext {
    */
   private buildCityGround(): void {
     const { root, mats } = this.opts;
+    // A dusty green, not bare earth. The sector ground is a mix of verges, plots and open
+    // field; rendering it as compacted dirt to the horizon made the whole map look like a
+    // construction site. CityContext's own field plane sits under the plots, so the campus
+    // base lawn is untouched.
+
     const g = new THREE.Group();
     g.name = 'city:ground';
 
@@ -294,11 +300,11 @@ export class CityContext {
     const CAMPUS: [number, number, number, number] = [-170, -135, 175, 135];
     const [cx0, cz0, cx1, cz1] = CAMPUS;
     const slab = (x0: number, z0: number, x1: number, z1: number) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mats.bareCompactedEarth);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mats.cityGround);
       m.rotation.x = -Math.PI * 0.5;
       m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
       m.receiveShadow = true;
-      m.name = 'city:dirt';
+      m.name = 'city:ground';
       g.add(m);
     };
     slab(-760, -760, 820, cz0);          // north
@@ -455,16 +461,34 @@ export class CityContext {
     body.receiveShadow = true;
     g.add(body);
 
-    // Ridge with a shallow pitch: a flat shed roof reads as a container, a pitched one
-    // reads as a factory, and the pitch is what catches the sun from above.
-    const rise = 1.5 + rnd(x + z, 21) * 1.5;
-    const pitch = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.22, d / 2 + 0.4), roofMat);
-    for (const s of [-1, 1]) {
-      const half = pitch.clone();
-      half.position.set(0, h + rise * 0.5, s * d * 0.25);
-      half.rotation.x = -s * Math.atan2(rise, d / 2);
-      g.add(half);
+    /* A mono-pitch industrial roof.
+     *
+     * The first attempt built two mirrored halves with a ridge down the middle. From the
+     * air that produced twenty identical blue lozenges that read as stained glass, not as a
+     * factory estate: real Indian industrial roofing is corrugated GI sheet, weathered to
+     * grey or dull maroon, laid on a shallow mono-pitch so it sheds to the back, with the
+     * ridge line broken by ventilators and the odd sawtooth. So: one pitch, low, in a sheet
+     * colour drawn from a weathered palette -- and the bright blue is gone entirely. */
+    const rise = 0.9 + rnd(x + z, 21) * 1.1;
+    const slope = new THREE.Mesh(
+      new THREE.BoxGeometry(w + 0.7, 0.2, Math.hypot(d, rise) + 0.5),
+      roofMat
+    );
+    slope.position.set(0, h + rise * 0.5, 0);
+    slope.rotation.x = -Math.atan2(rise, d);
+    g.add(slope);
+    // Standing-seam ribs: cheap, and they are what makes a sheet roof read as sheet.
+    const ribs = new THREE.Group();
+    for (let rb = -w / 2 + 1.2; rb < w / 2; rb += 2.4) {
+      const rib = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.09, Math.hypot(d, rise)),
+        mats.roofConcrete
+      );
+      rib.position.set(rb, h + rise * 0.5 + 0.12, 0);
+      rib.rotation.x = -Math.atan2(rise, d);
+      ribs.add(rib);
     }
+    g.add(ribs);
     // Ridge ventilator
     const vent = new THREE.Mesh(
       new THREE.BoxGeometry(w * 0.8, 0.9, 1.2),
@@ -480,6 +504,13 @@ export class CityContext {
     );
     band.position.set(0, h * 0.62, d / 2 + 0.06);
     g.add(band);
+    // A big roller shutter and a personnel door: without openings a shed is a volume.
+    const shutter = new THREE.Mesh(
+      new THREE.PlaneGeometry(Math.min(9, w * 0.3), Math.min(5.5, h * 0.8)),
+      mats.darkSteel
+    );
+    shutter.position.set(-w * 0.22, Math.min(5.5, h * 0.8) * 0.5 + 0.1, d / 2 + 0.07);
+    g.add(shutter);
 
     root.add(g);
   }

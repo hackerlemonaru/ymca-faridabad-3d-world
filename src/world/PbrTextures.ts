@@ -163,6 +163,8 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   workshopBlueSheet: '#metal_painted',
   ivoryPlaster: '#plaster_fine',
   sageTileClad: '#paver_slab',
+  cityGround: '#grass',
+  giSheetWeathered: '#metal_rusted',
   maroonTrim: '#plaster_worn'
 };
 

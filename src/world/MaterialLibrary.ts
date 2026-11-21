@@ -70,6 +70,10 @@ export class MaterialLibrary {
   public roofConcrete!: THREE.MeshStandardMaterial;
   /** Roof water tank / stair head enclosure panels. */
   public roofTankBlack!: THREE.MeshStandardMaterial;
+  /** Weathered corrugated GI sheet: the actual roofing of every shed in this sector. */
+  public giSheetWeathered!: THREE.MeshStandardMaterial;
+  /** The ground of the surrounding sector -- dusty green field, not bare earth. */
+  public cityGround!: THREE.MeshStandardMaterial;
   public darkGranite!: THREE.MeshStandardMaterial;
   public blackGranitePolished!: THREE.MeshStandardMaterial;
 
@@ -401,6 +405,16 @@ export class MaterialLibrary {
       color: 0x2a2c2e,
       roughness: 0.62,
       metalness: 0.15
+    });
+    this.giSheetWeathered = new THREE.MeshStandardMaterial({
+      color: 0x8a8078,
+      roughness: 0.72,
+      metalness: 0.18
+    });
+    this.cityGround = new THREE.MeshStandardMaterial({
+      color: 0x6c7050,
+      roughness: 1.0,
+      metalness: 0.0
     });
 
     this.darkGranite = new THREE.MeshStandardMaterial({
