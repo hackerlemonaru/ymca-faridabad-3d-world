@@ -128,7 +128,7 @@ SHOTS = [
     {"name": "b12-vk-gap", "pos": [-186, 16, 24], "look": [-134, 6, 52], "fov": 64},
     # --- mechanical + civil block and its court (2026-11-21 rebuild)
     {"name": "mc-court", "pos": [-30, 2.0, 44], "look": [-52, 7, 79], "fov": 68},
-    {"name": "mc-front", "pos": [-72, 4.5, 46], "look": [-44, 8, 79], "fov": 60},
+    {"name": "mc-front", "pos": [-24, 3.2, 44], "look": [-52, 9, 78], "fov": 62},
     {"name": "mc-stair", "pos": [-30, 2.4, 68], "look": [-36, 3.2, 79], "fov": 56},
     {"name": "mc-west-end", "pos": [-79, 3.0, 88], "look": [-68, 9, 88], "fov": 62},
     {"name": "mc-back", "pos": [-44, 3.0, 104], "look": [-44, 9, 97], "fov": 62},

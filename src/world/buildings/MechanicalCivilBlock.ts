@@ -68,7 +68,7 @@ const BRICK_B = 0x96634f;
 // White render: warm off-white, and it is FILTHY along the bottom of every band.
 const RENDER = 0xe4e1d8;
 // Exposed slab band / chhajja: cement grey, darker under the overhang.
-const SLAB_BAND = 0xcfcabd;
+const SLAB_BAND = 0xc3bdae;
 // Steel: window grating, stair rails, grille frames — all the same dull galvanised grey.
 const STEEL = 0x8b8d8a;
 const STEEL_DARK = 0x6d6f6c;
@@ -378,7 +378,7 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
 
     // ---- slab band under this floor (the heavy white line between storeys)
     if (f > 0) {
-      box(slabMat, cx, y0 - 0.02, cz, W + 0.30, 0.34, D + 0.30);
+      box(slabMat, cx, y0 - 0.02, cz, W + 0.22, 0.22, D + 0.22);
     }
 
     for (let i = 0; i < nBays; i++) {
@@ -500,7 +500,7 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     [0.25, D + 0.3, maxX + 0.05, cz]
   ] as Array<[number, number, number, number]>) {
     mass(renderUp, px, topY + 0.2 + parH / 2, pz, w, parH, d);
-    box(slabMat, px, topY + 0.2 + parH + 0.04, pz, w + 0.10, 0.08, d + 0.10);
+    box(slabMat, px, topY + 0.2 + parH + 0.04, pz, w + 0.08, 0.06, d + 0.08);
   }
   // terrace boards: tanks, a stair head, dish antennas — all visible in f034 / f120
   const tankMat = new THREE.MeshStandardMaterial({ color: 0x1f2428, roughness: 0.7 });
