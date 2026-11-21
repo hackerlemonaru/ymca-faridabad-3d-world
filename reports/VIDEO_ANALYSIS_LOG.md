@@ -423,3 +423,47 @@ from that registry, so a plan label can no longer disagree with the geometry.
 - `tools/blockmap.py` — labelled plan view from the built-block registry.
 - `tools/labelview.py` — labels every built block in an arbitrary camera view.
 - `tools/whereami.py` / `tools/idframe.py` — enumerate what is in front of a position.
+
+## 2026-11-21 (third entry) — the west gap, and Vishwakarma Bhawan as a whole building
+
+Source: `vishwakarma-bhawan-building-full-360-coverage-top-bottom-full-building-shown.MOV`,
+40 frames at `/home/user/campus-frames/vishwakarma-bhawan-building-full-360-coverage-to/`,
+plus the user's three marked screenshots (img-1/2/3 = `uploads/image-6/7/8.png`).
+
+### What the user marked, and what the frames say
+| mark | the model before | the footage | change |
+|---|---|---|---|
+| img-1 | wall at x −173, Vishwakarma west face −150 → **23 m**, one scrubby grass strip | a wide, deep forecourt with a rank of mature trees right at the wall foot, dust under them | boundary, road, gate, highway and metro all moved ~18 m west; **30 m** of forecourt, planted |
+| img-2 | road 7.5 m wide, hard against the bank ground | a broad open concrete apron with trees down its east verge | road now −189.5 … −178.6, 10.9 m, 28.6 m clear of both buildings; the ground where a wider bank block will go is left as dust, **nothing built** |
+| img-3 | Shri Krishna Bhawan 3 m from the end of Vishwakarma's plot | clearly a much wider gap | Shri Krishna moved **8 m south** (z −3…35 → −11…27); the gap is now 30 m → **38 m** |
+| video | white box, maroon frames, black punched windows, tray balconies, flat white lid | stains, khaki frames, railed recessed balconies, flat roof with a parapet ring | module rebuilt |
+
+### Measured off the 40 frames
+- **4 storeys over a 0.6 m plinth**, floor-to-floor ~3.5 m, window **1.25 × 1.55** at 0.95 m
+  above the slab, one per **3.15 m** bay, with a 0.22 m projecting coping band over each.
+- Frames are **khaki / yellow-tan** (`#a68a5c`, sunlit edge `#c8a870`), NOT the maroon of the
+  neighbouring block; the maroon measurement in the earlier entry belongs to B12.
+- Balconies are **cut into** the east flank ~1.5 m, solid white parapet ~1.0 m at the
+  building line, thin steel rail on top, deep shadow soffit. No projecting trays anywhere.
+- The plinth is painted render, **green-black with algae and mud splash**, red coping line
+  on top (`#8d3a2c`). The staining is the subject: black damp rising from grade, vertical
+  drip tracks under every head and pipe, a grey wash on the hot faces.
+- Roof: flat deck, rendered parapet ring with a projecting coping, two black tanks, a stair
+  head. (The white "buildings" visible behind the block on the horizon at f034 are **not**
+  part of it.)
+
+### Fixes made because of it
+- The module emitted ~700 meshes; it now bakes every cement/plaster piece into one merged
+  geometry per material (`Bakery`), so the window could be built the way the footage shows
+  it — projecting surround with a moulded lip, recessed reveal, dripping sill, 11-bar
+  grille — without paying for it in draw calls.
+- The balcony bays are **real holes** in the north elevation: the face is built bay by bay
+  and nothing is drawn where a void is. A tray on a flat wall with a black panel behind it
+  reads as a tray on a flat wall no matter what colour it is.
+- Glazing was near-black (punched-card elevation); it now carries a dirty grey map at
+  roughness 0.82 so it reflects the sky the way f019 does.
+- `campus2026.ts` gained a **B24 Vishwakarma Bhawan** row: the building was registered with
+  the registry but missing from the survey table, which is why roads, planting keep-outs and
+  the minimap all ignored it.
+- Lawn: `normalScale` 0.45 of a rock normal map at 6 m tiling gave the ground a smeared
+  pale sheen in grazing views; 0.16 at 3 m, and the anti-tiling scale doubled.

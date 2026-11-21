@@ -77,7 +77,11 @@ export const GROUND_ZONES: GroundZone[] = [
    * is also where a bank block will eventually go (user's scope decision: reserve the space,
    * build nothing yet), so nothing here should look finished. */
   { kind: 'lawn', rect: [-178.6, -120, -173, 114.5], label: 'west verge inside the road' },
-  { kind: 'lawn', rect: [-173, -124, -150, 34], label: 'west forecourt lawn north of the compound' },
+  // The strip west of Shri Krishna Bhawan is compacted dust with a rank of trees in it
+  // (the user's img-2), not mown grass; the strip west of Vishwakarma is grass at the wall
+  // foot and round the plinth (the 360 frames), so the two are zoned differently.
+  { kind: 'earth', rect: [-173, -124, -150, 34], label: 'west forecourt north of the compound' },
+  { kind: 'lawn', rect: [-173, 34, -150, 104], label: 'west forecourt lawn by Vishwakarma' },
   // 2 m verge between the wall and the road, so the wall foot is grass not tarmac.
   { kind: 'lawn', rect: [-191, -120, -189.5, 114.5], label: 'west wall verge' }
 ];
