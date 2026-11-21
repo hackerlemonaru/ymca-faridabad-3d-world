@@ -362,3 +362,64 @@ Shri Krishna Bhawan 360 (covers the cafeteria), playground walkway.
 `tsc --noEmit` clean, `npm run build` clean, live Space rebuilt and verified
 (`assets/index-B89FYSGM.js` served from https://ymca.aryandevv.space).
 Renders in `docs/renders/map/`.
+
+## 2026-11-21 (second entry) — the compound behind Shri Krishna Bhawan
+
+The user reported, from a screenshot, that the middle of the campus was wrong: a building in
+the open ground between Shri Krishna Bhawan and Vishwakarma Bhawan, a Mother Dairy kiosk, a
+big green sphere, a "building behind it", and a road that should not be there.
+
+### How each item was identified (no guessing)
+Their screenshot carries a HUD position: `X -78, Z 46, elev 36.8, free-fly`. It was
+reproduced exactly (`hud-user` shot) and the built-block registry was projected onto that
+same camera, so the labelled frame (`docs/renders/map/which-block-a.jpg`) shows:
+
+| mark | block | footprint |
+|---|---|---|
+| A | Vishwakarma Bhawan (custom module) | x -150..-118, z 57..72 |
+| B | "IOB bank block" | x -150..-118, z 40..55 |
+| C | CCSD workshop block | x -122..-88, z 88..101 |
+| D | Training & Placement cell | x -150..-131, z 91..102 |
+
+The user then confirmed: **delete B + C + D**, and **no road between B and Shri Krishna
+Bhawan**. A was explicitly kept.
+
+### Deleted
+- **B** the whole 32 x 15 m, four-storey "IOB bank" block, its footprint row in
+  `campus2026.ts`, its aprons in `groundZones.ts`, and the fascia / ATM / shutter / ramp
+  fit-out built for it. The measured IOB work (fascia 1.78 m, ATM panel, ribbed shutter,
+  ramp) is preserved as a fit-out and belongs on the academic block's ground floor.
+- **C** the CCSD workshop block and its invented "WORKSHOP • SKILL DEVELOPMENT" banner.
+- **D** the T&P cell, with its solar roof and recruiters' wall.
+- The **Mother Dairy kiosk** at (-105, +77). (The Mother Dairy counter inside the cafeteria
+  is untouched — that one is in the footage.)
+- The **hedge sphere** on the turning-circle island, and the island itself.
+- Both **roads across the compound**: `gate2_drive` now stops at x = -152 and
+  `bank_approach` at x = -150, so neither crosses the ground between B and Shri Krishna
+  Bhawan. Gate 2 and the west road still work.
+
+### Replaced with open ground
+The compound (x -150..-86, z 38..104) is now compacted earth with dust, trees and the
+existing boundary walls — `GROUND_ZONES` gained an explicit `earth` zone there so it no
+longer falls through to the mown campus lawn.
+
+### Two rendering faults found while checking the result
+1. The anti-tiling lawn shader multiplied the **whole** `diffuseColor` by the blended
+   texture rather than its rgb, so the surface value that feeds the specular term was being
+   scaled by the grass map. In a grazing aerial view that read as a wet sheen with bright
+   streaks over the ground.
+2. Lawns were sampling `aerial_grass_rock_diff_1k` — an aerial scan **containing pale
+   rock**. Up close those patches read as grey-white smears. `grassLawn` and
+   `grassSportsPitch` now take the `grass` scan.
+
+### Bookkeeping
+`campus2026.ts` rows B13/B14/B15 are retired with notes rather than renumbered, because the
+survey table and the built world had drifted: the row named "Vishwakarma Bhawan" describes
+the CCSD block, while the real Vishwakarma Bhawan has no row at all. Every block now
+registers its own footprint at build time (`world/BlockRegistry.ts`), and the tools label
+from that registry, so a plan label can no longer disagree with the geometry.
+
+### New tools
+- `tools/blockmap.py` — labelled plan view from the built-block registry.
+- `tools/labelview.py` — labels every built block in an arbitrary camera view.
+- `tools/whereami.py` / `tools/idframe.py` — enumerate what is in front of a position.
