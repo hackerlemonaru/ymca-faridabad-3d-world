@@ -8,5 +8,10 @@ for ($i = 0; $i -lt 90; $i++) {
   $r = Test-NetConnection -ComputerName 127.0.0.1 -Port 5173 -InformationLevel Quiet -WarningAction SilentlyContinue
   if ($r) { break }
 }
+$pos = $env:PICK_POS
+$look = $env:PICK_LOOK
+$out = $env:PICK_OUT
+if ($pos) { $env:PICK_POS = $pos }
+if ($look) { $env:PICK_LOOK = $look }
 & $py (Join-Path 'C:\Users\aryan\ymca-agent' 'pick_pixels.py')
 Get-Process node -ErrorAction SilentlyContinue | Stop-Process -Force

@@ -23,6 +23,10 @@ URL = os.environ.get("PROBE_URL", "http://127.0.0.1:5173/?capture=1")
 POS = [-104, 30.0, -22.0]
 LOOK = [-140, 8.0, 16]
 OUT = os.environ.get("PICK_OUT", "pick.png")
+if os.environ.get("PICK_POS"):
+    POS = [float(x) for x in os.environ["PICK_POS"].split(",")]
+if os.environ.get("PICK_LOOK"):
+    LOOK = [float(x) for x in os.environ["PICK_LOOK"].split(",")]
 for i, a in enumerate(sys.argv):
     if a == "--pos":
         POS = [float(x) for x in sys.argv[i + 1].split(",")]

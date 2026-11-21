@@ -64,6 +64,12 @@ export class MaterialLibrary {
   public workshopBlueSheet!: THREE.MeshStandardMaterial;
   public terracottaRoofSheet!: THREE.MeshStandardMaterial;
   public concrete!: THREE.MeshStandardMaterial;
+  /** Roof slabs. Deliberately darker and duller than structural concrete: from any aerial
+   *  or upper-floor view the roofs are most of what you see, and a bright pale slab turns
+   *  the whole campus into a field of white cards. Measured off the aula/roof frames. */
+  public roofConcrete!: THREE.MeshStandardMaterial;
+  /** Roof water tank / stair head enclosure panels. */
+  public roofTankBlack!: THREE.MeshStandardMaterial;
   public darkGranite!: THREE.MeshStandardMaterial;
   public blackGranitePolished!: THREE.MeshStandardMaterial;
 
@@ -382,6 +388,16 @@ export class MaterialLibrary {
       normalMap: this.loadTex('game-assets/textures_hdri/concrete_floor_02_nor_gl_1k.jpg', 4, 4, false),
       color: 0xc4c1ba,
       roughness: 0.88
+    });
+    this.roofConcrete = new THREE.MeshStandardMaterial({
+      color: 0x8b8880,
+      roughness: 0.94,
+      metalness: 0.0
+    });
+    this.roofTankBlack = new THREE.MeshStandardMaterial({
+      color: 0x2a2c2e,
+      roughness: 0.62,
+      metalness: 0.15
     });
 
     this.darkGranite = new THREE.MeshStandardMaterial({

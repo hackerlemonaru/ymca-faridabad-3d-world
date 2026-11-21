@@ -291,7 +291,7 @@ async function bootstrap() {
       } else {
         scene.background = new THREE.Color(0x9ec5e8);
       }
-      scene.fog = new THREE.FogExp2(0xcfe1f2, 0.00088);
+      scene.fog = new THREE.FogExp2(0xc6d8ea, 0.00052);
       sunLight.color.setHex(0xfff5e0);
       sunLight.intensity = 2.45;
       sunLight.position.set(-125, 178, 112);

@@ -332,7 +332,7 @@ export class BuildingKit {
     } else {
       const roof = new THREE.Mesh(
         new THREE.BoxGeometry(w + 0.45, 0.28, d + 0.45),
-        this.mats.concrete
+        this.mats.roofConcrete
       );
       roof.position.set(cx, roofY + 0.14, cz);
       roof.castShadow = true;

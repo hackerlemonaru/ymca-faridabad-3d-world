@@ -133,6 +133,7 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   redBrick: 'brick_weathered',
   sandstoneGate: '#concrete_cast',
   concrete: 'concrete_cast',
+  roofConcrete: '#concrete_cast',
   concreteRoadSlab: 'concrete_cast',
   wornApron: 'concrete_cast',
   roadAsphalt: 'asphalt',
