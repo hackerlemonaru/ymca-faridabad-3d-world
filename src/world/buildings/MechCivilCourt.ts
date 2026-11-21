@@ -32,6 +32,8 @@ import type { TreePlacement, TreeSpecies } from '../VegetationLibrary';
  */
 
 export interface CourtOpts {
+  /** x of the stair bay, so the court keeps the approach clear */
+  stairX?: number;
   root: THREE.Group;
   mats: MaterialLibrary;
   /** court rectangle [minX, minZ, maxX, maxZ] */
@@ -129,6 +131,7 @@ export function buildMechCivilCourt(opts: CourtOpts): {
   trees: TreePlacement[];
 } {
   const { root, mats, rect, wallX, wallZ } = opts;
+  const STAIR_X = opts.stairX ?? wallX;
   const [minX, minZ, maxX, maxZ] = rect;
 
   const group = new THREE.Group();
@@ -235,6 +238,8 @@ export function buildMechCivilCourt(opts: CourtOpts): {
       const scale = thin ? 0.78 + rnd(k * 4.1, 6.6) * 0.30 : 1.05 + rnd(k * 5.3, 8.8) * 0.25;
       const tx = rx + (rnd(k * 6.1, 3.3) - 0.5) * 1.8;
       const tz = z + (rnd(k * 8.3, 9.9) - 0.5) * 2.2;
+      // never in front of the stair: the court has to stay open where the flight lands
+      if (Math.abs(tx - STAIR_X) < 4.5 && tz > wallZ[1] - 9) continue;
       // Instanced by the caller: the court only decides WHERE and WHAT, so the whole
       // campus keeps one instanced forest rather than a second unbatched one.
       trees.push({
