@@ -1430,9 +1430,14 @@ export class CampusBuilder {
   private buildSouthCentralShakuntalamWorkshopMechAndCVRaman(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    // --- B16: SHAKUNTALAM MULTIPURPOSE HALL (-50..-18, +22..+64 — Photos 16, 07 & campus-4!) ---
+    /* --- B16: SHAKUNTALAM MULTIPURPOSE HALL (-50..-18, z 22..41)
+     *
+     * SHORTENED 2026-11-21 from 42 m to 19 m of length. The user asked for the court between
+     * this hall and the mechanical block to be much wider; the mechanical block cannot move,
+     * so the hall gives the ground (campus2026 B16). Its width is unchanged, the barrel vault
+     * is rebuilt at the new length, and the badminton courts inside are relaid to fit. */
     const shak = this.kit.buildEnterableBuilding(root, {
-      rect: [-50, 22, -18, 64],
+      rect: [-50, 22, -18, 41],
       floors: 1,
       floorH: 7.4,
       plinthH: 0.18,
@@ -1445,7 +1450,7 @@ export class CampusBuilder {
       hasInteriorStairs: false
     });
     // Photo 16: Stepped Cream-Stone Buttress Projections + Dark-Brown Upper Fascia Band!
-    for (let bz = 26; bz <= 60; bz += 8.5) {
+    for (let bz = 25.5; bz <= 38.5; bz += 6.5) {
       for (const bx of [-50.35, -17.65]) {
         const buttress = new THREE.Mesh(new THREE.BoxGeometry(0.85, 7.4, 3.2), mats.stoneDadoTile);
         buttress.position.set(bx, 3.88, bz);
@@ -1455,16 +1460,16 @@ export class CampusBuilder {
       }
     }
     // Aerial Photo campus-4.png: Curved Terracotta-Red Barrel Vault Roof!
-    const barrelGeom = new THREE.CylinderGeometry(16.2, 16.2, 42.4, 24, 1, false, 0, Math.PI);
+    const barrelGeom = new THREE.CylinderGeometry(16.2, 16.2, 19.4, 24, 1, false, 0, Math.PI);
     barrelGeom.rotateZ(Math.PI * 0.5);
     barrelGeom.rotateY(Math.PI * 0.5);
     barrelGeom.scale(1.0, 0.25, 1.0);
     const barrelRoof = new THREE.Mesh(barrelGeom, mats.terracottaRoofSheet);
-    barrelRoof.position.set(-34, 7.65, 43);
+    barrelRoof.position.set(-34, 7.65, 31.5);
     barrelRoof.castShadow = true;
     root.add(barrelRoof);
 
-    this.props.furnishShakuntalamBadmintonHall(shak.group, -49, -19, 23, 63, shak.floorY, 7.3);
+    this.props.furnishShakuntalamBadmintonHall(shak.group, -49, -19, 23, 40, shak.floorY, 7.3);
 
 
     // --- B17: DEPT. OF MANAGEMENT STUDIES (MBA, Photo 15!) & ROYAL ENFIELD COE (-84..-58, +58..+71) ---

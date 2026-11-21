@@ -25,7 +25,7 @@ export const GROUND_ZONES: GroundZone[] = [
   // The court between Shakuntalam and the mechanical block is paved by
   // buildings/MechCivilCourt (its own brick-on-edge paving, not this zone map), so only
   // the ground it does NOT cover is zoned here.
-  { kind: 'lawn', rect: [-58, 41.5, -20, 46], label: 'court edge lawn' },
+  { kind: 'lawn', rect: [-58, 41.2, -20, 42], label: 'court edge lawn' },
   { kind: 'earth', rect: [34, 66, 92, 98], label: 'east of workshops' },
   { kind: 'earth', rect: [-96, 60, -60, 76], label: 'north-west compound' },
   /* The compound behind Shri Krishna Bhawan.
