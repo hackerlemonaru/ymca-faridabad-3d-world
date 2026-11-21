@@ -33,6 +33,8 @@ import {
   RenderPass,
   BloomEffect,
   VignetteEffect,
+  HueSaturationEffect,
+  BrightnessContrastEffect,
   SMAAEffect,
   ToneMappingEffect,
   ToneMappingMode,
@@ -70,6 +72,8 @@ export class PostFX {
   private ao: N8AOPostPass;
   private bloom: BloomEffect;
   private vignette: VignetteEffect;
+  private hueSat: HueSaturationEffect;
+  private contrast: BrightnessContrastEffect;
   private smaa: SMAAEffect;
   private tone: ToneMappingEffect;
   private renderPass: RenderPass;
@@ -126,6 +130,15 @@ export class PostFX {
       eskil: false
     });
 
+    /* ---- Grade --------------------------------------------------------------
+     * The world was reading washed out -- everything mid-tone, nothing saturated, which
+     * is the characteristic look of an ungraded render next to a photograph. These two
+     * effects are the whole grade: a little saturation so the terracotta brick and the ivy
+     * read as colour rather than as tinted grey, and a little contrast so the AO and the
+     * sun shadow have something to sit against. They cost one full-screen pass together. */
+    this.hueSat = new HueSaturationEffect({ hue: 0.0, saturation: 0.16 });
+    this.contrast = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.12 });
+
     // ---- Antialiasing -------------------------------------------------------
     this.smaa = new SMAAEffect();
 
@@ -145,6 +158,7 @@ export class PostFX {
 
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.ao);
+    this.composer.addPass(new EffectPass(this.camera, this.hueSat, this.contrast));
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.vignettePass);
     this.composer.addPass(this.mainPass);
