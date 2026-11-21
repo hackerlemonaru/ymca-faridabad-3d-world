@@ -120,6 +120,17 @@ SHOTS = [
     {"name": "hud-user", "pos": [-78, 36.8, 46], "look": [-140, 18, 92], "fov": 62},
     # the compound ground itself, close, to check what the bright streaks are
     {"name": "compound-ground", "pos": [-100, 8, 44], "look": [-135, 0, 78], "fov": 62},
+    # ---- VISHWAKARMA BHAWAN, four elevations + entrance + plinth + balcony, to judge the
+    # 360 footage against it. Block is x -150..-118, z 57..72, 4 floors + 0.62 m plinth.
+    {"name": "vk-south", "pos": [-134, 1.8, 40], "look": [-134, 7, 57], "fov": 62},
+    {"name": "vk-west", "pos": [-168, 1.8, 64], "look": [-150, 7, 64], "fov": 62},
+    {"name": "vk-east", "pos": [-100, 1.8, 64], "look": [-118, 7, 64], "fov": 62},
+    {"name": "vk-north", "pos": [-134, 1.8, 88], "look": [-134, 7, 72], "fov": 62},
+    {"name": "vk-entrance", "pos": [-134, 2.0, 78], "look": [-134, 2.6, 72], "fov": 55},
+    {"name": "vk-window", "pos": [-138, 3.6, 76], "look": [-140, 3.8, 72], "fov": 45},
+    {"name": "vk-balcony", "pos": [-146, 8.6, 79], "look": [-146, 9.2, 72], "fov": 48},
+    {"name": "vk-plinth", "pos": [-141, 0.9, 76], "look": [-146, 0.7, 72], "fov": 58},
+    {"name": "vk-aerial", "pos": [-170, 34, 40], "look": [-134, 8, 64], "fov": 55},
 ]
 
 RENDER = """(s) => {
