@@ -857,26 +857,30 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   /* The signage, as in f013: a white board with dark lettering over the door, and the
    * blue housekeeping board with white lettering on the wall beside it. The previous pass
    * had one small board hung at an odd height, which read as a scrap of paper. */
+  // Over the door, in the band between the door head (3.17) and the porch soffit.
   const nameBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(2.30, 0.42, 0.05),
+    new THREE.BoxGeometry(2.10, 0.34, 0.05),
     mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f4f1e9', '#1b2a44', '#8d949e')
   );
-  nameBoard.position.set(entX, plinthH + doorH + 0.62, maxZ + 0.30);
+  nameBoard.position.set(entX, plinthH + doorH + 0.24, maxZ + 0.05);
   nameBoard.castShadow = true;
   group.add(nameBoard);
 
+  // The blue housekeeping board, on the free wall of the entrance bay. Dark blue ground,
+  // white lettering — the colours were inverted in the previous pass, which is why it read
+  // as a sheet of paper taped to the wall.
   const blueBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(0.78, 0.52, 0.04),
-    mats.makeSignBoardMaterial('विश्वकर्मा भवन', '', '#f4f1e9', '#1e3a6e', '#1e3a6e')
+    new THREE.BoxGeometry(0.74, 0.54, 0.04),
+    mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#1e3a6e', '#f4f1e9', '#8fa4c4')
   );
-  blueBoard.position.set(entX + doorW / 2 + 1.62, plinthH + 1.95, maxZ + 0.20);
+  blueBoard.position.set(entX - doorW / 2 - 1.45, plinthH + 1.95, maxZ + 0.06);
   group.add(blueBoard);
   // maroon-framed notice board, f013 to the left of the door
   const notice = new THREE.Mesh(
     new THREE.BoxGeometry(1.05, 0.78, 0.04),
     new THREE.MeshStandardMaterial({ color: 0x233a63, roughness: 0.78 })
   );
-  notice.position.set(entX - doorW / 2 - 1.85, plinthH + 1.85, maxZ + 0.20);
+  notice.position.set(entX + doorW / 2 + 1.45, plinthH + 1.85, maxZ + 0.06);
   group.add(notice);
 
   // fire hose reel on the other side of the door
