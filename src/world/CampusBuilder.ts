@@ -4,6 +4,7 @@ import { BuildingKit } from './BuildingKit';
 import { PropLibrary } from './PropLibrary';
 import { RoadNetwork } from './RoadNetwork';
 import { CityContext } from './CityContext';
+import { registerBlock } from './BlockRegistry';
 import { VegetationLibrary } from './VegetationLibrary';
 import { buildCampusPlanting } from './campusPlanting';
 import { optimizeStaticScene } from './SceneOptimizer';
@@ -1618,6 +1619,7 @@ export class CampusBuilder {
     mdBoard.position.set(0, 3.25, 1.72);
     mdGroup.add(mdBody, mdWin, mdBoard);
     root.add(mdGroup);
+    registerBlock({ label: 'Mother Dairy milk booth (standalone, -105,+77)', rect: [-107.2, 75.8, -102.8, 79.2], kind: 'prop' });
     this.kit.physics.addWallCenterSize(new THREE.Vector3(-105, 1.4, 77.5), new THREE.Vector3(4.3, 2.8, 3.5));
   }
 

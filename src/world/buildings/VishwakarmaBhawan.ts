@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from '../MaterialLibrary';
+import { registerBlock } from '../BlockRegistry';
 
 /**
  * VISHWAKARMA BHAWAN — Community College of Skill Development (B.Voc / D.Voc)
@@ -217,6 +218,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const group = new THREE.Group();
   group.name = 'VishwakarmaBhawan';
   root.add(group);
+  registerBlock({ label: 'Vishwakarma Bhawan (CCSD) — custom module', rect, floors, kind: 'vishwakarma_module' });
 
   const add = (m: THREE.Mesh) => {
     m.castShadow = true;

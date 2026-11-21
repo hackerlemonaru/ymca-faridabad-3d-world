@@ -9,6 +9,7 @@ import { WalkableWorldPhysics } from './world/WalkableWorldPhysics';
 import { PropLibrary } from './world/PropLibrary';
 import { DestructionSystem } from './systems/DestructionSystem';
 import { BuildingKit } from './world/BuildingKit';
+import { allBlocks } from './world/BlockRegistry';
 import { CampusBuilder } from './world/CampusBuilder';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
 import { WeaponSystem } from './systems/WeaponSystem';
@@ -549,7 +550,10 @@ async function bootstrap() {
     captureMode: CAPTURE,
     // Ground realism is the thing most likely to need live judging on real hardware.
     // e.g. __ymcaWorld.mats.tuneGround({ albedo: 0.35, dust: 0.7 })
-    mats
+    mats,
+    // Every block that was built, with its footprint. Read by tools/blockmap.py so a plan
+    // view can be labelled with what is actually in the world.
+    blocks: allBlocks()
   };
 
   // Capture mode: strip the overlay so a screenshot shows the WORLD, not the HUD.

@@ -29,29 +29,6 @@ SPAN = float(os.environ.get("SPAN", "420"))
 W, H = 1000, 700
 OUT = os.environ.get("MAPOUT", "blockmap.png")
 
-CFG_CANDIDATES = [
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "config", "campus2026.ts"),
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "ymca-world", "src", "config", "campus2026.ts"),
-    "ymca-world/src/config/campus2026.ts",
-    "src/config/campus2026.ts",
-]
-
-
-def blocks():
-    path = next((c for c in CFG_CANDIDATES if os.path.exists(c)), None)
-    if not path:
-        raise SystemExit("campus2026.ts not found")
-    s = open(path, encoding="utf-8").read()
-    out = []
-    for m in re.finditer(r"\{\s*id: '(B\d+)',([\s\S]*?)\n  \},", s):
-        body = m.group(2)
-        r = re.search(r"rect: \[([^\]]+)\]", body)
-        n = re.search(r"name: '([^']+)'", body)
-        if not r:
-            continue
-        out.append((m.group(1), (n.group(1) if n else ""),
-                    [float(v) for v in r.group(1).split(",")]))
-    return out
 
 
 JS = """
@@ -80,14 +57,15 @@ async (s) => {
   for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   ctx.putImageData(img, 0, 0);
 
-  return { png: cv.toDataURL('image/png'), W, H, fov: cam.fov, aspect: cam.aspect };
+  return { png: cv.toDataURL('image/png'), W, H, fov: cam.fov, aspect: cam.aspect,
+           blocks: (w.blocks || []).map(b => ({ label: b.label, rect: b.rect })) };
 }
 """
 
 
 
 def main() -> int:
-    bl = blocks()
+    bl = []
     with sync_playwright() as pw:
         b = pw.chromium.launch(
             channel="chrome",
@@ -100,6 +78,10 @@ def main() -> int:
             timeout=240000)
         out = p.evaluate(JS, {"cx": CX, "cz": CZ, "y": Y, "span": SPAN, "w": W, "h": H})
         raw = Image.open(__import__("io").BytesIO(base64.b64decode(out["png"].split(",", 1)[1]))).convert("RGB")
+        # Built blocks, straight out of the running world.
+        import re as _re
+        for i, b in enumerate(out["blocks"]):
+            bl.append((f"#{i+1}", b["label"], b["rect"]))
         b.close()
 
     # World -> pixel. A perspective camera at height Y looking straight down sees

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { registerBlock } from './BlockRegistry';
 import { DestructibleMesh } from '@dgreenheck/three-pinata';
 import { MaterialLibrary } from './MaterialLibrary';
 import { DestructionSystem } from '../systems/DestructionSystem';
@@ -82,6 +83,15 @@ export class BuildingKit {
     const d = maxZ - minZ;
     const cx = (minX + maxX) * 0.5;
     const cz = (minZ + maxZ) * 0.5;
+    // Record what was actually built, before static batching erases the names. See
+    // BlockRegistry.ts -- the survey table and the built world had drifted apart, and a
+    // plan-view label has to describe the geometry that is there, not a table.
+    registerBlock({
+      label: opts.label ?? '(unlabelled)',
+      rect: [minX, minZ, maxX, maxZ],
+      floors: opts.floors,
+      kind: opts.style
+    });
     const floorH = opts.floorH ?? 3.85;
     const plinthH = opts.plinthH ?? 0.16;
     const totalWallH = opts.floors * floorH;
