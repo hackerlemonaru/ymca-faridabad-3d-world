@@ -602,13 +602,25 @@ export class RoadNetwork {
     );
     cap.position.set(cx, 0.37, cz);
     root.add(cap);
-    const shrub = new THREE.Mesh(
-      new THREE.SphereGeometry(r * 0.34, 14, 10),
-      this.mats.hedgeLeaf
-    );
-    shrub.position.set(cx, 0.34 + r * 0.28, cz);
-    shrub.castShadow = true;
-    root.add(shrub);
+    /* The 2.7 m hedge BALL that used to sit on this island is gone.
+     *
+     * From 40 m up it read as a green sphere hovering over a white disc -- the single most
+     * obviously-procedural object on the whole map, and the user singled it out. A real
+     * turning-circle island is a kerbed bed of shrubs and a tree, so that is what this is
+     * now: a bed of small hedge modules, not one sphere. */
+    const bedTop = 0.34;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const rr = r * 0.22;
+      const bush = new THREE.Mesh(
+        new THREE.SphereGeometry(rr * (0.7 + (i % 3) * 0.16), 9, 7),
+        this.mats.hedgeLeaf
+      );
+      bush.position.set(cx + Math.cos(a) * r * 0.18, bedTop + rr * 0.5, cz + Math.sin(a) * r * 0.18);
+      bush.scale.y = 0.62;
+      bush.castShadow = true;
+      root.add(bush);
+    }
   }
 
   /** Pre-cast concrete drainage junction boxes where the channels meet. */

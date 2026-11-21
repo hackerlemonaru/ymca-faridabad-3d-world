@@ -82,7 +82,7 @@ def main() -> int:
         import re as _re
         for i, b in enumerate(out["blocks"]):
             bl.append((f"#{i+1}", b["label"], b["rect"]))
-        b.close()
+        pass
 
     # World -> pixel. A perspective camera at height Y looking straight down sees
     # (Y * tan(fov/2)) metres from the screen centre to the top edge, so the scale is

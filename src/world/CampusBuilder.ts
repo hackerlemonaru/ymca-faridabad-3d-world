@@ -1599,28 +1599,11 @@ export class CampusBuilder {
     root.add(ccsdBanner);
     this.props.furnishClassroom(ccsd.group, -121, -89, 89, 100, ccsd.floorY, ccsd.ceilY, false);
 
-    // --- STANDALONE MOTHER DAIRY BOOTH ("MILK SHOP No.- 15957", -105, +77 — Photo 21!) ---
-    const mdGroup = new THREE.Group();
-    mdGroup.position.set(-105, 0, 77.5);
-    const mdBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.75, 3.4), mats.iobBlue);
-    mdBody.position.y = 1.375;
-    const mdWin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.05, 3.48), mats.mullionedWindowDark);
-    mdWin.position.set(0, 1.45, 0);
-    const mdBoard = new THREE.Mesh(
-      new THREE.BoxGeometry(4.3, 0.95, 0.14),
-      mats.makeSignBoardMaterial(
-        'MOTHER DAIRY',
-        'MILK SHOP No.- 15957 • ICE CREAM & LASSI',
-        '#38bdf8',
-        '#ffffff',
-        '#0f172a'
-      )
-    );
-    mdBoard.position.set(0, 3.25, 1.72);
-    mdGroup.add(mdBody, mdWin, mdBoard);
-    root.add(mdGroup);
-    registerBlock({ label: 'Mother Dairy milk booth (standalone, -105,+77)', rect: [-107.2, 75.8, -102.8, 79.2], kind: 'prop' });
-    this.kit.physics.addWallCenterSize(new THREE.Vector3(-105, 1.4, 77.5), new THREE.Vector3(4.3, 2.8, 3.5));
+    /* The standalone Mother Dairy milk booth that used to stand here at (-105, +77) is
+     * DELETED. The user walked that ground: the open compound between Shri Krishna Bhawan
+     * and Vishwakarma Bhawan has no kiosk in it, and a 4.2 m blue box with a light-blue
+     * fascia was the single most obviously-invented object in that view. The Mother Dairy
+     * counter inside the cafeteria stays -- that one is in the footage. */
   }
 
   /**

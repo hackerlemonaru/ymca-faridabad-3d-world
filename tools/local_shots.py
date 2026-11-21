@@ -114,6 +114,10 @@ SHOTS = [
     {"name": "hud-SW", "pos": [-78, 36.8, 46], "look": [-142, 11, 86], "fov": 62},
     {"name": "hud-W", "pos": [-78, 36.8, 46], "look": [-146, 11, 46], "fov": 62},
     {"name": "hud-NW", "pos": [-78, 36.8, 46], "look": [-142, 11, 6], "fov": 62},
+    # THE USER'S EXACT FRAME. Their screenshot is from (-78, 36.8, 46) looking down the
+    # compound between Shri Krishna Bhawan (left) and Vishwakarma Bhawan (right), which is
+    # the axis toward (-140, 20, 90). Used to verify the Mother Dairy / green ball deletion.
+    {"name": "hud-user", "pos": [-78, 36.8, 46], "look": [-140, 18, 92], "fov": 62},
 ]
 
 RENDER = """(s) => {
