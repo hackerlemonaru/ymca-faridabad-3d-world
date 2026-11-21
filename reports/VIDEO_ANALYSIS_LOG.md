@@ -571,3 +571,30 @@ is the "long straight grass block" the user kept pointing at. The road now stops
 `z 42.5`, the planter is on its west side only, one speed breaker at 0.62, and the general
 canopy pass has a keep-out over the whole court (`[-59, 41, -19, 79.5]`) so only the
 deliberate thin-trunked rows in `MechCivilCourt` are planted there.
+
+### Second-pass corrections to that stair (this is the part that was still wrong)
+
+Rendering the structure from the inside out exposed three faults that no single camera
+could show:
+
+1. **The bay was a slot through the building.** The entrance bay was skipped at ground
+   floor, so a 3.15 m wide, full-height hole ran clean through the block — sky at the top
+   of it. It is now walled at every floor: rendered ground floor with its own door, the
+   turning door at first floor, brick + window above.
+2. **The core was solid**, so there was no room for an internal stair at all; the earlier
+   "internal stair" floated in front of the facade. The core is now cast as **four pieces
+   round a 4.3 x 8.6 m shaft** that reaches the front wall, and the slabs, the slab bands
+   and the roof deck are all cast round the same hole. The well is a real hole up through
+   four storeys, capped by a stair head sitting directly over it.
+3. **The stair was a straight 12-riser run**, which cannot turn a corner and was 3.4 m of
+   rise against a 3.85 m storey. It is now a **dog-leg**: 6 risers up the west side to a
+   1.30 m half-landing at the back of the shaft, turn, 6 risers back to the front wall, so
+   every floor's door lands exactly on the turning door's line. Handrails follow both
+   flights; a black bar guard closes the open side of the well at each floor.
+
+### The court, same pass
+`shakuntalam_road` stopped at z 42.5 (it used to run straight through the court, and its
+east planter put a hedge down the middle of it). The white lawn sliver at the court mouth
+is gone. The paving is brick-on-edge with **dark 4-5 px joints and broad mottling**, tinted
+0.72 and tagged `!paver_aged` — the `!` matters, because without it the scan library
+forces the tint to white and the whole surface flattens to cream under this sun.
