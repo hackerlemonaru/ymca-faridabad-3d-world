@@ -100,9 +100,9 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
   g.fillRect(0, 0, S, S);
 
   // 1. broad grey wash — damp, algae and the general grubbiness of a hot climate
-  for (let i = 0; i < 240 + exposure * 260; i++) {
-    const v = 150 + r(i * 5.3) * 80;
-    g.fillStyle = `rgba(${v},${v - 3},${v - 10},${0.05 + exposure * 0.035})`;
+  for (let i = 0; i < 150 + exposure * 200; i++) {
+    const v = 150 + r(i * 5.3) * 70;
+    g.fillStyle = `rgba(${v},${v - 3},${v - 10},${0.030 + exposure * 0.022})`;
     g.beginPath();
     g.ellipse(r(i * 1.3) * S, r(i * 2.7) * S,
       22 + r(i * 3.9) * 120, 14 + r(i * 7.1) * 90,
@@ -113,17 +113,17 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
   // 2. drip tracks. These are the vertical streaks that define the building in the
   //    footage: every window head, every pipe and every band leaks and the wall below it
   //    is stained for a metre and a half.
-  for (let i = 0; i < 60 + exposure * 130; i++) {
+  for (let i = 0; i < 110 + exposure * 170; i++) {
     const x = r(i * 2.1) * S;
-    const top = r(i * 6.1) * S * 0.85;
-    const len = S * (0.12 + r(i * 8.9) * 0.55);
-    const dark = 96 + r(i * 9.7) * 62;
+    const top = r(i * 6.1) * S * 0.9;
+    const len = S * (0.18 + r(i * 8.9) * 0.7);
+    const dark = 84 + r(i * 9.7) * 58;
     const grad = g.createLinearGradient(0, top, 0, top + len);
-    grad.addColorStop(0, `rgba(${dark},${dark - 5},${dark - 14},${0.20 + exposure * 0.10})`);
+    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.34 + exposure * 0.14})`);
     grad.addColorStop(0.7, `rgba(${dark + 18},${dark + 12},${dark},0.10)`);
     grad.addColorStop(1, 'rgba(200,196,186,0)');
     g.fillStyle = grad;
-    g.fillRect(x, top, 1.5 + r(i * 4.3) * 8, len);
+    g.fillRect(x, top, 2 + r(i * 4.3) * 11, len);
   }
 
   // 3. black damp rising off the ground, and the algae that comes with it
@@ -456,20 +456,22 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const plinthMat = new THREE.MeshStandardMaterial({
     map: plinthMap(11.3), roughness: 0.98, metalness: 0
   });
-  plinthMat.map!.repeat.set(6, 1);
+  plinthMat.map!.repeat.set(Math.max(3, W / 3), 1);
 
   const cementMat = new THREE.MeshStandardMaterial({ color: CEMENT, roughness: 0.95, metalness: 0 });
   const frameMat = new THREE.MeshStandardMaterial({ color: FRAME, roughness: 0.78, metalness: 0.02 });
   const copingMat = new THREE.MeshStandardMaterial({ color: COPING_RED, roughness: 0.86 });
   const railMat = new THREE.MeshStandardMaterial({ color: RAIL, roughness: 0.5, metalness: 0.45 });
+  // MEASURED f019: you can see the sky and the opposite wall in the glass — it is dirty
+  // but not black. A near-black panel is what made the elevation read as a punched card.
   const glassMat = new THREE.MeshStandardMaterial({
-    map: glassMap(), color: 0x9aa0a4, roughness: 0.9, metalness: 0
+    map: glassMap(), color: 0x6f767c, roughness: 0.82, metalness: 0.05
   });
   const grilleMat = new THREE.MeshStandardMaterial({
     map: grilleMap(), transparent: true, alphaTest: 0.35, roughness: 0.6, metalness: 0.4,
     side: THREE.DoubleSide
   });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1c19, roughness: 1 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x2c2925, roughness: 1 });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x3f2b1d, roughness: 0.7 });
   const graniteMat = new THREE.MeshStandardMaterial({ color: 0x2a2321, roughness: 0.35, metalness: 0.06 });
 
@@ -523,13 +525,19 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   /* ------------------------------------------------------------------- walls */
   const wallT = 0.30;
 
-  // Ground floor: dirtier plaster, because it is. Upper floors: one mid, rest clean-ish.
-  mass(plasterMid, cx, plinthH + floorH / 2, cz, W, floorH, D);
-  mass(plasterUpper, cx, plinthH + floorH + (bodyH - floorH) / 2, cz, W, bodyH - floorH, D);
-
-  // The interior filler: a dark box so the recessed openings never show daylight through
-  // the building from the far side.
-  box(darkMat, cx, plinthH + bodyH / 2, cz, W - wallT * 2, bodyH - 0.1, D - wallT * 2);
+  /* ---- the three faces that are not the road: solid masses, plain.
+   * The north face is built separately below because it has to have REAL HOLES in it —
+   * the recessed balconies were the single worst thing in the previous pass, because a
+   * tray bolted onto a flat wall with a black panel behind it reads as a tray bolted onto
+   * a flat wall, no matter how it is coloured. */
+  mass(plasterMid, cx, plinthH + floorH / 2, cz, W - 2.4, floorH, D);
+  mass(plasterUpper, cx, plinthH + floorH + (bodyH - floorH) / 2, cz, W - 2.4, bodyH - floorH, D);
+  // side walls, so the north mass can be cut to pieces around the openings
+  for (const sx of [minX + 0.3, maxX - 0.3]) {
+    mass(plasterUpper, sx, plinthH + bodyH / 2, cz, 0.6, bodyH, D - 0.6);
+  }
+  // The interior: a dark box, so a balcony void never shows daylight through the building.
+  box(darkMat, cx, plinthH + bodyH / 2, cz, W - 1.4, bodyH - 0.1, D - 0.8);
 
   /* ---- floor bands: the two-tone the footage shows at every slab level.
    * MEASURED f007/f019: a hard shadow line at each floor, then a 0.35-0.55 m lighter band
@@ -585,31 +593,74 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
    * and a thin dark steel rail over it, and a deep shadow under the slab above. The
    * previous pass ran one continuous balcony the full width of the north face, which the
    * footage does not show. */
-  const balcD = 1.35;
+  /* ---- the road elevation, built as piers around real openings.
+   * The mass above leaves the whole north strip inside x -150 .. -118 as one slab; the
+   * balcony bays are then cut by NOT drawing wall there, which means the face is built
+   * bay by bay: a pier between every pair of openings, a spandrel over the windows, and
+   * nothing at all where a balcony void is. */
+  for (let f = 1; f < floors; f++) {
+    const y0 = plinthH + f * floorH;
+    let cursor = minX;
+    const voids: Array<[number, number]> = [];
+    for (const bayIdx of balconyBays) {
+      const ac = minX + step * (bayIdx + 0.5);
+      voids.push([ac - step * 0.36, ac + step * 0.36]);
+    }
+    voids.sort((a, bb) => a[0] - bb[0]);
+    for (const [vx0, vx1] of voids) {
+      if (vx0 > cursor) {
+        const w = vx0 - cursor;
+        box(f === 1 ? plasterMid : plasterUpper, cursor + w / 2, y0 + floorH / 2,
+            maxZ - 0.16, w, floorH, 0.32);
+      }
+      cursor = vx1;
+    }
+    if (cursor < maxX) {
+      const w = maxX - cursor;
+      box(f === 1 ? plasterMid : plasterUpper, cursor + w / 2, y0 + floorH / 2,
+          maxZ - 0.16, w, floorH, 0.32);
+    }
+  }
+
+  /* MEASURED f007/f010/f031: the balcony void is cut INTO the block about 1.5 m deep, its
+   * slab is flush with the wall below and its soffit is in shadow all day. The parapet is
+   * SOLID white render, ~1.0 m, standing at the building line with a thin steel rail on
+   * top — you never see the void from the ground, only its shadow. There is no projecting
+   * tray anywhere on this building. */
+  const balcD = 1.55;
+  const cutFaceZ0 = maxZ;                 // the building line
+  const cutFaceZ1 = maxZ - balcD;         // the back of the recess
   for (const bayIdx of balconyBays) {
     const ac = minX + step * (bayIdx + 0.5);
-    const bw = step * 0.78;
+    const bw = step * 0.72;
+    const x0 = ac - bw / 2;
+    const x1 = ac + bw / 2;
     for (let f = 1; f < floors; f++) {
       const by = plinthH + f * floorH;
-      // the void is cut by the interior filler being 0.3 m inside the wall; here the
-      // balcony reads as a projecting tray with a deep shadow soffit.
-      box(cementMat, ac, by + 0.07, maxZ + balcD / 2, bw, 0.14, balcD);
-      box(plasterUpper, ac, by + 0.14 + 0.45, maxZ + balcD - 0.06, bw, 0.90, 0.10);   // parapet
-      box(cementMat, ac, by + 0.14 + 0.93, maxZ + balcD - 0.06, bw + 0.10, 0.06, 0.16); // coping
-      for (const ex of [ac - bw / 2, ac + bw / 2]) {
-        box(plasterUpper, ex, by + 0.14 + 0.45, maxZ + balcD / 2, 0.10, 0.90, balcD);
+      // floor of the recess, and its ceiling (the soffit of the slab above)
+      box(cementMat, ac, by + 0.05, (cutFaceZ0 + cutFaceZ1) / 2, bw, 0.10, balcD);
+      // the pier faces either side of the cut, cut back to the back of the recess
+      for (const px of [x0 - 0.15, x1 + 0.15]) {
+        box(plasterUpper, px, by + floorH / 2, cz + 0, 0.30, floorH, D - 0.1);
       }
-      // steel rail over the parapet: top rail, mid rail, posts
-      box(railMat, ac, by + 1.28, maxZ + balcD - 0.06, bw, 0.05, 0.05);
-      box(railMat, ac, by + 1.12, maxZ + balcD - 0.06, bw, 0.035, 0.035);
-      const posts = Math.max(3, Math.round(bw / 0.9));
+      // parapet at the building line: solid, 1.0 m, with a coping
+      box(plasterUpper, ac, by + 0.10 + 0.50, cutFaceZ0 - 0.09, bw, 1.00, 0.16);
+      box(cementMat, ac, by + 1.12, cutFaceZ0 - 0.09, bw + 0.12, 0.06, 0.24);
+      // steel rail over the parapet
+      box(railMat, ac, by + 1.26, cutFaceZ0 - 0.09, bw, 0.045, 0.045);
+      box(railMat, ac, by + 1.17, cutFaceZ0 - 0.09, bw, 0.030, 0.030);
+      const posts = Math.max(3, Math.round(bw / 0.85));
       for (let k = 0; k <= posts; k++) {
-        const px = ac - bw / 2 + (bw * k) / posts;
-        box(railMat, px, by + 1.20, maxZ + balcD - 0.06, 0.04, 0.22, 0.04);
+        const px = x0 + (bw * k) / posts;
+        box(railMat, px, by + 1.21, cutFaceZ0 - 0.09, 0.035, 0.16, 0.035);
       }
-      // mosquito/security grille panel behind the parapet on some bays
-      box(darkMat, ac, by + 0.6, maxZ + 0.04, bw - 0.2, floorH - 0.5, 0.04);
+      // the door from the corridor into the recess, in its back wall
+      box(frameMat, ac, by + 1.05, cutFaceZ1 + 0.06, 0.95, 2.05, 0.08);
+      box(darkMat, ac, by + 1.05, cutFaceZ1 + 0.12, 0.85, 1.95, 0.05);
     }
+    // the cut has to be filled above and below the balcony bays on the top floor
+    box(plasterUpper, ac, plinthH + floors * floorH + 0.5, (cutFaceZ0 + cutFaceZ1) / 2,
+        bw, 0.9, balcD);
   }
 
   /* ------------------------------------------------------------- entrance */
