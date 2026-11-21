@@ -50,7 +50,7 @@ export function buildCampusPlanting(): TreePlacement[] {
     for (let x = x0; x <= x1; x += step, i++) {
       const jx = (rnd(seedBase + i * 3.1) - 0.5) * jitter * 2;
       const jz = (rnd(seedBase + i * 5.7) - 0.5) * jitter * 2;
-      placements.push({
+      push({
         x: x + jx,
         z: z + jz,
         species: rotate(i, pool),
@@ -65,7 +65,7 @@ export function buildCampusPlanting(): TreePlacement[] {
     for (let z = z0; z <= z1; z += step, i++) {
       const jx = (rnd(seedBase + i * 3.7) - 0.5) * jitter * 2;
       const jz = (rnd(seedBase + i * 6.1) - 0.5) * jitter * 2;
-      placements.push({
+      push({
         x: x + jx,
         z: z + jz,
         species: rotate(i, pool),
@@ -75,9 +75,21 @@ export function buildCampusPlanting(): TreePlacement[] {
     }
   };
 
+  /* Hard exclusions: anything the user pinned by hand goes here, so a later row, cluster or
+   * rejection pass cannot put a canopy back on top of it. The mechanical block's entrance is
+   * the first entry — a tree stood directly in front of the flight in three renders running
+   * and no amount of "keep out of the court" logic removed it, because it was not in the
+   * court: it was in the block's own forecourt. */
+  const NEVER_PLANT: [number, number, number, number, string][] = [
+    [-63, 72, -45, 86, 'mechanical block entrance and flight']
+  ];
+  const excluded = (x: number, z: number): boolean =>
+    NEVER_PLANT.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);
+  const push = (p: TreePlacement) => { if (!excluded(p.x, p.z)) placements.push(p); };
+
   const cluster = (spots: [number, number][], pool: TreeSpecies[], seedBase: number) => {
     spots.forEach(([x, z], i) => {
-      placements.push({
+      push({
         x,
         z,
         species: rotate(i, pool),
@@ -177,7 +189,7 @@ export function buildCampusPlanting(): TreePlacement[] {
     [-104.5, 32, 'neem', 1.1]
   ];
   for (const [x, z, species, scale] of grove) {
-    placements.push({
+    push({
       x: x + (rnd(x * 3.1 + z) - 0.5) * 1.6,
       z: z + (rnd(x * 5.7 + z * 2.3) - 0.5) * 1.8,
       species,
@@ -199,7 +211,7 @@ export function buildCampusPlanting(): TreePlacement[] {
     const jz = (rnd(z * 2.3) - 0.5) * 3.0;
     const species: TreeSpecies =
       rnd(z * 3.1) > 0.72 ? 'gulmohar' : rnd(z * 5.9) > 0.45 ? 'neem' : 'peepal';
-    placements.push({
+    push({
       x: WEST.wallX + 3.4 + jx,
       z: z + jz,
       species,
@@ -210,7 +222,7 @@ export function buildCampusPlanting(): TreePlacement[] {
   // A second, thinner line 8 m further in, so the row reads as a belt rather than a fence.
   for (let z = -104; z <= 100; z += 17) {
     if (rnd(z * 4.9) > 0.72) continue;
-    placements.push({
+    push({
       x: WEST.wallX + 11.5 + (rnd(z * 6.3) - 0.5) * 4,
       z: z + (rnd(z * 8.1) - 0.5) * 5,
       species: rnd(z * 2.7) > 0.5 ? 'peepal' : 'neem',
@@ -267,7 +279,7 @@ export function buildCampusPlanting(): TreePlacement[] {
     if (KEEPOUT_GROUND.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1)) continue;
     if (!farEnough(x, z)) continue;
     taken.push([x, z]);
-    placements.push({
+    push({
       x,
       z,
       species: speciesMix[Math.floor(rnd(i * 5.3 + 7.1) * speciesMix.length) % speciesMix.length],
@@ -277,8 +289,11 @@ export function buildCampusPlanting(): TreePlacement[] {
     added++;
   }
 
+  // The hand-placed NEVER_PLANT boxes are enforced here as well, because two of the rows
+  // above are pinned coordinates rather than sampled ones.
   return placements.filter(
-    (p) => !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z) && clearOfBuildings(p.x, p.z, 2.0)
+    (p) => !excluded(p.x, p.z) && !insideRoad(p.x, p.z, 1.5) && clearOfB12(p.x, p.z)
+      && clearOfBuildings(p.x, p.z, 2.0)
   );
 }
 

@@ -63,8 +63,8 @@ export interface MechCivilOpts {
 /* --------------------------------------------------------------- measured tones */
 
 // Red-brick spandrels: dull brown-red, weathered, slightly different on every panel.
-const BRICK_A = 0x9a6a56;
-const BRICK_B = 0xa87660;
+const BRICK_A = 0x8f5a4c;
+const BRICK_B = 0xa4715f;
 // White render: warm off-white, and it is FILTHY along the bottom of every band.
 const RENDER = 0xe4e1d8;
 // Exposed slab band / chhajja: cement grey, darker under the overhang.
@@ -89,7 +89,7 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
   c.width = c.height = S;
   const g = c.getContext('2d')!;
   const r = (n: number) => rnd(n, seed);
-  g.fillStyle = '#b3a89a';           // mortar
+  g.fillStyle = '#a89d90';           // mortar, a shade darker so the courses read as lines
   g.fillRect(0, 0, S, S);
   const rows = 24;
   const bh = S / rows;
@@ -102,7 +102,10 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
       const t = r(row * 9.1 + col * 3.7);
       // brown-red, with a few bricks gone grey or nearly black from damp
       const dark = t > 0.95 ? 52 + r(row + col) * 18 : t > 0.86 ? 84 : 0;
-      const rr = dark ? dark + 22 : 138 + r(row * 2.3 + col) * 34;
+      // A brick panel in the footage is one red mass with a slight roll in it, not a
+      // checkerboard. The canvas roll used to span 138..172 which at facade scale read as
+      // random tiles; it now spans 122..142 and the dark bricks are the only outliers.
+      const rr = dark ? dark + 22 : 122 + r(row * 2.3 + col) * 20;
       const gg = dark ? dark + 8 : rr * 0.68;
       const bb = dark ? dark : rr * 0.60;
       g.fillStyle = `rgb(${rr | 0},${gg | 0},${bb | 0})`;
@@ -486,8 +489,12 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const frontDir = front === 'south' ? -1 : 1;
   const backDir = -frontDir;
 
-  const winW = 2.20;
-  const winH = 1.30;
+  /* MEASURED off p2/f090 at 2x: the window sits just above the brick band and runs almost to
+   * the slab, and the wall above it is WHITE. The previous proportions (sill 1.20, window
+   * 1.30 high, brick above the head as well) turned the elevation into a grid of brick tiles
+   * with windows punched in it, which is not what the building looks like. */
+  const winW = 2.40;
+  const winH = 1.70;
 
   /* THE STAIR'S POSITION. It has to be known before the core and the slabs are cast, because
    * both now have to be built round it. `stairXc` is the centre of the entrance bay on the
@@ -551,7 +558,7 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * Every band is drawn as: brick spandrel, window row, white slab band, pilaster. */
   for (let f = 0; f < floors; f++) {
     const y0 = plinthH + f * floorH;
-    const sillY = y0 + (f === 0 ? 1.05 : 1.20);
+    const sillY = y0 + (f === 0 ? 1.00 : 0.98);
     const winMid = sillY + winH / 2;
 
     // ---- slab band under this floor (the heavy white line between storeys)
@@ -621,13 +628,13 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
           mass(i % 3 === 1 ? brickB : brickA, bx, y0 + 0.62 / 2, frontZ + frontDir * 0.07,
             step - 0.06, 0.62, 0.13);
         } else {
-          // upper floors: a TALL brick spandrel from the slab band up to the sill, and a
-          // second band over the head. Roughly half the elevation is brick in the footage.
+          // upper floors: ONE brick band from the slab up to the sill, and WHITE above the
+          // window head. That single change is what stops the elevation reading as tiling.
           mass(i % 3 === 1 ? brickB : brickA, bx, y0 + spandrelH / 2, frontZ + frontDir * 0.06,
             step - 0.05, spandrelH, 0.12);
-          if (above > 0.12) {
-            mass(i % 3 === 2 ? brickB : brickA, bx, sillY + winH + above / 2,
-              frontZ + frontDir * 0.06, step - 0.05, above, 0.12);
+          if (above > 0.02) {
+            mass(renderUp, bx, sillY + winH + above / 2, frontZ + frontDir * 0.05,
+              step - 0.05, above, 0.10);
           }
         }
         // the window itself
@@ -696,10 +703,17 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const landingW = entW;                        // the landing spans the whole entrance bay
   const landingD = 2.4;                         // it projects 2.4 m clear of the wall
 
-  // ---- side walls of the flight: low rendered cheeks, as at the foot in p1/f030
+  /* The flight is OPEN at the sides — p1/f030 and p2/f090 both look straight past it, between
+   * thin steel rails, to the trees behind. A 1.24 m rendered cheek on each side (which is what
+   * the previous pass built) hid the treads and made the whole entrance a white wedge. What it
+   * does have is a low upstand curb, 0.22 m, following the flight. */
   for (const sgn of [-1, 1]) {
-    mass(renderUp, stairX + sgn * (stairW / 2 + 0.14), plinthH + 0.62,
-      frontZ + frontDir * (stairProj / 2), 0.28, 1.24, stairProj * 0.9);
+    const cheekX = stairX + sgn * (stairW / 2 + 0.06);
+    for (let r = 0; r < risers; r += 1) {
+      const top = plinthH + rise * (r + 1);
+      const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
+      box(renderUp, cheekX, top - 0.05, zc, 0.12, 0.30, going + 0.02);
+    }
   }
   // ---- the flight: dark grey treads with a pale nosing on each, in a light trough
   const treadMat = new THREE.MeshStandardMaterial({ color: 0x4a4a46, roughness: 0.92 });
@@ -719,8 +733,11 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const landY = plinthH + floorH;
   const landZ = frontZ + frontDir * (landingD / 2);
   mass(renderUp, stairX, landY - 0.20, landZ, landingW + 0.4, 0.40, landingD);
-  // the slab's outer edge, slightly proud, with a drip shadow under it
-  box(slabMat, stairX, landY - 0.44, frontZ + frontDir * (landingD - 0.02), landingW + 0.56, 0.14, 0.30);
+  /* the slab's outer edge: a proud moulding with a shadow groove under it, and a drip line, so
+   * the platform reads as 400 mm of concrete rather than as a painted white band */
+  box(slabMat, stairX, landY - 0.40, frontZ + frontDir * (landingD + 0.06), landingW + 0.62, 0.16, 0.34);
+  box(slabMat, stairX, landY - 0.62, frontZ + frontDir * (landingD + 0.02), landingW + 0.50, 0.10, 0.26);
+  box(steelDarkMat, stairX, landY - 0.50, frontZ + frontDir * (landingD + 0.16), landingW + 0.50, 0.035, 0.06);
   // its two square columns
   for (const sgn of [-1, 1]) {
     mass(renderUp, stairX + sgn * (landingW / 2 - 0.30), landY / 2,
