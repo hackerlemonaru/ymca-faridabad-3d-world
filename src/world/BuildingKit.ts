@@ -10,7 +10,12 @@ export type FacadeStyle =
   | 'cv_raman_modern'
   | 'lalitha_hostel'
   | 'cream_chajja_academic'
-  | 'cafeteria_modern';
+  | 'cafeteria_modern'
+  /** Ivory/cream plaster with maroon window surrounds and sills -- the dominant language of
+   *  the older campus blocks. Measured off the 2026 footage; see campus2026.ts. */
+  | 'ivory_maroon_academic'
+  /** Shakuntalam: pale sage-grey glazed tile over a beige stone base, glazed corner bays. */
+  | 'glazed_tile_hall';
 
 export type EntranceSide = 'north' | 'south' | 'east' | 'west' | 'none';
 
@@ -372,6 +377,77 @@ export class BuildingKit {
           panel.position.set(minX + 4.5 + ix * 4.2, roofY + 0.68, minZ + 4.0 + iz * 3.4);
           panel.rotation.x = 0.26;
           group.add(panel);
+        }
+      }
+    }
+
+    /* 6b. Terrace clutter.
+     *
+     * Every Indian institutional roof is a working surface: black plastic water tanks on
+     * stands, a stair head, a lift machine room, a few condenser units, cable trays. A roof
+     * with none of that is the single clearest sign that a building was extruded from a
+     * footprint rather than built, and the roofs are what you see from every elevated view.
+     * Deterministic placement (hash of the footprint) so a building always keeps the same
+     * clutter. */
+    if (!opts.openCourtyard && opts.floors >= 2) {
+      const seed = Math.abs(minX * 3.7 + maxZ * 5.3);
+      const h1 = (n: number) => ((Math.sin(seed + n * 91.7) * 43758.5453) % 1 + 1) % 1;
+      const innerW = maxX - minX - 3.0;
+      const innerD = maxZ - minZ - 3.0;
+      if (innerW > 3 && innerD > 3) {
+        // Water tanks: 2-4, at the rear third of the roof so they do not hide the parapet line
+        const tanks = 2 + Math.floor(h1(1) * 3);
+        for (let i = 0; i < tanks; i++) {
+          const tx = minX + 2.0 + h1(10 + i) * innerW;
+          const tz = minZ + 2.0 + h1(20 + i) * innerD;
+          const r = 0.55 + h1(30 + i) * 0.35;
+          const hh = 0.85 + h1(40 + i) * 0.55;
+          const tank = new THREE.Mesh(
+            new THREE.CylinderGeometry(r, r * 0.96, hh, 10),
+            this.mats.roofTankBlack
+          );
+          tank.position.set(tx, roofY + 0.28 + 0.45 + hh * 0.5, tz);
+          tank.castShadow = true;
+          // the stand: four thin legs read better than a plinth at this scale
+          for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            const leg = new THREE.Mesh(
+              new THREE.BoxGeometry(0.08, 0.45, 0.08),
+              this.mats.darkSteel
+            );
+            leg.position.set(tx + lx * r * 0.7, roofY + 0.28 + 0.22, tz + lz * r * 0.7);
+            group.add(leg);
+          }
+          group.add(tank);
+        }
+        // Stair head + machine room against one corner
+        const sx = h1(2) > 0.5 ? maxX - 2.4 : minX + 2.4;
+        const sz = h1(3) > 0.5 ? maxZ - 2.6 : minZ + 2.6;
+        const stairHead = new THREE.Mesh(
+          new THREE.BoxGeometry(2.2, 2.5, 2.6),
+          opts.style === 'ivory_maroon_academic' ? this.mats.ivoryPlaster : this.mats.concrete
+        );
+        stairHead.position.set(sx, roofY + 0.28 + 1.25, sz);
+        stairHead.castShadow = true;
+        group.add(stairHead);
+        const stairCap = new THREE.Mesh(
+          new THREE.BoxGeometry(2.5, 0.16, 2.9),
+          this.mats.roofConcrete
+        );
+        stairCap.position.set(sx, roofY + 0.28 + 2.58, sz);
+        group.add(stairCap);
+        // A few condensers on the parapet-side edge
+        const acs = 2 + Math.floor(h1(4) * 4);
+        for (let i = 0; i < acs; i++) {
+          const ac = new THREE.Mesh(
+            new THREE.BoxGeometry(0.86, 0.62, 0.34),
+            this.mats.paintedPipeWhite
+          );
+          ac.position.set(
+            minX + 2.5 + h1(50 + i) * innerW,
+            roofY + 0.28 + 0.31,
+            minZ + 3.0 + h1(60 + i) * innerD
+          );
+          group.add(ac);
         }
       }
     }
