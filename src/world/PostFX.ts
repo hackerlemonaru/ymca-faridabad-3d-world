@@ -73,7 +73,6 @@ export class PostFX {
   private bloom: BloomEffect;
   private vignette: VignetteEffect;
   private hueSat: HueSaturationEffect;
-  private gradePass!: EffectPass;
   private contrast: BrightnessContrastEffect;
   private smaa: SMAAEffect;
   private tone: ToneMappingEffect;
@@ -155,12 +154,15 @@ export class PostFX {
     // Order matters. AO first (it needs clean depth), then everything else merged.
     this.bloomPass = new EffectPass(this.camera, this.bloom);
     this.vignettePass = new EffectPass(this.camera, this.vignette);
-    this.mainPass = new EffectPass(this.camera, this.tone, this.smaa);
+    this.mainPass = new EffectPass(this.camera, this.tone, this.smaa, this.hueSat, this.contrast);
 
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.ao);
-    this.gradePass = new EffectPass(this.camera, this.hueSat, this.contrast);
-    this.composer.addPass(this.gradePass);
+    // NOTE: a separate HueSaturation+BrightnessContrast EffectPass inserted after the AO
+    // pass blacked out the whole frame on the Radeon/Vulkan capture path
+    // (renderer.info.render.calls dropped to 1 and readPixels returned pure black). The
+    // grade is therefore folded into the existing merged main pass instead of adding a
+    // pass of its own -- one pass, same result, and no fragile ordering.
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(this.vignettePass);
     this.composer.addPass(this.mainPass);
@@ -185,7 +187,6 @@ export class PostFX {
       this.bloom.intensity = 0.42;
       enabled(this.bloomPass, true);
       enabled(this.vignettePass, true);
-      enabled(this.gradePass, true);
       enabled(this.mainPass, true);
     } else if (tier === 'medium') {
       this.ao.configuration.halfRes = true;
@@ -193,21 +194,20 @@ export class PostFX {
       this.bloom.intensity = 0.3;
       enabled(this.bloomPass, true);
       enabled(this.vignettePass, false);
-      enabled(this.gradePass, false);
       enabled(this.mainPass, true);
     } else {
       this.ao.configuration.halfRes = true;
       this.ao.configuration.aoSamples = 4;
       enabled(this.bloomPass, false);
       enabled(this.vignettePass, false);
-      enabled(this.gradePass, false);
       enabled(this.mainPass, true); // tone mapping must always run
     }
   }
 
-  /** Enable/disable the colour-grade pass at runtime. */
+  /** Enable/disable the colour grade at runtime (grade effects live in the main pass). */
   public setGrade(on: boolean): void {
-    (this.gradePass as unknown as { enabled: boolean }).enabled = on;
+    this.hueSat.blendMode.opacity.value = on ? 1 : 0;
+    this.contrast.blendMode.opacity.value = on ? 1 : 0;
   }
 
   public get settings(): PostFXSettings {
