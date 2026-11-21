@@ -142,7 +142,7 @@ async function bootstrap() {
   const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.22);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.55);
+  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.35);
   /* Shadow distance is the single most visible realism parameter in an aerial frame.
    *
    * The map extends about 460 m from the origin (the sports ground, the hostels, and now
@@ -282,7 +282,7 @@ async function bootstrap() {
    * and the last write always won -- so every "tuned" value was silently discarded. 1.18
    * blows pale plaster to pure white, which is why the campus read as generic white boxes
    * and why material colour changes made no visible difference. */
-  const EXPOSURE = 0.92;
+  const EXPOSURE = 0.78;
   renderer.toneMappingExposure = EXPOSURE;
   postFx?.tune({ exposure: EXPOSURE });
 
@@ -301,7 +301,7 @@ async function bootstrap() {
       }
       scene.fog = new THREE.FogExp2(0xc6d4e2, 0.00105);
       sunLight.color.setHex(0xfff5e0);
-      sunLight.intensity = 3.05;
+      sunLight.intensity = 2.35;
       sunLight.position.set(-125, 178, 112);
       hemiLight.intensity = 0.42;
       renderer.toneMappingExposure = EXPOSURE;
