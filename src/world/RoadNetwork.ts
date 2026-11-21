@@ -192,13 +192,21 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'shakuntalam_road',
     name: 'Shakuntalam Road (red hydrant main)',
-    rect: [-58, 16, -51, 78],
+    /* STOPS AT THE COURT, 2026-11-21.
+     *
+     * It used to run z 16..78, i.e. straight through the middle of the court between
+     * Shakuntalam and the mechanical block — and its east planter put a red-brick wall and
+     * a clipped hedge down the court as well. That is the "grass straight long block" the
+     * user kept pointing at, seen from the ground it was a green bar across the paving.
+     * The court is pedestrian; the road now ends where the court begins and serves
+     * Shakuntalam's forecourt only. */
+    rect: [-58, 16, -51, 42.5],
     surface: 'paver',
     kerbs: ['west', 'east'],
     footpathW: 1.6,
-    planters: ['east'],
+    planters: ['west'],
     drains: ['west'],
-    speedBreakers: [0.4, 0.78]
+    speedBreakers: [0.62]
   },
   {
     id: 'central_spine',

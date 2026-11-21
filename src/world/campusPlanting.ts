@@ -237,6 +237,10 @@ export function buildCampusPlanting(): TreePlacement[] {
     [-160, -114, -4, -34],   // sports ground + running track
     [-118, -104, -4, -96],   // basketball / volleyball courts
     [-30, -34, 20, 4],       // Lal Chowk paved courtyard
+    // The mechanical/civil court. Its trees are placed deliberately by
+    // buildings/MechCivilCourt — thin trunks, two rows, wide spacing — so the general
+    // canopy pass must not drop peepals into the middle of it.
+    [-59, 41, -19, 79.5],
     // The college road moved 16.5 m west with the boundary wall, so its corridor and verges
     // are re-cut; the strip east of it is now forecourt lawn and planting land.
     [WEST.roadWestX - 4, -30, WEST.roadEastX + 2.5, 92]
