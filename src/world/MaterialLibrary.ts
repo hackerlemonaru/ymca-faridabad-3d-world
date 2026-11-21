@@ -51,6 +51,14 @@ export class MaterialLibrary {
   public champagneAcp!: THREE.MeshStandardMaterial;
   public stoneDadoTile!: THREE.MeshStandardMaterial;
   public darkBrownTrim!: THREE.MeshStandardMaterial;
+  /** Cream/ivory plaster with a faint ochre cast -- the campus-wide pale facade seen in
+   *  the library, civil block, CV Raman, Shakuntalam and CS block footage. Not white. */
+  public ivoryPlaster!: THREE.MeshStandardMaterial;
+  /** Deep maroon trim: window surrounds, balcony bands, parapet copings. The recurring
+   *  accent colour of the whole campus. */
+  public maroonTrim!: THREE.MeshStandardMaterial;
+  /** Pale sage-grey glazed tile cladding used on Shakuntalam's upper storey. */
+  public sageTileClad!: THREE.MeshStandardMaterial;
   public royalBlueAcp!: THREE.MeshStandardMaterial;
   public iobBlue!: THREE.MeshStandardMaterial;
   public workshopBlueSheet!: THREE.MeshStandardMaterial;
@@ -321,6 +329,26 @@ export class MaterialLibrary {
     this.stoneDadoTile = this.makeStackedStoneMaterial();
     // Photo 16 & 19_10: Dark walnut/brown trim & window box chajja frame
     this.darkBrownTrim = new THREE.MeshStandardMaterial({ color: 0x4b3832, roughness: 0.76 });
+
+    /* Measured off the 2026 footage. The campus is NOT white -- nearly every block is a
+     * pale ivory/cream plaster (#d9d2bd..#e0d9c6 in sun, cooler in shade) with maroon
+     * trim. The current white/cream materials were reading as bright white, which is what
+     * made the whole world look like a generic block model. */
+    this.ivoryPlaster = new THREE.MeshStandardMaterial({
+      normalMap: plasterNor,
+      normalScale: new THREE.Vector2(0.30, 0.30),
+      color: 0xd9d2bd,
+      roughness: 0.88
+    });
+    // Maroon accent: seen on Sri Krishna Bhawan's balcony bands, the library's window
+    // surrounds, and the civil/CS block window frames.
+    this.maroonTrim = new THREE.MeshStandardMaterial({ color: 0x6b2f2c, roughness: 0.72 });
+    // Shakuntalam: pale sage-grey glazed tile panels over a beige stone base.
+    this.sageTileClad = new THREE.MeshStandardMaterial({
+      color: 0xc3c4b7,
+      roughness: 0.42,
+      metalness: 0.06
+    });
 
     // Photo 04: Central Library Royal-Blue ACP Portal
     this.royalBlueAcp = new THREE.MeshStandardMaterial({

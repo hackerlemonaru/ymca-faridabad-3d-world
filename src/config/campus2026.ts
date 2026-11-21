@@ -14,7 +14,14 @@ export interface BuildingFootprint2026 {
     | 'cafeteria_modern'
     | 'shakuntalam_hall'
     | 'sawtooth_workshop'
-    | 'open_ground';
+    | 'open_ground'
+    /** Ivory/cream plaster + maroon window surrounds and balcony bands. The dominant
+     *  language of the older campus blocks: library, civil, CS, CV Raman. Measured from
+     *  the 2026 footage, where almost nothing is actually white. */
+    | 'ivory_maroon_academic'
+    /** Shakuntalam: pale sage-grey glazed tile upper storey, beige stone base, full-height
+     *  glazed corner bays. */
+    | 'glazed_tile_hall';
 }
 
 export interface GateSpec2026 {
@@ -92,7 +99,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     rect: [21, -66, 56, -34],
     floors: 3,
     heightM: 11.8,
-    style: 'ymca_1969_brick'
+    style: 'ivory_maroon_academic'
   },
   {
     id: 'B07',
@@ -119,7 +126,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     rect: [-84, -12, -24, 14],
     floors: 3,
     heightM: 12.2,
-    style: 'ymca_1969_brick'
+    style: 'ivory_maroon_academic'
   },
   {
     id: 'B10',
@@ -188,7 +195,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     rect: [-50, 22, -18, 64],
     floors: 2,
     heightM: 12.5,
-    style: 'shakuntalam_hall'
+    style: 'glazed_tile_hall'
   },
   {
     id: 'B17',
@@ -224,7 +231,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     rect: [-14, 75, 30, 97],
     floors: 8,
     heightM: 28.8,
-    style: 'cv_raman_modern'
+    style: 'ivory_maroon_academic'
   },
   {
     id: 'B21',
@@ -233,7 +240,7 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     rect: [44, 24, 84, 88],
     floors: 3,
     heightM: 11.4,
-    style: 'ymca_1969_brick'
+    style: 'ivory_maroon_academic'
   },
   {
     id: 'B22',

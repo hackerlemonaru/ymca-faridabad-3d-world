@@ -506,6 +506,25 @@ export class BuildingKit {
       chajjaMat = this.mats.champagneAcp;
       pierDepth = 0.34;
       pierWidth = 0.5;
+    } else if (opts.style === 'ivory_maroon_academic') {
+      /* Measured 2026-11-21 from the library / civil / CS / CV Raman footage:
+       * an ivory-cream plaster field, MAROON window surrounds and sill bands, and shallow
+       * chajjas with a maroon edge. Slender maroon mullions divide the glazing. This is the
+       * most common facade on campus and it was being rendered as plain white. */
+      spandrelMat = this.mats.ivoryPlaster;
+      pierMat = this.mats.ivoryPlaster;
+      chajjaMat = this.mats.maroonTrim;
+      pierDepth = 0.30;
+      pierWidth = 0.52;
+    } else if (opts.style === 'glazed_tile_hall') {
+      /* Shakuntalam: a pale sage-grey glazed-tile panel above, a beige stone base band
+       * below, and full-height glazed bays at the corners. Flat and modern, quite unlike
+       * the older plastered blocks -- matching it to the 1969 brick language was wrong. */
+      spandrelMat = this.mats.sageTileClad;
+      pierMat = this.mats.sandstoneGate;
+      chajjaMat = this.mats.sandstoneGate;
+      pierDepth = 0.18;
+      pierWidth = 0.44;
     }
 
     const placeLocalBox = (
