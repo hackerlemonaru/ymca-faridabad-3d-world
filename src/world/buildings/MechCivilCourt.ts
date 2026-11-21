@@ -66,16 +66,16 @@ function courtPavingMap(): THREE.CanvasTexture {
       const x = col * 68 + offset;
       const y = row * bh;
       const t = r(row * 5.3 + col * 2.1);
-      const base = t > 0.86 ? [150, 128, 96] : t > 0.6 ? [196, 178, 148] : [206, 192, 168];
+      const base = t > 0.86 ? [138, 114, 84] : t > 0.6 ? [182, 162, 130] : [198, 182, 156];
       const v = 0.86 + r(row + col * 3.3) * 0.24;
       g.fillStyle = `rgb(${(base[0] * v) | 0},${(base[1] * v) | 0},${(base[2] * v) | 0})`;
-      g.fillRect(x + 1.5, y + 1.5, 65, bh - 3);
+      g.fillRect(x + 2.0, y + 2.0, 64, bh - 4);
     }
   }
   // the yellow-ochre band that runs across the court, and the darker bands
-  g.fillStyle = 'rgba(196,160,86,0.30)';
+  g.fillStyle = 'rgba(188,148,72,0.42)';
   g.fillRect(0, S * 0.42, S, S * 0.10);
-  g.fillStyle = 'rgba(150,132,104,0.22)';
+  g.fillStyle = 'rgba(120,102,78,0.28)';
   g.fillRect(0, S * 0.78, S, S * 0.06);
   // standing water: big soft pale-brown stains, not puddles with edges
   for (let i = 0; i < 22; i++) {
@@ -139,7 +139,10 @@ export function buildMechCivilCourt(opts: CourtOpts): {
   const paving = new THREE.MeshStandardMaterial({
     map: courtPavingMap(), roughness: 0.96, metalness: 0
   });
-  paving.map!.repeat.set((maxX - minX) / 7, (maxZ - minZ) / 7);
+  // 3.2 m per tile: at 7 m the brick courses blurred into flat sand, which is exactly how
+  // the old court read. The yellow band and the wet stains are in the canvas, so they now
+  // recur every 3.2 m along the court the way they do in the footage.
+  paving.map!.repeat.set((maxX - minX) / 3.2, (maxZ - minZ) / 3.2);
   paving.userData.pbrName = 'paver_aged';
   paving.userData.pbrKeepMap = true;
   const cw = maxX - minX, cd = maxZ - minZ;
@@ -218,14 +221,18 @@ export function buildMechCivilCourt(opts: CourtOpts): {
    * which is in every frame. */
   const trees: TreePlacement[] = [];
   const collarMat = new THREE.MeshStandardMaterial({ color: 0xf0ede4, roughness: 0.85 });
-  const rows = [wallX - 2.4, wallX + 2.6];
+  /* THIN AND SPARSE, which is what the user asked for and what the footage shows: pale
+   * thin trunks, the canopy starting 3-4 m up, and enough gap between them that the block
+   * behind is visible from the court. The first pass at 6.5-9.5 m spacing with scale ~1.4
+   * produced a solid wall of canopy and hid the building completely. */
+  const rows = [wallX - 3.0, wallX + 3.2];
   let k = 0;
   for (const rx of rows) {
-    for (let z = wallZ[0] + 3; z < wallZ[1] - 2; z += 6.5 + rnd(k * 1.7, 2.2) * 3.0) {
+    for (let z = wallZ[0] + 4; z < wallZ[1] - 3; z += 11.5 + rnd(k * 1.7, 2.2) * 4.0) {
       k++;
       const thin = rnd(k * 3.3, 5.1) > 0.18;
       const species = rnd(k * 7.7, 1.3) > 0.78 ? 'peepal' : rnd(k * 2.9, 4.4) > 0.5 ? 'neem' : 'ashoka';
-      const scale = thin ? 1.05 + rnd(k * 4.1, 6.6) * 0.55 : 1.5 + rnd(k * 5.3, 8.8) * 0.4;
+      const scale = thin ? 0.78 + rnd(k * 4.1, 6.6) * 0.30 : 1.05 + rnd(k * 5.3, 8.8) * 0.25;
       const tx = rx + (rnd(k * 6.1, 3.3) - 0.5) * 1.8;
       const tz = z + (rnd(k * 8.3, 9.9) - 0.5) * 2.2;
       // Instanced by the caller: the court only decides WHERE and WHAT, so the whole

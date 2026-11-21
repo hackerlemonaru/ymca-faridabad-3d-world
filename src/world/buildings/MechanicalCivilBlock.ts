@@ -63,8 +63,8 @@ export interface MechCivilOpts {
 /* --------------------------------------------------------------- measured tones */
 
 // Red-brick spandrels: dull brown-red, weathered, slightly different on every panel.
-const BRICK_A = 0x7d4436;
-const BRICK_B = 0x8a4d3c;
+const BRICK_A = 0x8a5a4a;
+const BRICK_B = 0x96634f;
 // White render: warm off-white, and it is FILTHY along the bottom of every band.
 const RENDER = 0xe4e1d8;
 // Exposed slab band / chhajja: cement grey, darker under the overhang.
@@ -102,9 +102,9 @@ function brickMap(seed: number, dirty = 0): THREE.CanvasTexture {
       const t = r(row * 9.1 + col * 3.7);
       // brown-red, with a few bricks gone grey or nearly black from damp
       const dark = t > 0.92 ? 38 + r(row + col) * 20 : t > 0.8 ? 66 : 0;
-      const rr = dark ? dark + 18 : 108 + r(row * 2.3 + col) * 34;
-      const gg = dark ? dark + 6 : rr * 0.52;
-      const bb = dark ? dark : rr * 0.44;
+      const rr = dark ? dark + 18 : 118 + r(row * 2.3 + col) * 34;
+      const gg = dark ? dark + 6 : rr * 0.62;
+      const bb = dark ? dark : rr * 0.55;
       g.fillStyle = `rgb(${rr | 0},${gg | 0},${bb | 0})`;
       g.fillRect(x, y, bw - 2.4, bh - 2.4);
     }
@@ -356,8 +356,8 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const BAY = 3.15;
   const nBays = Math.max(8, Math.round(W / BAY));
   const step = W / nBays;
-  const pilW = 0.42;
-  const pilProud = 0.26;
+  const pilW = 0.55;
+  const pilProud = 0.34;
 
   const frontZ = front === 'south' ? minZ : maxZ;
   const backZ = front === 'south' ? maxZ : minZ;
