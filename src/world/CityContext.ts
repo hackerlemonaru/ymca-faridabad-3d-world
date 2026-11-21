@@ -163,11 +163,74 @@ export class CityContext {
       plots++;
     }
 
+    this.buildCityGround();
     this.buildMetroLine();
     return { plots, roofs: this.roofDetailCount };
   }
 
   private roofDetailCount = 0;
+
+  /**
+   * The ground the city stands on, and the streets that explain the plot layout.
+   *
+   * Without this the sector was 200 buildings on the campus lawn: the campus grass texture
+   * simply continued to the horizon, so the houses looked like debris dropped on a field.
+   * A city needs its own surface and -- more importantly -- its streets, because the plots
+   * have to be seen to face something. The road grid paints over the lawn, the campus gets
+   * its own paving back on top of it, and the far field beyond the ring is left as ground.
+   */
+  private buildCityGround(): void {
+    const { root, mats } = this.opts;
+    const g = new THREE.Group();
+    g.name = 'city:ground';
+
+    const y = -0.012;
+
+    // 1. The sector surface itself: compacted dusty ground, not lawn. It is laid as four
+    //    planes that meet the campus boundary rather than one big plane under everything,
+    //    because the campus has its own carefully zoned lawns and paving on top of the
+    //    world's base plane and a paved apron over them would erase the grounds.
+    const CAMPUS: [number, number, number, number] = [-170, -135, 175, 135];
+    const [cx0, cz0, cx1, cz1] = CAMPUS;
+    const slab = (x0: number, z0: number, x1: number, z1: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), mats.bareCompactedEarth);
+      m.rotation.x = -Math.PI * 0.5;
+      m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+      m.receiveShadow = true;
+      m.name = 'city:dirt';
+      g.add(m);
+    };
+    slab(-760, -760, 820, cz0);          // north
+    slab(-760, cz1, 820, 760);           // south
+    slab(-760, cz0, cx0, cz1);           // west
+    slab(cx1, cz0, 820, cz1);            // east
+
+    // 3. Sector street grid. Roads are what make an aerial city photograph read as a city:
+    //    a regular net of grey ribbons with plots packed between them.
+    const roadMat = mats.roadAsphalt;
+    const line = (w: number, d: number, x: number, z: number, rot: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roadMat);
+      m.rotation.x = -Math.PI * 0.5;
+      m.rotation.z = rot;
+      m.position.set(x, y + 0.006, z);
+      m.receiveShadow = true;
+      g.add(m);
+    };
+    // north-south streets across the north residential band and the south industrial band
+    for (let x = -180; x <= 320; x += 62) {
+      line(9, 120, x, -170, 0);
+      line(9, 150, x, 210, 0);
+    }
+    // east-west cross streets
+    for (const z of [-152, -178, -206, -240]) line(520, 8, 60, z, 0);
+    for (const z of [162, 210, 262]) line(520, 9, 55, z, 0);
+    // east industrial service road
+    for (const z of [-90, -40, 10, 60, 110]) line(9, 46, 226, z, 0);
+    line(120, 9, 226, -115, 0);
+    line(120, 9, 226, 135, 0);
+
+    root.add(g);
+  }
 
   /* ----------------------------------------------------------------- geometry ---- */
 
