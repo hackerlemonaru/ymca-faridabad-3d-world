@@ -148,13 +148,16 @@ export function buildMechCivilCourt(opts: CourtOpts): {
   root.add(group);
 
   /* ---------------------------------------------------------------- the paving */
+  /* The colour multiplies the canvas, and it is deliberately below white: the court is the
+   * brightest, flattest surface in the whole campus under this sun, and at 1.0 it clipped to
+   * cream and lost all its texture. 0.72 keeps the brick reading. */
   const paving = new THREE.MeshStandardMaterial({
-    map: courtPavingMap(), roughness: 0.96, metalness: 0
+    map: courtPavingMap(), color: 0xb8b2a4, roughness: 0.98, metalness: 0
   });
   // 3.2 m per tile: at 7 m the brick courses blurred into flat sand, which is exactly how
   // the old court read. The yellow band and the wet stains are in the canvas, so they now
   // recur every 3.2 m along the court the way they do in the footage.
-  paving.map!.repeat.set((maxX - minX) / 3.2, (maxZ - minZ) / 3.2);
+  paving.map!.repeat.set((maxX - minX) / 2.6, (maxZ - minZ) / 2.6);
   paving.userData.pbrName = 'paver_aged';
   paving.userData.pbrKeepMap = true;
   const cw = maxX - minX, cd = maxZ - minZ;
