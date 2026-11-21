@@ -227,7 +227,10 @@ export class MaterialLibrary {
                               + 0.25 * cos(wp.y * 0.051 - cos(wp.x * 0.027));
             vec4 blended = mix(texA, texB, 0.45);
             blended.rgb = mix(blended.rgb * uDryTint, blended.rgb * vec3(0.92, 1.06, 0.86), clamp(macro * uLush, 0.0, 1.0));
-            diffuseColor *= blended;
+            // diffuseColor multiplies the whole shading term, not just albedo, so the
+            // grass map scales rgb only -- the alpha carried by blended was scaling the
+            // surface value too and made the lawn shade like a wet film.
+            diffuseColor.rgb *= blended.rgb;
           #endif`
         );
     };
