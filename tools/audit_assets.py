@@ -92,7 +92,12 @@ def main() -> int:
 
     live_rows: list[tuple[str, str]] = []
     if a.live:
-        base = a.live.rsplit("/", 1)[0]
+        # Accept BOTH ".../index.html" and a bare origin. rsplit("/", 1) on a bare origin
+        # gives "https:/", which turned every checked URL into "https://game-assets/..." and
+        # reported all 36 assets as status 000 -- a false alarm that read like a real outage.
+        base = a.live.rstrip("/")
+        if base.endswith(".html"):
+            base = base.rsplit("/", 1)[0]
         for k in sorted(refs):
             if k in ALLOW_MISSING or k.endswith("/"):
                 continue                     # deliberately absent, or a directory prefix
