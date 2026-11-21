@@ -124,7 +124,7 @@ SHOTS = [
     # 360 footage against it. Block is x -150..-118, z 57..72, 4 floors + 0.62 m plinth.
     # --- the widened west edge (2026-11-21): the user marked this gap twice.
     {"name": "west-gap", "pos": [-186, 6.5, 26], "look": [-150, 8, 50], "fov": 66},
-    {"name": "west-gap-air", "pos": [-196, 62, -6], "look": [-136, 4, 60], "fov": 62},
+    {"name": "westedge-air", "pos": [-196, 62, -6], "look": [-136, 4, 60], "fov": 62},
     {"name": "b12-vk-gap", "pos": [-186, 16, 24], "look": [-134, 6, 52], "fov": 64},
     {"name": "vk-south", "pos": [-134, 1.8, 40], "look": [-134, 7, 57], "fov": 62},
     {"name": "vk-west", "pos": [-168, 1.8, 64], "look": [-150, 7, 64], "fov": 62},
