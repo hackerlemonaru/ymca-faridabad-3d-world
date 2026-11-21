@@ -560,6 +560,11 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     side: THREE.DoubleSide
   });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x2c2925, roughness: 1 });
+  const soffitMat = new THREE.MeshStandardMaterial({ color: 0x8d887c, roughness: 1 });
+  soffitMat.userData.pbrName = '!concrete_cast';
+  const lightMat = new THREE.MeshStandardMaterial({
+    color: 0xf6efe0, emissive: 0xffe8c4, emissiveIntensity: 1.1, roughness: 0.5
+  });
   const stainMat = new THREE.MeshBasicMaterial({
     map: stainMap(), transparent: true, opacity: 0.62, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
@@ -821,32 +826,49 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     box(cementMat, entX + dx, plinthH + 1.5, maxZ + porchD - 0.45, 0.34, 3.0, 0.34);
   }
   box(cementMat, entX, plinthH + 3.15, maxZ + porchD / 2, porchW, 0.36, porchD + 0.6);
+  // The soffit is the face you actually look at from the steps, and it has to read as
+  // shadow — a flat slab underside lit from below by bounce made the porch look like a
+  // white box on stilts. A darker, inset ceiling does the job in one piece.
+  box(soffitMat, entX, plinthH + 2.955, maxZ + porchD / 2 - 0.02, porchW - 0.5, 0.03, porchD + 0.5);
   box(plasterUpper, entX, plinthH + 2.92, maxZ + porchD + 0.25, porchW + 0.24, 0.62, 0.14);
+  // downlights in the soffit, as the footage shows 4 of them over the door
+  for (const dx of [-1.5, -0.5, 0.5, 1.5]) {
+    box(lightMat, entX + dx, plinthH + 2.93, maxZ + 0.95, 0.16, 0.02, 0.16);
+  }
 
   // doorway: dark granite portal, timber double leaf
   const doorW = 1.95;
   const doorH = 2.55;
-  box(graniteMat, entX, plinthH + doorH / 2, maxZ + 0.09, doorW + 0.62, doorH + 0.62, 0.18);
+  box(graniteMat, entX, plinthH + doorH / 2, maxZ + 0.07, doorW + 0.44, doorH + 0.30, 0.14);
   box(darkMat, entX, plinthH + doorH / 2, maxZ + 0.20, doorW, doorH, 0.06);
   for (const side of [-1, 1]) {
     box(doorMat, entX + (side * doorW) / 4, plinthH + doorH / 2, maxZ + 0.25, doorW / 2 - 0.04, doorH - 0.05, 0.05);
   }
   box(railMat, entX, plinthH + 1.05, maxZ + 0.30, 0.05, 0.30, 0.05);
 
-  // the blue-and-white name board beside the door, as in f013
-  const board = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 0.44, 0.04),
-    mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f2efe8', '#1e3a6e', '#5b6b86')
+  /* The signage, as in f013: a white board with dark lettering over the door, and the
+   * blue housekeeping board with white lettering on the wall beside it. The previous pass
+   * had one small board hung at an odd height, which read as a scrap of paper. */
+  const nameBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(2.30, 0.42, 0.05),
+    mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f4f1e9', '#1b2a44', '#8d949e')
   );
-  board.position.set(entX - doorW / 2 - 0.62, plinthH + 1.62, maxZ + 0.16);
-  board.castShadow = true;
-  group.add(board);
+  nameBoard.position.set(entX, plinthH + doorH + 0.52, maxZ + 0.12);
+  nameBoard.castShadow = true;
+  group.add(nameBoard);
+
+  const blueBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(0.78, 0.52, 0.04),
+    mats.makeSignBoardMaterial('विश्वकर्मा भवन', '', '#f4f1e9', '#1e3a6e', '#1e3a6e')
+  );
+  blueBoard.position.set(entX + doorW / 2 + 1.55, plinthH + 1.95, maxZ + 0.10);
+  group.add(blueBoard);
   // maroon-framed notice board, f013 to the left of the door
   const notice = new THREE.Mesh(
     new THREE.BoxGeometry(1.05, 0.78, 0.04),
     new THREE.MeshStandardMaterial({ color: 0x233a63, roughness: 0.78 })
   );
-  notice.position.set(entX + doorW / 2 + 0.72, plinthH + 1.58, maxZ + 0.14);
+  notice.position.set(entX - doorW / 2 - 1.85, plinthH + 1.85, maxZ + 0.10);
   group.add(notice);
 
   // fire hose reel on the other side of the door
