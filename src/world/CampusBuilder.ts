@@ -1573,7 +1573,7 @@ export class CampusBuilder {
       wallX: -44,
       wallZ: [COURT_Z0 + 4.5, COURT_Z1 - 6.0],
       // the stair bay in the block above, so no tree lands in front of the flight
-      stairX: -53.0
+      stairX: -53.6
     });
     // The court's two rows of thin high-canopy trees join the campus forest, so they are
     // instanced with every other tree rather than being a second unbatched set.

@@ -265,7 +265,10 @@ export function buildMechCivilCourt(opts: CourtOpts): {
       const tx = rx + (rnd(k * 6.1, 3.3) - 0.5) * 1.8;
       const tz = z + (rnd(k * 8.3, 9.9) - 0.5) * 2.2;
       // never in front of the stair: the court has to stay open where the flight lands
-      if (Math.abs(tx - STAIR_X) < 4.5 && tz > wallZ[1] - 9) continue;
+      /* The approach to the entrance must stay open. The landing and its columns project
+       * 2.4 m and the flight 5.6 m, and a canopy in front of them is what turned the previous
+       * render into a picture of a tree with a building behind it. */
+      if (Math.abs(tx - STAIR_X) < 7.5 && tz > wallZ[1] - 15) continue;
       // Instanced by the caller: the court only decides WHERE and WHAT, so the whole
       // campus keeps one instanced forest rather than a second unbatched one.
       trees.push({
