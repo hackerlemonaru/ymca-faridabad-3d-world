@@ -548,10 +548,31 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     box(cementMat, cx, y - 0.03, cz, W + 0.06, 0.06, D + 0.06);       // shadow drip line
     box(cementMat, cx, y - 0.03 - SLAB_BAND / 2, cz, W + 0.04, SLAB_BAND, D + 0.04);
   }
-  // parapet band at the top: white, 0.9 m, with a projecting coping
-  box(cementMat, cx, topY + 0.06, cz, W + 0.16, 0.12, D + 0.16);
-  box(cementMat, cx, topY + 0.5, cz, W + 0.10, 0.9, D + 0.10);
-  box(copingMat, cx, topY + 0.98, cz, W + 0.22, 0.10, D + 0.22);
+  /* ---- roof: flat deck, and a PARAPET RING round it.
+   * The previous pass built one 0.9 m slab covering the whole roof plan, so from the air
+   * the block was a white box with a white lid. It is a flat roof with a plain rendered
+   * parapet, a projecting coping, two water tanks and a stair head — nothing more. */
+  box(cementMat, cx, topY + 0.10, cz, W - 0.2, 0.20, D - 0.2);          // deck
+  for (const [w, d, px, pz] of [
+    [W + 0.16, 0.22, cx, minZ - 0.02],
+    [W + 0.16, 0.22, cx, maxZ + 0.02],
+    [0.22, D + 0.16, minX - 0.02, cz],
+    [0.22, D + 0.16, maxX + 0.02, cz]
+  ] as Array<[number, number, number, number]>) {
+    box(cementMat, px, topY + 0.55, pz, w, 0.90, d);                     // parapet
+    box(copingMat, px, topY + 1.02, pz, w + 0.10, 0.08, d + 0.10);       // coping
+  }
+  // rainwater tanks and the stair head, both visible in the aerial frames
+  for (const [tx, tz] of [[minX + 5.5, cz - 2.2], [minX + 8.2, cz + 1.6]] as Array<[number, number]>) {
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.5, 1.9), new THREE.MeshStandardMaterial({
+      color: 0x22262a, roughness: 0.72
+    }));
+    tank.position.set(tx, topY + 0.95, tz);
+    tank.castShadow = true;
+    group.add(tank);
+  }
+  box(plasterUpper, maxX - 4.2, topY + 1.3, cz, 3.0, 2.3, 3.4);          // stair head
+  box(cementMat, maxX - 4.2, topY + 2.5, cz, 3.3, 0.14, 3.7);            // its slab
 
   /* ---------------------------------------------------------------- windows */
   const bays = Math.max(4, Math.round(W / WIN_SPACING));

@@ -243,13 +243,16 @@ export class MaterialLibrary {
     this.grassLawn = new THREE.MeshStandardMaterial({
       map: grassDiff,
       normalMap: grassNor,
-      normalScale: new THREE.Vector2(0.45, 0.45),
+      // 0.45 of a rock normal map, tiled at 6 m, turned the whole campus into smeared
+      // pale sheets: the gradients are so large that the surface catches sunlight in
+      // slow bands and reads as wet snow. Small scale, small strength.
+      normalScale: new THREE.Vector2(0.16, 0.16),
       // measured lawn tone from the walkthrough stills: H85 S0.44 V0.31
       color: 0x5f7040,
       roughness: 0.94,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassLawn, 0.16, 0.041, 0x7d7350, 0.42);
+    this.applyAntiTilingGroundShader(this.grassLawn, 0.30, 0.075, 0x7d7350, 0.42);
 
     // Watered Lush University Sports Ground Pitch (B01)
     const pitchDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
@@ -259,7 +262,7 @@ export class MaterialLibrary {
       roughness: 0.9,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassSportsPitch, 0.19, 0.052, 0x768c56, 0.75);
+    this.applyAntiTilingGroundShader(this.grassSportsPitch, 0.34, 0.09, 0x768c56, 0.75);
 
     // Natural North-Indian Haryana Sandy-Loam Open Compound Soil (matching photo 24!)
     const soilDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
