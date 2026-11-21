@@ -1387,7 +1387,15 @@ export class MaterialLibrary {
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
-    return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.22, metalness: 0.65 });
+    // A PV panel is a dark blue-violet wafer under glass, and it is never pale. metalness
+    // 0.65 on a bright albedo turned every solar array on the campus into a white sheet
+    // from above, which is why the library and Shakuntalam roofs read as light boxes.
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      color: 0x5b6a86,
+      roughness: 0.34,
+      metalness: 0.35
+    });
   }
 
   public makeSignBoardMaterial(
