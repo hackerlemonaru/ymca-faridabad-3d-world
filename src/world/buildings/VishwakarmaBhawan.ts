@@ -104,7 +104,7 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
   // 1. broad tonal drift — damp and sun, at a scale bigger than the wall detail
   for (let i = 0; i < 90 + exposure * 90; i++) {
     const v = 190 + r(i * 5.3) * 55;
-    g.fillStyle = `rgba(${v},${v - 3},${v - 11},${0.05 + exposure * 0.03})`;
+    g.fillStyle = `rgba(${v},${v - 3},${v - 11},${0.07 + exposure * 0.045})`;
     g.beginPath();
     g.ellipse(r(i * 1.3) * S, r(i * 2.7) * S,
       60 + r(i * 3.9) * 190, 40 + r(i * 7.1) * 130,
@@ -114,24 +114,31 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
 
   // 2. drip tracks. The real thing: a handful of long, soft, dirty runs, confined to a
   //    few places on the wall, each with a wet-looking head and a long fade.
-  const tracks = 16 + Math.round(exposure * 16);
+  /* Stain sources, not an even sprinkle.
+   *
+   * A first attempt multiplied two randoms together for the x position, which piles every
+   * run up against zero and left the other 95 % of the wall clean. Stains emanate from
+   * PLACES — a window head, a pipe, a joint — so they are generated as a handful of clusters
+   * with a couple of runs each a metre or two apart. */
+  const clusters = 5 + Math.round(exposure * 5);
+  const tracks = clusters * 3;
   for (let i = 0; i < tracks; i++) {
-    // deliberately clumpy x positions: they come off window heads and pipes, so they
-    // happen in groups rather than evenly across the wall
-    const x = (r(i * 17.3) * r(i * 3.7)) * S;
+    const cluster = Math.floor(i / 3);
+    const cx = r(cluster * 13.7 + 1.1) * S;
+    const x = Math.min(S - 3, Math.max(0, cx + (r(i * 17.3) - 0.5) * S * 0.13));
     const top = r(i * 6.1) * S * 0.9;
     const len = S * (0.25 + r(i * 8.9) * 0.7);
     const wide = 6 + r(i * 4.3) * 46;
     const dark = 104 + r(i * 9.7) * 44;
     const grad = g.createLinearGradient(0, top, 0, top + len);
-    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.16 + exposure * 0.07})`);
-    grad.addColorStop(0.35, `rgba(${dark + 26},${dark + 20},${dark + 6},${0.10 + exposure * 0.05})`);
+    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.34 + exposure * 0.14})`);
+    grad.addColorStop(0.35, `rgba(${dark + 26},${dark + 20},${dark + 6},${0.22 + exposure * 0.10})`);
     grad.addColorStop(1, 'rgba(214,209,198,0)');
     g.fillStyle = grad;
     g.fillRect(x, top, wide, len);
     // a thinner, darker core in the middle of each run
     const g2 = g.createLinearGradient(0, top, 0, top + len * 0.7);
-    g2.addColorStop(0, `rgba(${dark - 20},${dark - 22},${dark - 26},${0.14 + exposure * 0.06})`);
+    g2.addColorStop(0, `rgba(${dark - 24},${dark - 26},${dark - 30},${0.30 + exposure * 0.12})`);
     g2.addColorStop(1, 'rgba(200,196,186,0)');
     g.fillStyle = g2;
     g.fillRect(x + wide * 0.3, top, Math.max(2, wide * 0.18), len * 0.7);
@@ -353,6 +360,36 @@ function unitBox(mat: THREE.Material): THREE.BoxGeometry {
   return g;
 }
 
+/**
+ * The stain that runs down the wall from under a window head.
+ *
+ * f019 and f027 are unambiguous about this: there is a dark, soft-edged run below every
+ * head, every sill, and beside every downpipe, and it is the thing that makes the block
+ * look like a 30-year-old building. A tiled noise canvas cannot line up with the window
+ * rhythm, so each window gets its own quad with an alpha gradient, sized to the window.
+ */
+function stainMap(): THREE.CanvasTexture {
+  const W = 64;
+  const H = 256;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d')!;
+  g.clearRect(0, 0, W, H);
+  // two overlapping runs, slightly offset, so a row of windows does not look stamped
+  for (const [x0, w, a] of [[W * 0.22, W * 0.34, 0.55], [W * 0.55, W * 0.26, 0.35]]) {
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, `rgba(58,56,50,${a})`);
+    grad.addColorStop(0.45, `rgba(74,72,64,${a * 0.5})`);
+    grad.addColorStop(1, 'rgba(90,88,80,0)');
+    g.fillStyle = grad;
+    g.fillRect(x0, 0, w, H);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /* ----------------------------------------------------------- window family */
 
 type Face = 'north' | 'south' | 'east' | 'west';
@@ -374,13 +411,19 @@ function buildWindow(
   wallAt: number,
   m: {
     frame: THREE.Material; cement: THREE.Material; glass: THREE.Material;
-    grille: THREE.Material; dark: THREE.Material;
+    grille: THREE.Material; dark: THREE.Material; stain: THREE.Material;
+    floorHeight: number;
   },
-  opts: { w?: number; h?: number; sill?: boolean; grille?: boolean } = {}
+  opts: {
+    w?: number; h?: number; sill?: boolean; grille?: boolean;
+    stains?: Bakery;
+  } = {}
 ) {
   const w = opts.w ?? WIN_W;
   const h = opts.h ?? WIN_H;
   const dir = face === 'north' ? 1 : face === 'south' ? -1 : face === 'east' ? 1 : -1;
+  const stainMaterial = m.stain;
+  const floorHeight = m.floorHeight;
   const along = face === 'north' || face === 'south' ? 0.0 : 0.0;
   void along;
 
@@ -443,6 +486,21 @@ function buildWindow(
     put(unitBox(m.cement), 0, -(h / 2 + frameW + 0.035), T / 2 + 0.02, [outerW + 0.10, 0.05, T + 0.04]);
   }
 
+  // ---- the damp run down the wall, from the coping head to just above the floor below
+  if (opts.stains) {
+    const sh = Math.min(floorHeight * 0.75, 2.4);
+    const sw = outerW + 0.30;
+    const q = new THREE.PlaneGeometry(sw, sh);
+    q.userData.material = stainMaterial;
+    const yMid = y + h / 2 + frameW + BAND_H - sh / 2 - 0.04;
+    if (face === 'north' || face === 'south') {
+      opts.stains.add(q, across, yMid, wallAt + dir * 0.012, face === 'south' ? Math.PI : 0);
+    } else {
+      opts.stains.add(q, wallAt + dir * 0.012, yMid, across,
+        face === 'east' ? Math.PI * 0.5 : -Math.PI * 0.5);
+    }
+  }
+
   // ---- coping band over the head, on the wall, wider than the window
   put(unitBox(m.cement), 0, h / 2 + frameW + BAND_H / 2 + 0.09, 0.045, [outerW + 0.55, BAND_H, 0.09]);
   put(unitBox(m.cement), 0, h / 2 + frameW + BAND_H + 0.11, 0.065, [outerW + 0.62, 0.055, 0.13]);
@@ -502,6 +560,13 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     side: THREE.DoubleSide
   });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x2c2925, roughness: 1 });
+  const stainMat = new THREE.MeshBasicMaterial({
+    map: stainMap(), transparent: true, opacity: 0.62, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    toneMapped: true, side: THREE.DoubleSide
+  });
+  // stains are a lighting-independent darkening of the wall; basic material with alpha
+  // keeps them from glowing under the sun like a decal on a mirror.
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x3f2b1d, roughness: 0.7 });
   const graniteMat = new THREE.MeshStandardMaterial({ color: 0x2a2321, roughness: 0.35, metalness: 0.06 });
 
@@ -532,7 +597,10 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   graniteMat.userData.pbrName = 'granite';
   graniteMat.userData.pbrKeepColor = true;
 
-  const winMats = { frame: frameMat, cement: cementMat, glass: glassMat, grille: grilleMat, dark: darkMat };
+  const winMats = {
+    frame: frameMat, cement: cementMat, glass: glassMat, grille: grilleMat, dark: darkMat,
+    stain: stainMat, floorHeight: floorH
+  };
 
   /* ----------------------------------------------------------------- bakery */
   const b = new Bakery();
@@ -649,7 +717,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
         // the west face has fewer openings: the footage (f007) shows long blank stretches
         if (fc.face === 'west' && i % 2 === 1) continue;
         // the east flank is where the balconies are; windows sit behind them
-        buildWindow(b, fc.face, ac, sillY(f), fc.at, winMats);
+        buildWindow(b, fc.face, ac, sillY(f), fc.at, winMats, { stains: b });
       }
     }
   }
