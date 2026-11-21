@@ -1,7 +1,7 @@
 # Install the rendering / asset toolchain for this project on the laptop.
 #
 # RULES THIS SCRIPT FOLLOWS (the machine belongs to the user):
-#   * everything lands under C:\Users\aryan\ymca-agent — one corner folder, nothing else;
+#   * everything lands under C:\Users\aryan\ymca-agent -- one corner folder, nothing else;
 #   * no Admin, no MSI, no machine-wide PATH edits, no registry, no services;
 #   * portable ZIPs / 7z archives and pip-into-venv only;
 #   * PATH is prefixed per-session (see env.cmd), never written globally;
@@ -121,7 +121,7 @@ if (Want "playwright") {
     $venv = Join-Path $Root "ymca-world\.venv"
     $py = Join-Path $venv "Scripts\python.exe"
     # These live in %LOCALAPPDATA%\ms-playwright, outside the corner folder, but that is
-    # where Playwright hard-codes its cache — redirecting it breaks the tool. They are
+    # where Playwright hard-codes its cache -- redirecting it breaks the tool. They are
     # user-scope files only, no installer, and can be deleted with `playwright uninstall`.
     $env:PLAYWRIGHT_BROWSERS_PATH = ""
     & $py -m playwright install chromium 2>&1 | Write-Output
@@ -130,7 +130,7 @@ if (Want "playwright") {
 
 # ---------------------------------------------------------------- ffmpeg (static)
 if (Want "ffmpeg") {
-    Say "ffmpeg — already on PATH from winget, checking"
+    Say "ffmpeg -- already on PATH from winget, checking"
     $ff = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
     if ($ff) {
         Say "ok     ffmpeg at $($ff.Source)"
@@ -202,7 +202,7 @@ if (Want "imagemagick") {
 }
 
 # ---------------------------------------------------------------- env files
-Say "writing env.cmd / env.ps1 (per-session PATH only — nothing global is touched)"
+Say "writing env.cmd / env.ps1 (per-session PATH only -- nothing global is touched)"
 $paths = @(
     $Bin,
     (Join-Path $Opt "blender"),
