@@ -287,15 +287,15 @@ async function bootstrap() {
       if (dayEnvTex) {
         scene.background = dayEnvTex;
         scene.environment = dayEnvTex;
-        scene.environmentIntensity = 1.0;
+        scene.environmentIntensity = 0.78;
       } else {
         scene.background = new THREE.Color(0x9ec5e8);
       }
       scene.fog = new THREE.FogExp2(0xc6d8ea, 0.00052);
       sunLight.color.setHex(0xfff5e0);
-      sunLight.intensity = 2.45;
+      sunLight.intensity = 3.05;
       sunLight.position.set(-125, 178, 112);
-      hemiLight.intensity = 0.8;
+      hemiLight.intensity = 0.42;
       renderer.toneMappingExposure = EXPOSURE;
       destruction.applyTimeOfDayLights(0.05);
       todEl.textContent = '☀ Afternoon';
