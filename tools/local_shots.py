@@ -95,6 +95,13 @@ SHOTS = [
     {"name": "v12-west-road-s", "pos": [-161, 2.3, 6.0], "look": [-160, 2.2, 44]},
     {"name": "v12-rear-3q", "pos": [-118, 6.0, 62.0], "look": [-140, 9.0, 35]},
     {"name": "v12-overview-west", "pos": [-176, 26.0, -14.0], "look": [-145, 9.0, 14]},
+    # ---- MAP-LEVEL SHOTS. Everything above judges one block. These judge the campus as a
+    # whole: massing, colour, planting density, road layout. Nothing else reveals "the map
+    # is white boxes" or "the layout does not match the footage".
+    {"name": "map-sw", "pos": [-300, 150, -230], "look": [0, 0, 25], "fov": 55},
+    {"name": "map-ne", "pos": [250, 140, 200], "look": [-10, 0, 0], "fov": 55},
+    {"name": "map-south", "pos": [0, 95, -260], "look": [0, 8, 20], "fov": 60},
+    {"name": "map-core", "pos": [-60, 70, -110], "look": [10, 4, 20], "fov": 60},
 ]
 
 RENDER = """(s) => {
