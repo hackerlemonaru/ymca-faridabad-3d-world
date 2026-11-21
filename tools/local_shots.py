@@ -129,7 +129,9 @@ SHOTS = [
     # --- mechanical + civil block and its court (2026-11-21 rebuild)
     {"name": "mc-court", "pos": [-30, 2.0, 44], "look": [-52, 7, 79], "fov": 68},
     {"name": "mc-front", "pos": [-24, 3.2, 44], "look": [-52, 9, 78], "fov": 62},
-    {"name": "mc-stair", "pos": [-30, 2.4, 68], "look": [-36, 3.2, 79], "fov": 56},
+    {"name": "mc-stair", "pos": [-30, 2.2, 62], "look": [-36, 4.0, 79], "fov": 58},
+    {"name": "mc-stair-top", "pos": [-33, 4.4, 72.5], "look": [-36, 5.2, 79], "fov": 60},
+    {"name": "mc-inner-stair", "pos": [-33, 2.0, 71], "look": [-36, 8.0, 84], "fov": 62},
     {"name": "mc-west-end", "pos": [-79, 3.0, 88], "look": [-68, 9, 88], "fov": 62},
     {"name": "mc-back", "pos": [-44, 3.0, 104], "look": [-44, 9, 97], "fov": 62},
     {"name": "mc-aerial", "pos": [-16, 42, 34], "look": [-50, 6, 80], "fov": 58},

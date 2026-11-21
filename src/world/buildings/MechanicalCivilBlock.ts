@@ -254,6 +254,76 @@ function buildWindow(
   }
 }
 
+/**
+ * The internal stair that actually serves the building.
+ *
+ * A straight external flight can only reach the first floor, so the block's real stair has
+ * to start at GROUND level, immediately inside the first-floor landing — that turning door
+ * in the wall is the entrance to it. This builds one straight run per floor in the bay
+ * behind the landing, with a real open well cut through every slab (a hole, not a lit
+ * panel: the slabs are cast from segments that leave the stair's bay empty).
+ *
+ * It is deliberately visible from outside through the landing's open frontage, which is
+ * how it reads in the footage: you can see up the stairwell from the foot of the flight.
+ */
+function buildInternalStair(
+  group: THREE.Group,
+  o: {
+    x: number; z: number; frontZ: number; frontDir: number; bay: number;
+    plinthH: number; floorH: number; floors: number; D: number;
+    materials: { tread: THREE.Material; steel: THREE.Material; render: THREE.Material; dark: THREE.Material };
+  }
+) {
+  const { x, z, frontDir, plinthH, floorH, floors, materials } = o;
+  const stairW = 1.5;                       // clear width of the internal flight
+  const rise = floorH / 12;
+  const going = 0.28;
+  const run = going * 12;
+
+  for (let f = 0; f < floors - 1; f++) {
+    const y0 = plinthH + f * floorH;
+    // one straight flight rising along +z, against the party wall
+    for (let r = 0; r < 12; r++) {
+      const top = y0 + rise * (r + 1);
+      const zc = z + going * (r + 0.5);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(stairW, rise, going + 0.01), materials.tread);
+      t.position.set(x, top - rise / 2, zc);
+      t.castShadow = true;
+      t.receiveShadow = true;
+      group.add(t);
+    }
+    // up-stand wall on the far side of the flight, and a steel handrail on the near side
+    const wall = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, floorH, run), materials.render
+    );
+    wall.position.set(x + stairW / 2 + 0.08, y0 + floorH / 2, z + run / 2);
+    group.add(wall);
+    for (let q = 0; q <= 6; q++) {
+      const t = q / 6;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 6), materials.steel);
+      post.position.set(x - stairW / 2 - 0.06, y0 + rise * 12 * t + 0.5, z + run * t);
+      group.add(post);
+    }
+    // the well: a dark void beside the flight so the shaft reads as open
+    const well = new THREE.Mesh(
+      new THREE.BoxGeometry(o.bay - stairW - 0.4, floorH, run),
+      materials.dark
+    );
+    well.position.set(x - 0.55, y0 + floorH / 2, z + run / 2);
+    well.castShadow = false;
+    group.add(well);
+    // half-landing slab at the head of the flight
+    const land = new THREE.Mesh(new THREE.BoxGeometry(stairW + 1.2, 0.16, 1.2), materials.tread);
+    land.position.set(x, y0 + floorH - 0.08, z + run + 0.6);
+    land.receiveShadow = true;
+    group.add(land);
+  }
+  // the door at the foot of the internal stair, on the landing side
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.1, 0.06), materials.dark);
+  door.position.set(x - o.bay * 0.3, plinthH + 1.05, z - 0.06 * frontDir);
+  group.add(door);
+}
+
 /* ------------------------------------------------------------------- build */
 
 export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
@@ -367,6 +437,26 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const winW = 2.20;
   const winH = 1.30;
 
+  /* ---- the floor slabs, with the stair's bay LEFT OUT.
+   *
+   * A stair inside a block is only real if you can see up the well. Building each slab as
+   * one box and putting a dark panel over it gives a painted stair, which is what the first
+   * pass did. Each slab is therefore cast as two pieces either side of the stair bay, so
+   * there is an actual hole through every floor exactly where the internal flight runs. */
+  const STAIR_BAY_FRAC = 0.32;
+  const holeX0 = minX + step * Math.floor(nBays * STAIR_BAY_FRAC);
+  const holeX1 = holeX0 + step;
+  for (let f = 1; f < floors; f++) {
+    const slabY = plinthH + f * floorH;
+    // west piece
+    mass(slabMat, (minX + holeX0) / 2, slabY, cz, holeX0 - minX, 0.22, D - 0.4);
+    // east piece
+    mass(slabMat, (holeX1 + maxX) / 2, slabY, cz, maxX - holeX1, 0.22, D - 0.4);
+    // a narrow bridge at the front and back of the well, so the facade has a floor to sit on
+    mass(slabMat, (holeX0 + holeX1) / 2, slabY, minZ + 1.1, holeX1 - holeX0, 0.22, 1.6);
+    mass(slabMat, (holeX0 + holeX1) / 2, slabY, maxZ - 1.1, holeX1 - holeX0, 0.22, 1.6);
+  }
+
   /* ---- the elevation, floor by floor.
    * Ground floor: window sits higher in its bay, brick under the sill only 0.5 m.
    * Upper floors: brick spandrel rises to meet the slab band, window head just under it.
@@ -378,7 +468,9 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
 
     // ---- slab band under this floor (the heavy white line between storeys)
     if (f > 0) {
-      box(slabMat, cx, y0 - 0.02, cz, W + 0.22, 0.22, D + 0.22);
+      // the band is split round the stair bay, like the slab it belongs to
+      box(slabMat, (minX + holeX0) / 2, y0 - 0.02, cz, holeX0 - minX + 0.11, 0.22, D + 0.22);
+      box(slabMat, (holeX1 + maxX) / 2, y0 - 0.02, cz, maxX - holeX1 + 0.11, 0.22, D + 0.22);
     }
 
     for (let i = 0; i < nBays; i++) {
@@ -433,62 +525,140 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     }
   }
 
-  /* ------------------------------------------------------------- the entrance
-   * MEASURED f032 / part-1 f012: not a porch at the front — an OPEN-WELL DOG-LEG STAIR
-   * sitting proud of the elevation in its own bay, in the exposed slab band, with a steel
-   * tube rail on both sides and a landing that turns into the first floor. A low dark
-   * block wall runs along the court in front of it, at seat height, where students sit. */
+  /* ------------------------------------------------------------- THE ENTRANCE
+   *
+   * MEASURED OFF f032 AT 3x ZOOM. This is the one piece the user called out by name, so it
+   * is worth being exact about what the frame shows:
+   *
+   *   - ONE tall flight that starts at the footpath and rises the WHOLE way, ending in front
+   *     of a LANDING DOOR. Footpath to first floor, in a single run. There is no porch, no
+   *     canopy and no intermediate half-landing.
+   *   - On the right there is a lower side flight — a parapet-height stub along the low
+   *     white wall. It is not the way up.
+   *   - The top is a wide glazed frontage behind a heavy railing of vertical bars, and the
+   *     door onto it is boarded with a solid metal grille — not glass.
+   *   - Railings are thin bright steel, twin rails with vertical infill bars, on both sides,
+   *     and there is a loose bamboo pole laid across the foot of the flight.
+   *
+   * AND WHY IT IS THIS SHAPE AT ALL, which is the part that was wrong before: a straight
+   * external flight that lands on the FIRST floor cannot be the only stair in a four-storey
+   * block. The internal stair starts from the GROUND floor, immediately INSIDE the first-
+   * floor landing (the turning door in the wall there), and runs up through floors two and
+   * three. So: the external flight is the entrance and the fire escape; the internal one is
+   * the building's spine. `buildInternalStair` below builds that, in the bay behind the
+   * landing, with its shaft cut as a real void through every floor. */
   const stairBayI = Math.floor(nBays * 0.32);
   const stairX = minX + step * (stairBayI + 0.5);
-  const stairW = 2.9;
-  const stairProj = 2.1;
-
-  // side walls / stringers, in the same white render
-  for (const s of [-1, 1]) {
-    mass(renderUp, stairX + s * (stairW / 2 + 0.14), plinthH + 1.0,
-      frontZ + frontDir * (stairProj / 2), 0.28, 2.0, stairProj);
-  }
-  // treads: 12 risers to the first floor, in grey cement with a darker nosing
-  const risers = 12;
+  const stairW = 3.0;
+  const stairProj = 5.4;                 // a full flight needs 5.4 m of run at 0.29 m going
+  const risers = 14;
   const rise = floorH / risers;
-  const treads = 11;
-  const going = stairProj / treads;
-  for (let s = 0; s < treads; s++) {
-    const top = plinthH + rise * (s + 1);
-    const zc = frontZ + frontDir * (stairProj - going * (s + 0.5));
+  const going = stairProj / (risers - 1);
+
+  // ---- the flight itself
+  for (let r = 0; r < risers - 1; r++) {
+    const top = plinthH + rise * (r + 1);
+    const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
     box(slabMat, stairX, top - rise / 2, zc, stairW, rise, going + 0.02);
-    box(steelDarkMat, stairX, top - 0.015, zc + frontDir * going * 0.42, stairW, 0.03, 0.05);
+    // darker nosing strip on each tread, which is what catches the light in the frame
+    box(steelDarkMat, stairX, top - 0.012, zc + frontDir * going * 0.45, stairW - 0.06, 0.024, 0.05);
   }
-  // landing at the top, flush with the first floor slab
-  box(slabMat, stairX, plinthH + floorH - 0.08, frontZ + frontDir * 0.55, stairW + 0.5, 0.16, 1.1);
-  // steel tube rails both sides, with posts
-  for (const s of [-1, 1]) {
-    const rx = stairX + s * (stairW / 2 + 0.05);
-    for (let k = 0; k <= 5; k++) {
-      const t = k / 5;
+  // the flight's side walls: low white parapets, matching the building
+  for (const sgn of [-1, 1]) {
+    mass(renderUp, stairX + sgn * (stairW / 2 + 0.12), plinthH + 0.55,
+      frontZ + frontDir * (stairProj / 2), 0.24, 1.1, stairProj * 0.62);
+  }
+
+  // ---- the first-floor landing, and the wall it meets
+  const landZ = frontZ + frontDir * 0.75;
+  box(slabMat, stairX, plinthH + floorH - 0.09, (frontZ + landZ) / 2, stairW + 1.0, 0.18,
+    Math.abs(landZ - frontZ) + 0.9);
+  // landing parapet on three sides
+  box(renderUp, stairX, plinthH + floorH + 0.45,
+    frontZ + frontDir * (stairProj - 0.1), stairW + 1.0, 0.90, 0.22);
+  for (const sgn of [-1, 1]) {
+    box(renderUp, stairX + sgn * (stairW / 2 + 0.45), plinthH + floorH + 0.45,
+      (frontZ + landZ) / 2, 0.22, 0.90, 1.7);
+  }
+
+  // ---- the landing frontage: corner column, wide glazed screen, and the boarded door
+  const colX = stairX + stairW / 2 + 0.9;
+  mass(renderUp, colX, plinthH + floorH + 1.6, frontZ + frontDir * 0.15, 0.9, 3.2, 0.6);
+  // the railing of vertical bars across the frontage (the top of the flight, behind it)
+  {
+    const railY = plinthH + floorH + 1.05;
+    for (let i = 0; i <= 22; i++) {
+      const rx = stairX - stairW / 2 + (stairW * i) / 22;
+      box(steelMat, rx, railY, frontZ + frontDir * 0.42, 0.035, 1.05, 0.035);
+    }
+    for (const dy of [0.0, 1.0]) {
+      box(steelMat, stairX, railY + dy - 0.5, frontZ + frontDir * 0.42, stairW, 0.045, 0.045);
+    }
+  }
+  // the door onto the landing: a solid boarded grille in a rendered reveal
+  box(renderUp, stairX, plinthH + floorH + 1.1, frontZ + frontDir * 0.08, 1.5, 2.4, 0.20);
+  box(new THREE.MeshStandardMaterial({ color: 0x6a6154, roughness: 0.85 }),
+    stairX, plinthH + floorH + 1.05, frontZ + frontDir * 0.20, 1.24, 2.20, 0.06);
+  for (let i = 0; i < 9; i++) {
+    box(steelDarkMat, stairX - 0.55 + i * 0.14, plinthH + floorH + 1.05,
+      frontZ + frontDir * 0.24, 0.03, 2.16, 0.03);
+  }
+
+  // ---- twin steel rails up both sides of the flight, with vertical infill
+  for (const sgn of [-1, 1]) {
+    const rx = stairX + sgn * (stairW / 2 + 0.06);
+    // posts every ~0.9 m, following the slope
+    const nPost = 7;
+    for (let q = 0; q <= nPost; q++) {
+      const t = q / nPost;
       const yy = plinthH + 0.95 + (floorH - 0.95) * t;
-      const zz = frontZ + frontDir * (stairProj - stairProj * t + 0.1);
-      box(steelMat, rx, yy, zz, 0.05, 0.05, 0.05);
+      const zz = frontZ + frontDir * (stairProj - stairProj * t + 0.06);
+      box(steelMat, rx, yy, zz, 0.045, 1.0, 0.045);
     }
-    // the sloping top rail, drawn as short segments so it can follow the flight
-    for (let k = 0; k < 6; k++) {
-      const t0 = k / 6, t1 = (k + 1) / 6;
-      const y0r = plinthH + 1.05 + (floorH - 1.05) * t0;
-      const y1r = plinthH + 1.05 + (floorH - 1.05) * t1;
-      const z0r = frontZ + frontDir * (stairProj - stairProj * t0 + 0.1);
-      const z1r = frontZ + frontDir * (stairProj - stairProj * t1 + 0.1);
-      const len = Math.hypot(z1r - z0r, y1r - y0r);
-      const g = unitBox(steelMat).clone();
-      g.scale(0.05, 0.05, len);
-      const midY = (y0r + y1r) / 2, midZ = (z0r + z1r) / 2;
-      g.rotateX(Math.atan2(y1r - y0r, Math.abs(z1r - z0r)) * (frontDir < 0 ? -1 : 1)
-        * (Math.abs(z1r - z0r) > 1e-6 ? 1 : 1));
-      b.add(g, rx, midY, midZ);
+    // twin sloping rails, drawn as short segments so they follow the flight
+    for (let q = 0; q < nPost; q++) {
+      const t0 = q / nPost, t1 = (q + 1) / nPost;
+      for (const lift of [0.48, 0.96]) {
+        const y0r = plinthH + lift + (floorH - 0.95) * t0;
+        const y1r = plinthH + lift + (floorH - 0.95) * t1;
+        const z0r = frontZ + frontDir * (stairProj - stairProj * t0 + 0.06);
+        const z1r = frontZ + frontDir * (stairProj - stairProj * t1 + 0.06);
+        const len = Math.hypot(z1r - z0r, y1r - y0r);
+        const g = unitBox(steelMat).clone();
+        g.scale(0.035, 0.035, len);
+        g.rotateX(-Math.atan2(y1r - y0r, Math.abs(z1r - z0r)));
+        b.add(g, rx, (y0r + y1r) / 2, (z0r + z1r) / 2);
+      }
+    }
+    // vertical infill bars
+    for (let q = 1; q < 18; q++) {
+      const t = q / 18;
+      const yy = plinthH + 0.95 + (floorH - 0.95) * t + 0.48;
+      const zz = frontZ + frontDir * (stairProj - stairProj * t + 0.06);
+      box(steelMat, rx, yy, zz, 0.02, 0.90, 0.02);
     }
   }
-  // fire-hose cabinet and a notice board beside the stair, as at f012
-  box(new THREE.MeshStandardMaterial({ color: 0x9a2b22, roughness: 0.8 }),
-    stairX + stairW / 2 + 0.55, plinthH + 1.35, frontZ + frontDir * 0.16, 0.55, 0.75, 0.18);
+
+  // ---- the low parapet stub on the right, and the loose bamboo pole at the foot
+  mass(renderUp, stairX + stairW / 2 + 1.1, plinthH + 0.45,
+    frontZ + frontDir * (stairProj * 0.62), 0.22, 0.90, stairProj * 0.55);
+  {
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.035, 0.035, stairW + 0.9, 6),
+      new THREE.MeshStandardMaterial({ color: 0xc8b47a, roughness: 0.9 })
+    );
+    pole.rotation.z = Math.PI / 2;
+    pole.position.set(stairX, 0.42, frontZ + frontDir * (stairProj - 0.4));
+    group.add(pole);
+  }
+
+  // ---- the storey sign: a small white plate on the wall by the foot of the flight
+  const storeyPlaque = new THREE.Mesh(
+    new THREE.BoxGeometry(0.55, 0.32, 0.03),
+    new THREE.MeshStandardMaterial({ color: 0xf2f0e8, roughness: 0.8 })
+  );
+  storeyPlaque.position.set(stairX - stairW / 2 - 0.65, plinthH + 1.35, frontZ + frontDir * 0.10);
+  group.add(storeyPlaque);
 
   /* --------------------------------------------------------------- the roof */
   mass(slabMat, cx, topY + 0.10, cz, W + 0.2, 0.20, D + 0.2);
@@ -575,6 +745,16 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   sign.position.set(stairX + stairW / 2 + 1.5, plinthH + 1.9, frontZ + frontDir * 0.10);
   sign.castShadow = true;
   group.add(sign);
+
+  /* ------------------------------------------------------------ the internal stair
+   * The external flight lands on the first floor; this is the building's own stair, and
+   * without it four storeys would have no way up. See the note above the entrance. */
+  buildInternalStair(group, {
+    x: stairX, z: 1.9, frontZ, frontDir, bay: step,
+    plinthH, floorH, floors, D, materials: {
+      tread: slabMat, steel: steelMat, render: renderUp, dark: darkMat
+    }
+  });
 
   /* ------------------------------------------------------- flush the bakery */
   b.build(group);
