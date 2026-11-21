@@ -30,10 +30,43 @@ export interface GateSpec2026 {
   pos: [number, number];
 }
 
+/**
+ * THE WEST BLOCK: ONE SOURCE OF TRUTH.
+ *
+ * Everything west of centre — the boundary wall, the college road, the forecourt inside
+ * the gate and the highway outside it — has to agree on the same few numbers, and they had
+ * been repeated as literals in four files. They are named here instead, and every builder
+ * imports them.
+ *
+ * WHY THE NUMBERS CHANGED (2026-11-21)
+ * The user measured this against the 360 footage and found the whole west side too tight:
+ *  1. the gap between the boundary wall and Vishwakarma Bhawan is wider in reality than in
+ *     the model, and there is a row of trees in it;
+ *  2. a bank block has to be built there (their earlier scope decision, and it is a real
+ *     building in the footage) and it does not fit — so the road and the wall move further
+ *     west to make room, and the building itself is NOT placed yet;
+ *  3. the distance between Shri Krishna Bhawan and Vishwakarma Bhawan is larger in reality.
+ * All three are the same fix, because both buildings' west faces are already at x = -150 and
+ * moving the wall/road is what changes both gaps.
+ */
+export const WEST = {
+  /** Inside face of the west boundary wall. Was -173. */
+  wallX: -191,
+  /** College road (the "right-hand west road") west and east edges. Was -186.5 .. -172.5. */
+  roadWestX: -189.5,
+  roadEastX: -178.6,
+  /** NH-44 carriageway centre. Was -196. */
+  highwayX: -215,
+  /** Metro viaduct centreline. Was -205. */
+  metroX: -228,
+  /** Trees + lawn run from the wall to this x, i.e. the campus forecourt inside the wall. */
+  forecourtToX: -173
+} as const;
+
 export const VERIFIED_GATES: GateSpec2026[] = [
-  { id: 'G1', name: 'YMCA MOB Golden Jubilee Main Gate (NH-44)', pos: [-173, -24] },
-  { id: 'G2', name: 'Gate No. 2 — SW Exit Gate & Kirloskar Genset', pos: [-170, 86] },
-  { id: 'G3', name: 'Gate No. 3 — North-East Sector-6 Exit Gate', pos: [164, -122] },
+  { id: 'G1', name: 'YMCA MOB Golden Jubilee Main Gate (NH-44)', pos: [-191, -24] },
+  { id: 'G2', name: 'Gate No. 2 — SW Exit Gate & Kirloskar Genset', pos: [-191, 86] },
+  { id: 'G3', name: 'Gate No. 3 — North-East Sector-6 Exit Gate', pos: [164, -120] },
   { id: 'G4', name: 'Girls Hostel Compound Security Gate', pos: [92, 56] }
 ];
 

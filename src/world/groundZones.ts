@@ -9,7 +9,7 @@
  */
 export type ZoneRect = [number, number, number, number];
 
-export type ZoneKind = 'earth' | 'paver' | 'concrete';
+export type ZoneKind = 'earth' | 'paver' | 'concrete' | 'lawn';
 
 export interface GroundZone {
   kind: ZoneKind;
@@ -46,7 +46,8 @@ export const GROUND_ZONES: GroundZone[] = [
   { kind: 'paver', rect: [-14, 76, 30, 99], label: 'C.V. Raman forecourt' },
 
   // ---- Grey concrete (vehicle aprons, measured rgb(142,139,138))
-  { kind: 'concrete', rect: [-186, -34, -160, -14], label: 'Gate 1 entrance plaza' },
+  // Gate 1's plaza follows the gate, which moved 18 m west with the boundary wall.
+  { kind: 'concrete', rect: [-204, -34, -178, -14], label: 'Gate 1 entrance plaza' },
   { kind: 'concrete', rect: [-152, -6, -128, 24], label: 'cafeteria forecourt' },
   // Aprons round the real buildings in this corner: the IOB block (z 40..55), Vishwakarma
   // Bhawan (z 57..72), the T&P cell (z 91..102) and the CCSD workshop block (z 88..101).
@@ -62,5 +63,21 @@ export const GROUND_ZONES: GroundZone[] = [
   { kind: 'paver', rect: [-150, 55, -118, 57], label: 'Vishwakarma south margin' },
   { kind: 'paver', rect: [-150, 72, -118, 74.5], label: 'Vishwakarma north margin' },
   { kind: 'concrete', rect: [34, -20, 92, 20], label: 'east courtyard apron' },
-  { kind: 'concrete', rect: [-72, 76, 34, 82], label: 'Mechanical forecourt' }
+  { kind: 'concrete', rect: [-72, 76, 34, 82], label: 'Mechanical forecourt' },
+
+  /* ---- The widened west forecourt.
+   *
+   * The wall is now at WEST.wallX = -191 and the college road at -189.5..-178.6, which turns
+   * the strip between the road and the west faces of Shri Krishna Bhawan and Vishwakarma
+   * Bhawan (both at x = -150) into 28 m instead of 23 m, and strips 5 m off the west edge.
+   * The footage of this edge is grass with a row of mature trees at the wall foot, so it is
+   * zoned lawn, not paving — the trees themselves go in through campusPlanting.
+   *
+   * The band from z 38 to 104 is left ALONE: it is the compacted-earth compound above. This
+   * is also where a bank block will eventually go (user's scope decision: reserve the space,
+   * build nothing yet), so nothing here should look finished. */
+  { kind: 'lawn', rect: [-178.6, -120, -173, 114.5], label: 'west verge inside the road' },
+  { kind: 'lawn', rect: [-173, -124, -150, 40], label: 'west forecourt lawn north of the compound' },
+  // 2 m verge between the wall and the road, so the wall foot is grass not tarmac.
+  { kind: 'lawn', rect: [-191, -120, -189.5, 114.5], label: 'west wall verge' }
 ];

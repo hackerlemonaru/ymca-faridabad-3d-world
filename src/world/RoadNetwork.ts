@@ -4,6 +4,7 @@ import { WalkableWorldPhysics } from './WalkableWorldPhysics';
 import { VegetationLibrary } from './VegetationLibrary';
 import { Rect, rectsOverlap, subtractRects } from './rectMath';
 import { makeCamberedSlab, makeGutterStrip } from './SurfaceDetail';
+import { WEST } from '../config/campus2026';
 
 export type RoadSurface = 'asphalt' | 'paver' | 'concrete';
 
@@ -45,7 +46,9 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'main_avenue',
     name: 'Main Campus Avenue (Gate 1 → Gate 3)',
-    rect: [-182, -28.1, 166, -19.9],
+    // West end follows WEST.wallX: the avenue now starts outside the gate rather than
+    // inside the wall, because the gate itself moved 18 m west with the boundary.
+    rect: [-200, -28.1, 166, -19.9],
     surface: 'asphalt',
     centreLine: true,
     kerbs: ['north', 'south'],
@@ -70,7 +73,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     // sit further aside; east edge has gone -158.5 -> -166.5 -> -172.5 so the bank (west
     // wall x = -150) now keeps a 22.5 m setback instead of 8.5 m, and Vishwakarma gets the
     // same. Neither building moved.
-    rect: [-186.5, -20, -172.5, 110.5],
+    rect: [WEST.roadWestX, -20, WEST.roadEastX, 110.5],
     surface: 'concrete',
     kerbs: ['west'],
     footpathW: 1.7,
@@ -91,7 +94,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
      * is the approach the footage walks in on. */
     id: 'bank_approach',
     name: 'Shri Krishna Bhawan Approach (from the west road)',
-    rect: [-160, 30.5, -150, 37.5],
+    rect: [-182, 30.5, -150, 37.5],
     surface: 'paver',
     kerbs: ['north', 'south'],
     footpathW: 1.6
@@ -108,7 +111,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
      * Gate 2 itself and the west road are untouched, so the drive still works. */
     id: 'gate2_drive',
     name: 'Gate 2 Exit Driveway (west road → Gate 2)',
-    rect: [-176, 81.6, -152, 87.4],
+    rect: [-194, 81.6, -152, 87.4],
     surface: 'asphalt',
     kerbs: ['north'],
     footpathW: 1.8,
@@ -117,7 +120,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'south_perimeter',
     name: 'South Perimeter Exit Road',
-    rect: [-165.5, 103, 167.5, 110.5],
+    rect: [-178, 103, 167.5, 110.5],
     surface: 'paver',
     centreLine: true,
     kerbs: ['north', 'south'],

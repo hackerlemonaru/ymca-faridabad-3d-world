@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { CAMPUS_LANDMARKS, assetUrl } from './config/assets';
-import { VERIFIED_BUILDINGS_2026, VERIFIED_GATES } from './config/campus2026';
+import { VERIFIED_BUILDINGS_2026, VERIFIED_GATES, WEST } from './config/campus2026';
 import { SoundFX } from './audio/SoundFX';
 import { MaterialLibrary } from './world/MaterialLibrary';
 import { PbrLibrary, retileScene, MATERIAL_TO_TEXTURE } from './world/PbrTextures';
@@ -425,11 +425,11 @@ async function bootstrap() {
       mmCtx.fillStyle = color;
       mmCtx.fillRect(p0x, p0y, Math.max(2, p1x - p0x), Math.max(2, p1y - p0y));
     };
-    drawRoadRect(-210, -132, -184, 122, '#334155'); // NH-44 Highway
-    drawRoadRect(-182, -28, 167, -20, '#94a3b8');   // Main Campus Avenue
-    drawRoadRect(-165, -20, -157, 110.5, '#cbd5e1'); // Right-Side West Exit Road -> Gate 2!
-    drawRoadRect(-175, 82, -84, 90, '#cbd5e1');      // Gate 2 / IOB Bank Driveway!
-    drawRoadRect(-165, 103, 167.5, 110.5, '#cbd5e1'); // Continuous South Perimeter Exit Road!
+    drawRoadRect(WEST.highwayX - 16, -132, WEST.highwayX + 16, 122, '#334155'); // NH-44 Highway
+    drawRoadRect(-200, -28, 167, -20, '#94a3b8');   // Main Campus Avenue
+    drawRoadRect(WEST.roadWestX, -20, WEST.roadEastX, 110.5, '#cbd5e1'); // Right-Side West Road -> Gate 2!
+    drawRoadRect(-193, 82, -84, 90, '#cbd5e1');      // Gate 2 driveway!
+    drawRoadRect(-178, 103, 167.5, 110.5, '#cbd5e1'); // Continuous South Perimeter Exit Road!
     drawRoadRect(160, -126, 167.5, 110.5, '#94a3b8'); // East Perimeter Exit Road -> Gate 3!
     drawRoadRect(-58, -20, -51, 78, '#64748b');       // Shakuntalam Road
     drawRoadRect(33, -82, 40.5, 103, '#64748b');      // LBS / Workshop Road
@@ -497,9 +497,9 @@ async function bootstrap() {
         return b.name;
       }
     }
-    if (x < -176) return 'NH-44 Mathura Road & Delhi Metro Violet Line';
-    if (x >= -166 && x <= -156 && z >= -20 && z <= 111) {
-      return 'West Perimeter Road (Gate 1 → IOB Bank → Gate 2 Exit)';
+    if (x < WEST.wallX) return 'NH-44 Mathura Road & Delhi Metro Violet Line';
+    if (x >= WEST.roadWestX && x <= WEST.roadEastX && z >= -20 && z <= 111) {
+      return 'West Perimeter Road (Gate 1 → Gate 2 Exit)';
     }
     if (z >= 102 && z <= 112 && x >= -165 && x <= 168) {
       return 'South Perimeter Exit Road (→ Gate No. 2)';

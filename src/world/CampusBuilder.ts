@@ -11,7 +11,7 @@ import { optimizeStaticScene } from './SceneOptimizer';
 import { GROUND_ZONES } from './groundZones';
 import { subtractRects, Rect } from './rectMath';
 import { VERIFIED_ROADS_2026 } from './RoadNetwork';
-import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
+import { VERIFIED_BUILDINGS_2026, WEST } from '../config/campus2026';
 import { buildShriKrishnaBhawan } from './buildings/ShriKrishnaBhawan';
 import { buildVishwakarmaBhawan } from './buildings/VishwakarmaBhawan';
 
@@ -126,10 +126,14 @@ export class CampusBuilder {
         } else if (z.kind === 'paver') {
           paverZone(piece);
           zoneWear(piece, { patch: 0.35, dust: 0.65 }, 0.9, 0.022);
-        } else {
+        } else if (z.kind === 'concrete') {
           concreteZone(piece);
           zoneWear(piece, { patch: 0.4, dust: 0.6 }, 0.9, 0.024);
         }
+        // 'lawn' zones draw nothing: they are the campus ground plane itself. They exist so
+        // the zone map stays exhaustive — every square metre of the west edge is accounted
+        // for, and a reviewer can see at a glance that nothing paved was lost when the wall
+        // moved.
       }
     }
 
@@ -238,24 +242,29 @@ export class CampusBuilder {
       this.kit.physics.addWallCenterSize(wall.position, new THREE.Vector3(sx, h, sz));
     };
 
-    // West Boundary Wall along NH-44 (Open at G1 Z=-34..-15 and G2 Z=81..91!)
-    addBoundarySegment(-173, -120, -173, -34.2);
-    addBoundarySegment(-173, -14.8, -173, 81.2);
-    addBoundarySegment(-173, 90.8, -173, 114.5);
+    /* West Boundary Wall along NH-44 (open at G1 z -34..-15 and G2 z 81..91).
+     *
+     * The wall sits at WEST.wallX = -191, moved 18 m west. Its inner face used to be 23 m
+     * from Vishwakarma Bhawan's west wall; the footage shows a much wider forecourt with a
+     * row of trees in it, and the road between the two had nowhere to go. Everything else on
+     * this edge — the road, the gates, the highway, the metro — moves with it. */
+    addBoundarySegment(WEST.wallX, -120, WEST.wallX, -34.2);
+    addBoundarySegment(WEST.wallX, -14.8, WEST.wallX, 81.2);
+    addBoundarySegment(WEST.wallX, 90.8, WEST.wallX, 114.5);
 
     // North Boundary Wall along Sector-6 North Road (Open at G3 NE Exit Gate X=159..168.5!)
-    addBoundarySegment(-173, -120, 159.0, -120);
+    addBoundarySegment(WEST.wallX, -120, 159.0, -120);
     addBoundarySegment(168.5, -120, 173, -120);
 
     // East Boundary Wall (Solid border with Anil Rubber & India Forge factories!)
     addBoundarySegment(173, -120, 173, 114.5);
 
     // South Boundary Wall (Cleanly outside the Z=103..110.5 South Perimeter Exit Road!)
-    addBoundarySegment(-173, 114.5, 173, 114.5);
+    addBoundarySegment(WEST.wallX, 114.5, 173, 114.5);
 
-    // --- GATE 1 (G1): YMCA MOB GOLDEN JUBILEE SANDSTONE MONUMENT GATE (-173, -24, Photo 01_golden_jubilee!) ---
+    // --- GATE 1 (G1): YMCA MOB GOLDEN JUBILEE SANDSTONE MONUMENT GATE (west wall, Photo 01_golden_jubilee!) ---
     const g1 = new THREE.Group();
-    g1.position.set(-173, 0, -24);
+    g1.position.set(WEST.wallX, 0, -24);
     root.add(g1);
 
     for (const [zOff, wZ] of [[-9.4, 1.4], [-4.8, 1.5], [4.8, 1.5], [9.4, 1.4]]) {
@@ -264,7 +273,7 @@ export class CampusBuilder {
       pier.castShadow = true;
       g1.add(pier);
       this.kit.physics.addWallCenterSize(
-        new THREE.Vector3(-173, 3.2, -24 + zOff),
+        new THREE.Vector3(WEST.wallX, 3.2, -24 + zOff),
         new THREE.Vector3(2.3, 6.4, wZ)
       );
     }
@@ -332,17 +341,17 @@ export class CampusBuilder {
         '#164187'
       )
     );
-    rightRoadSign.position.set(-165.4, 2.05, -18.2);
+    rightRoadSign.position.set(-175.4, 2.05, -18.2);
     const rPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 8), mats.darkSteel);
-    rPost.position.set(-165.4, 1.1, -18.2);
+    rPost.position.set(-175.4, 1.1, -18.2);
     root.add(rightRoadSign, rPost);
 
-    // --- GATE 2 (G2): SW EXIT GATE + CREAM-AND-GREEN KIRLOSKAR SILENT GENERATOR (-170, 86, Photos 06 & 16_02!) ---
+    // --- GATE 2 (G2): SW EXIT GATE + CREAM-AND-GREEN KIRLOSKAR SILENT GENERATOR (west wall z 86, Photos 06 & 16_02!) ---
     for (const zOff of [-4.4, 4.4]) {
       const p2 = new THREE.Mesh(new THREE.BoxGeometry(1.15, 3.2, 1.15), mats.sandstoneGate);
-      p2.position.set(-173, 1.6, 86 + zOff);
+      p2.position.set(WEST.wallX, 1.6, 86 + zOff);
       const leaf = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.4, 0.08), mats.chromeMetal);
-      leaf.position.set(-171.2, 1.25, 86 + zOff * 0.88);
+      leaf.position.set(WEST.wallX + 1.8, 1.25, 86 + zOff * 0.88);
       root.add(p2, leaf);
     }
     // Photo 06 & 16_02: Cream-white Kirloskar silent generator with green stripe on North curb inside Gate 2!
@@ -1799,12 +1808,12 @@ export class CampusBuilder {
     //    so the whole west edge is built in one place.
     const nhRoad = new THREE.Mesh(new THREE.PlaneGeometry(32, 820), mats.roadAsphalt);
     nhRoad.rotation.x = -Math.PI * 0.5;
-    nhRoad.position.set(-196, 0.01, -20);
+    nhRoad.position.set(WEST.highwayX, 0.01, -20);
     nhRoad.receiveShadow = true;
     root.add(nhRoad);
 
     const median = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 820), mats.concreteRoadSlab);
-    median.position.set(-196, 0.325, -20);
+    median.position.set(WEST.highwayX, 0.325, -20);
     root.add(median);
 
     // B. Sector-6 North Road in front of the residential band.

@@ -1,5 +1,5 @@
 import { TreePlacement, TreeSpecies } from './VegetationLibrary';
-import { VERIFIED_BUILDINGS_2026 } from '../config/campus2026';
+import { VERIFIED_BUILDINGS_2026, WEST } from '../config/campus2026';
 import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 
 /** Every carriageway a tree must never stand in, taken from the one road table. */
@@ -185,6 +185,39 @@ export function buildCampusPlanting(): TreePlacement[] {
     });
   }
 
+  /* 11b) THE WALL ROW.
+   *
+   * The footage of the west edge shows mature trees standing right at the foot of the
+   * boundary wall, inside it, canopy overhanging the road. With the wall moved out to
+   * WEST.wallX that row now has 30 m of forecourt to stand in, which is what the user's
+   * screenshot was asking for — the gap between the wall and the buildings, filled the way
+   * the real one is. Deliberately irregular in spacing and scale.
+   */
+  for (let z = -112; z <= 106; z += 11) {
+    const jx = (rnd(z * 1.7) - 0.5) * 2.4;
+    const jz = (rnd(z * 2.3) - 0.5) * 3.0;
+    const species: TreeSpecies =
+      rnd(z * 3.1) > 0.72 ? 'gulmohar' : rnd(z * 5.9) > 0.45 ? 'neem' : 'peepal';
+    placements.push({
+      x: WEST.wallX + 3.4 + jx,
+      z: z + jz,
+      species,
+      scale: 1.0 + rnd(z * 7.1) * 0.65,
+      rotation: rnd(z * 9.3) * Math.PI * 2
+    });
+  }
+  // A second, thinner line 8 m further in, so the row reads as a belt rather than a fence.
+  for (let z = -104; z <= 100; z += 17) {
+    if (rnd(z * 4.9) > 0.72) continue;
+    placements.push({
+      x: WEST.wallX + 11.5 + (rnd(z * 6.3) - 0.5) * 4,
+      z: z + (rnd(z * 8.1) - 0.5) * 5,
+      species: rnd(z * 2.7) > 0.5 ? 'peepal' : 'neem',
+      scale: 0.95 + rnd(z * 3.3) * 0.5,
+      rotation: rnd(z * 4.1) * Math.PI * 2
+    });
+  }
+
   /* 12) THE DENSE PASS.
    *
    * Everything above is authored: an avenue here, a grove there, a garden bed. Together it
@@ -203,7 +236,9 @@ export function buildCampusPlanting(): TreePlacement[] {
     [-160, -114, -4, -34],   // sports ground + running track
     [-118, -104, -4, -96],   // basketball / volleyball courts
     [-30, -34, 20, 4],       // Lal Chowk paved courtyard
-    [-176, -30, -160, 92]    // west perimeter road corridor and its verges
+    // The college road moved 16.5 m west with the boundary wall, so its corridor and verges
+    // are re-cut; the strip east of it is now forecourt lawn and planting land.
+    [WEST.roadWestX - 4, -30, WEST.roadEastX + 2.5, 92]
   ];
   const taken: Array<[number, number]> = placements.map((p) => [p.x, p.z]);
   const MIN_SEP = 7.0;
@@ -218,7 +253,7 @@ export function buildCampusPlanting(): TreePlacement[] {
   const speciesMix: TreeSpecies[] = ['peepal', 'neem', 'neem', 'peepal', 'gulmohar', 'ashoka'];
   let added = 0;
   for (let i = 0; i < 2600 && added < 430; i++) {
-    const x = -168 + rnd(i * 2.71 + 11.3) * 340;
+    const x = WEST.wallX + 3 + rnd(i * 2.71 + 11.3) * 360;
     const z = -130 + rnd(i * 3.97 + 23.9) * 258;
     // Keep a little distance off paved edges so trunks do not clip kerbs or walls.
     if (insideRoad(x, z, 2.2)) continue;

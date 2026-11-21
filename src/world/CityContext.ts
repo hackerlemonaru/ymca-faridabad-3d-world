@@ -24,6 +24,7 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from './MaterialLibrary';
 import type { WalkableWorldPhysics } from './WalkableWorldPhysics';
+import { WEST } from '../config/campus2026';
 import type { VegetationLibrary, TreePlacement, TreeSpecies } from './VegetationLibrary';
 
 /** Deterministic 0..1 hash so the city is identical on every run. */
@@ -158,7 +159,7 @@ export class CityContext {
       const r2 = rnd(k, 9);
       const h = 9 + r1 * 9;
       this.addPlot(
-        { x: -238 - r2 * 6, z, w: 12 + r1 * 4, d: 16 + r2 * 8, h,
+        { x: WEST.highwayX - 42 - r2 * 6, z, w: 12 + r1 * 4, d: 16 + r2 * 8, h,
           rotY: Math.PI * 0.5, body: bodies[k % bodies.length],
           roof: roofFinishes[(k + 1) % roofFinishes.length] },
         true, true
@@ -190,7 +191,7 @@ export class CityContext {
     const species: TreeSpecies[] = ['neem', 'peepal', 'gulmohar', 'ashoka'];
 
     // Avenue trees along every north-south street, on both kerbs.
-    for (let x = -180; x <= 320; x += 62) {
+    for (let x = WEST.wallX + 11; x <= 320; x += 62) {
       for (const side of [-6.5, 6.5]) {
         for (let z = -230; z <= -110; z += 11) {
           if (rnd(x * 3 + z, 31) > 0.72) continue;
@@ -206,7 +207,7 @@ export class CityContext {
     }
 
     // Trees inside the residential plots -- every second back garden, plus front verges.
-    for (let x = -170; x < 275; x += 9.5) {
+    for (let x = WEST.wallX + 21; x < 275; x += 9.5) {
       for (const z of [-140, -163, -192, -225]) {
         if (rnd(x * 1.7 + z, 39) > 0.62) continue;
         placements.push({ x: x + (rnd(x, 40) - 0.5) * 5, z: z + 7 + rnd(z, 41) * 4,
@@ -216,8 +217,10 @@ export class CityContext {
     }
 
     // A scrub belt between the campus wall and the highway, and along the east works.
+    // Scrub belt in the gap between the campus wall and the highway barrier. Both sides of
+    // that gap moved west, so it is generated from WEST.wallX rather than from old literals.
     for (let z = -140; z <= 130; z += 6) {
-      placements.push({ x: -172 - rnd(z, 45) * 8, z, species: 'peepal',
+      placements.push({ x: WEST.wallX - 1.5 - rnd(z, 45) * 6, z, species: 'peepal',
                         scale: 0.9 + rnd(z, 46) * 0.6, rotation: rnd(z, 47) * 6.28 });
     }
     for (let z = -120; z <= 130; z += 7) {
@@ -257,7 +260,7 @@ export class CityContext {
         const x = Math.cos(ang) * r + 20;
         const z = Math.sin(ang) * r + 10;
         // Leave the western highway corridor and the metro line clear.
-        if (x < -186 && x > -230) continue;
+        if (x < WEST.highwayX + 12 && x > WEST.highwayX - 16) continue;
         const w = 22 + rnd(i, 53) * 44;
         const d = 20 + rnd(i, 54) * 38;
         // Lower on average, with the occasional taller block: a skyline, not a dice roll.
@@ -324,7 +327,7 @@ export class CityContext {
       g.add(m);
     };
     // north-south streets across the north residential band and the south industrial band
-    for (let x = -180; x <= 320; x += 62) {
+    for (let x = WEST.wallX + 11; x <= 320; x += 62) {
       line(9, 120, x, -170, 0);
       line(9, 150, x, 210, 0);
     }
@@ -564,7 +567,7 @@ export class CityContext {
 
   private buildMetroLine(): void {
     const { root, mats } = this.opts;
-    const x = -205;
+    const x = WEST.metroX;
     const girder = new THREE.Mesh(new THREE.BoxGeometry(9.2, 1.85, 820), mats.concrete);
     girder.position.set(x, 8.9, -20);
     girder.castShadow = true;
@@ -588,7 +591,7 @@ export class CityContext {
 
     // Escorts Mujesar station: a long vault, not a blue box.
     const station = new THREE.Group();
-    station.position.set(x, 0, -205);
+    station.position.set(x, 0, 0);
     const platform = new THREE.Mesh(new THREE.BoxGeometry(21, 5.2, 92), mats.roofConcrete);
     platform.position.y = 12.2;
     station.add(platform);
