@@ -60,9 +60,22 @@ if (-not (Test-Path $cf)) {
 }
 $cfLog = Join-Path $Root "tunnel.log"
 if (Test-Path $cfLog) { Remove-Item $cfLog -Force }
-Start-Process -FilePath $cf `
-    -ArgumentList @("tunnel", "--url", "http://localhost:$Port", "--no-autoupdate", "> `"$cfLog`" 2>&1") `
-    -WorkingDirectory $Root -WindowStyle Hidden -RedirectStandardError $cfLog -RedirectStandardOutput (Join-Path $Root "tunnel.out.log") | Out-Null
+# NOTE: no ">" redirection in -ArgumentList. Start-Process does not run a shell, so the
+# redirect is passed to cloudflared as a literal argument and it exits immediately -- which
+# reads as a 530 at Cloudflare with a healthy-looking local server. Use the redirect
+# parameters, which Start-Process handles itself.
+# --protocol http2 --edge-ip-version 4 is not cosmetic. With the Cloudflare WARP adapter
+# present, cloudflared picks QUIC over the WARP IPv6 address and then never registers a
+# tunnel connection: the process stays alive, the URL is issued, and every request to it
+# returns HTTP 530. Forcing HTTP/2 over IPv4 connects.
+$cfArgs = @("tunnel", "--url", "http://localhost:$Port", "--no-autoupdate",
+            "--protocol", "http2", "--edge-ip-version", "4")
+# (a comment cannot sit inside a backtick-continued command: backtick + blank line ends the
+# statement and PowerShell then reads -ArgumentList as a new command.)
+Start-Process -FilePath $cf -ArgumentList $cfArgs `
+    -WorkingDirectory $Root -WindowStyle Hidden `
+    -RedirectStandardError $cfLog `
+    -RedirectStandardOutput (Join-Path $Root "tunnel.out.log") | Out-Null
 
 # the URL appears in the log within a few seconds; poll for it
 $public = $null
