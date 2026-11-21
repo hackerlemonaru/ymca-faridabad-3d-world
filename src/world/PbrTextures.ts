@@ -32,6 +32,43 @@ export interface PbrSet {
   normal?: THREE.Texture;
   rough?: THREE.Texture;
   tile_m: number;
+  /** Mean sRGB luma (0..1) of the scan's albedo, measured once at load. */
+  meanLuma: number;
+}
+
+/**
+ * Reference luma that every authored colour is calibrated against.
+ *
+ * The scans do not share an exposure: `plaster_white_02` averages ~0.94 luma,
+ * `painted_plaster_wall` ~0.45. A map multiplies the material colour, so with a 0.94
+ * scan an authored ivory (#d9d2bd) comes out at 0.90 -- indistinguishable from white.
+ * That is *why* colour edits looked like they did nothing even after the forced-white bug
+ * was removed. Dividing the authored colour by the scan's own mean luma (times this
+ * reference) makes every painted wall render at the colour we measured off the footage,
+ * whichever scan it borrowed its relief from.
+ */
+const REF_LUMA = 0.62;
+
+/** Average luma of an image, measured by drawing it into a 24x24 canvas. */
+function measureLuma(tex: THREE.Texture): number {
+  try {
+    const img = tex.image as (HTMLImageElement | ImageBitmap | undefined);
+    if (!img) return 0;
+    const c = document.createElement('canvas');
+    c.width = 24;
+    c.height = 24;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return 0;
+    ctx.drawImage(img as CanvasImageSource, 0, 0, 24, 24);
+    const d = ctx.getImageData(0, 0, 24, 24).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+    }
+    return sum / (d.length / 4);
+  } catch {
+    return 0;
+  }
 }
 
 /** Names must match the folders written by tools/texfetch.py. */
@@ -83,11 +120,11 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
    * no material colour could ever show. That is the root of "the campus looks like white
    * boxes", and of material tweaks making no visible difference. These take the scan's
    * geometry detail only and keep their own measured ivory/cream albedo. */
-  whitePlaster: '!plaster_fine',
-  creamPlaster: '!plaster_fine',
-  renderTan: 'plaster_worn',
+  whitePlaster: '#plaster_fine',
+  creamPlaster: '#plaster_fine',
+  renderTan: '#plaster_worn',
   redBrick: 'brick_weathered',
-  sandstoneGate: 'concrete_cast',
+  sandstoneGate: '#concrete_cast',
   concrete: 'concrete_cast',
   concreteRoadSlab: 'concrete_cast',
   wornApron: 'concrete_cast',
@@ -110,16 +147,16 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   concreteStepTread: 'concrete_cast',
   concreteStepNosing: 'concrete_cast',
   rubblePlinth: 'concrete_cast',
-  balconyBandTan: 'plaster_worn',
-  balconyBandMaroon: 'plaster_worn',
-  cafeteriaPeach: 'plaster_fine',
-  cvRamanPlum: 'plaster_worn',
-  lalithaTaupe: 'plaster_fine',
-  terracottaRoofSheet: 'metal_rusted',
-  workshopBlueSheet: 'metal_painted',
-  ivoryPlaster: '!plaster_fine',
-  sageTileClad: '!paver_slab',
-  maroonTrim: '!plaster_worn'
+  balconyBandTan: '#plaster_worn',
+  balconyBandMaroon: '#plaster_worn',
+  cafeteriaPeach: '#plaster_fine',
+  cvRamanPlum: '#plaster_worn',
+  lalithaTaupe: '#plaster_fine',
+  terracottaRoofSheet: '#metal_rusted',
+  workshopBlueSheet: '#metal_painted',
+  ivoryPlaster: '#plaster_fine',
+  sageTileClad: '#paver_slab',
+  maroonTrim: '#plaster_worn'
 };
 
 export class PbrLibrary {
@@ -128,6 +165,8 @@ export class PbrLibrary {
   private maxAniso = 4;
   /** Materials this library successfully took over — used by the retile pass. */
   public readonly applied = new Set<THREE.Material>();
+  /** material -> the scan name it took, for `probe_pixels.py` and live inspection. */
+  public readonly appliedName: Map<THREE.Material, string> = new Map();
 
   constructor(renderer?: THREE.WebGLRenderer) {
     if (renderer) this.maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -169,7 +208,8 @@ export class PbrLibrary {
         albedo,
         normal: normal ?? undefined,
         rough: rough ?? undefined,
-        tile_m: TILE_M[name] ?? 2.0
+        tile_m: TILE_M[name] ?? 2.0,
+        meanLuma: measureLuma(albedo)
       });
       return true;
     });
@@ -194,6 +234,14 @@ export class PbrLibrary {
       keepMap = true;
       name = name.slice(1);
     }
+    // `#name` = the scan's albedo IS used, but multiplied by the material's authored colour.
+    // This is the right model for every painted surface: the scan carries the relief, the
+    // stains and the tonal variation; the authored hex carries what colour the wall was
+    // painted. Without it a near-white plaster scan renders the campus pure white again.
+    if (name.startsWith('#')) {
+      keepColor = true;
+      name = name.slice(1);
+    }
     const set = this.sets.get(name);
     if (!mat || !set) return false;
     const m = mat as THREE.MeshStandardMaterial;
@@ -215,11 +263,18 @@ export class PbrLibrary {
     // Painted elements (maroon window surrounds, doors, blue boards) want the scan's
     // surface detail but NOT its colour: the map multiplies the base colour, so the tint
     // survives. Unpainted surfaces go white, because the scan already carries the albedo.
-    if (!keepColor) m.color.setRGB(1, 1, 1);
+    if (!keepColor) {
+      m.color.setRGB(1, 1, 1);
+    } else if (set.meanLuma > 0.02) {
+      // Calibrate the authored colour against this scan's exposure (see REF_LUMA).
+      const f = THREE.MathUtils.clamp(REF_LUMA / set.meanLuma, 0.30, 2.4);
+      m.color.multiplyScalar(f);
+    }
     m.needsUpdate = true;
     m.userData.isTiling = true;
     m.userData.tileM = set.tile_m;
     this.applied.add(m);
+    this.appliedName.set(m, name);
     return true;
   }
 
@@ -237,8 +292,9 @@ export class PbrLibrary {
       if (!mesh.isMesh || !mesh.material) return;
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const mat of mats) {
-        const name = (mat.userData as Record<string, unknown>).pbrName as string | undefined;
-        if (!name) continue;
+        const raw = (mat.userData as Record<string, unknown>).pbrName as string | undefined;
+        if (!raw) continue;
+        const name = raw;
         const ud = mat.userData as Record<string, unknown>;
         const key = `${name}|${ud.pbrKeepColor ? 1 : 0}|${ud.pbrKeepMap ? 1 : 0}`;
         if (seen.get(mat) === key) continue;

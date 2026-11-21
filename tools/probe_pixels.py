@@ -105,7 +105,8 @@ async () => {
     const hex = '#' + m.color.getHexString();
     mats.set(hex, (mats.get(hex) || 0) + 1);
     const key = m.uuid;
-    const e = byMesh.get(key) || { hex, name: m.name || '(unnamed)', map: !!m.map,
+    const scan = w.pbr && w.pbr.appliedName ? w.pbr.appliedName.get(m) : null;
+    const e = byMesh.get(key) || { hex, name: (scan ? 'pbr:' + scan : (m.name || '(unnamed)')), map: !!m.map,
                                    nrm: !!m.normalMap, rgh: !!m.roughnessMap, n: 0 };
     e.n++;
     byMesh.set(key, e);
