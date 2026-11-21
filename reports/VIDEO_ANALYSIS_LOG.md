@@ -598,3 +598,61 @@ east planter put a hedge down the middle of it). The white lawn sliver at the co
 is gone. The paving is brick-on-edge with **dark 4-5 px joints and broad mottling**, tinted
 0.72 and tagged `!paver_aged` — the `!` matters, because without it the scan library
 forces the tint to white and the whole surface flattens to cream under this sun.
+
+## 2026-11-22 — full re-read of the 225 frames (both clips) and what it changed
+
+Both clips were re-boarded as contact sheets (every 30th frame, `p1` 55 frames,
+`p2` 170) and the walk re-read end to end instead of from single crops. Two things came
+out of it that the previous passes had wrong.
+
+### 1. The building's parts, in the order the walk passes them
+
+| frames | what it is | what it means for the model |
+|---|---|---|
+| p1 f001–f006 | the **white annexe**, single storey with a glazed corner and a black steel grating, teal/yellow panel on the corner | a small separate block on the west end, not part of the main mass |
+| p1 f007–f018 | **the court** from the west: brick-on-edge paving, yellow-ochre band, **black-and-white striped kerb** at the drive edge, low sitting wall, thin high-canopy trees | the court is long, planted both sides, and reads as a *street*, not a lawn |
+| p1 f019–f055, p2 f001–f060 | **the east end of the block**: rendered end wall with one big terracotta brick panel, a blank return, a dark grey two-lever wall hydrant, and the newel of the entrance stair | the end elevation is mostly plain render with a single brick panel — no windows |
+| p2 f061–f125 | **the entrance**: wide flight, wide landing, side columns, department board, turning door on the flank, thin steel rails | see the entrance rebuild note below |
+| p2 f126–f170 | **round the back and the far end**: rendered end wall, terracotta panels, a lean-to steel canopy over a service door, a low brick boundary wall to the west | the building is free-standing with a service side |
+
+### 2. The facade, measured properly this time
+
+- **One brick band per bay, under the window, from the slab up to the sill.** Everything
+  **above the window head is WHITE render** — not brick. The previous model had brick above
+  the head as well, which turned the elevation into a grid of brick tiles with windows
+  punched through it. This is the single biggest reason the building did not look like the
+  footage.
+- Window: about **2.4 × 1.7 m**, sill roughly **1.0 m** above the floor, head just under the
+  slab, almost the full bay width between the white piers.
+- The brick is a **terracotta red**: sampled off the clean panels it is **#8f5d52 / #a77668
+  / #87574f** (mean ≈ #94645a), with darker damp patches. Brick-to-plaster luminance ratio in
+  the frames is ≈ 0.49; the canvas was retuned until the render sat at ≈ 0.45 when compared
+  against the render's own white plaster (the whole scene renders darker than daylight video,
+  so matching the ratio is the only meaningful test).
+- Ground floor: recessed glazed run behind heavy grilles under the landing, brick spandrel
+  over it, grille bars vertical and close.
+- Every bay carries its AC condenser on the ledge, with a white drain pipe and a stain below.
+
+### 3. The entrance, re-read (this is what "stairs are in the centre and very well made" means)
+
+- It is a **centre feature on its own wide bay**, not a fire escape squeezed over one window.
+- The flight is a **single straight run of ~17 low dark-grey treads with pale nosings**, open
+  at both sides behind thin steel handrails — you can see the trees through it.
+- It lands on a **wide platform** that spans the entrance on **two square columns standing
+  clear of the wall**, with a **thick moulded concrete edge**, a thin steel rail round its
+  open sides, and the **department board** mounted under the slab.
+- It is entered from the **side**: the turning door is on one flank, in the shadow under the
+  slab, which is the way from the external flight into the internal stair.
+- At the foot: a bamboo pole laid across, and a green wheelie bin.
+
+## Layout decisions in the same pass
+
+- **Shakuntalam is back at its full 42 m (z 22..64).** Shortening it to 19 m to widen the
+  court was the wrong trade: it broke the hall (barrel vault, buttress rhythm, interior
+  courts) which is exactly the "you destroyed its structure" complaint. Reverted.
+- **The mechanical block is set back 5 m** (front face z 79 → 84, depth unchanged, now
+  z 84..102). The court between the two is now **41 m deep** and it is bought by the setback,
+  not by cutting the hall.
+- The court pulls back off the Shakuntalam road (COURT_X0 −49.3), the road now runs up to
+  z 66 and no longer crosses it, and there is a hard `NEVER_PLANT` box over the entrance so
+  no canopy can stand in front of the flight.
