@@ -95,58 +95,73 @@ function plasterMap(seed: number, exposure = 0): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   const r = (n: number) => rnd(n, seed);
 
-  // base: warm whitewash, already dirty by the time it is a year old
-  g.fillStyle = '#ddd8cd';
+  // base: warm whitewash. The wall in the footage is still mostly WHITE — the grime is in
+  // patches, not a wash over everything. This is the correction to the previous attempt,
+  // which stained every square metre and read as a grey curtain.
+  g.fillStyle = '#e3ded3';
   g.fillRect(0, 0, S, S);
 
-  // 1. broad grey wash — damp, algae and the general grubbiness of a hot climate
-  for (let i = 0; i < 170 + exposure * 220; i++) {
-    const v = 150 + r(i * 5.3) * 70;
-    g.fillStyle = `rgba(${v},${v - 3},${v - 10},${0.040 + exposure * 0.028})`;
+  // 1. broad tonal drift — damp and sun, at a scale bigger than the wall detail
+  for (let i = 0; i < 90 + exposure * 90; i++) {
+    const v = 190 + r(i * 5.3) * 55;
+    g.fillStyle = `rgba(${v},${v - 3},${v - 11},${0.05 + exposure * 0.03})`;
     g.beginPath();
     g.ellipse(r(i * 1.3) * S, r(i * 2.7) * S,
-      22 + r(i * 3.9) * 120, 14 + r(i * 7.1) * 90,
+      60 + r(i * 3.9) * 190, 40 + r(i * 7.1) * 130,
       r(i * 11.7) * Math.PI, 0, Math.PI * 2);
     g.fill();
   }
 
-  // 2. drip tracks. These are the vertical streaks that define the building in the
-  //    footage: every window head, every pipe and every band leaks and the wall below it
-  //    is stained for a metre and a half.
-  for (let i = 0; i < 110 + exposure * 170; i++) {
-    const x = r(i * 2.1) * S;
+  // 2. drip tracks. The real thing: a handful of long, soft, dirty runs, confined to a
+  //    few places on the wall, each with a wet-looking head and a long fade.
+  const tracks = 16 + Math.round(exposure * 16);
+  for (let i = 0; i < tracks; i++) {
+    // deliberately clumpy x positions: they come off window heads and pipes, so they
+    // happen in groups rather than evenly across the wall
+    const x = (r(i * 17.3) * r(i * 3.7)) * S;
     const top = r(i * 6.1) * S * 0.9;
-    const len = S * (0.18 + r(i * 8.9) * 0.7);
-    const dark = 84 + r(i * 9.7) * 58;
+    const len = S * (0.25 + r(i * 8.9) * 0.7);
+    const wide = 6 + r(i * 4.3) * 46;
+    const dark = 104 + r(i * 9.7) * 44;
     const grad = g.createLinearGradient(0, top, 0, top + len);
-    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.42 + exposure * 0.16})`);
-    grad.addColorStop(0.7, `rgba(${dark + 18},${dark + 12},${dark},0.10)`);
-    grad.addColorStop(1, 'rgba(200,196,186,0)');
+    grad.addColorStop(0, `rgba(${dark},${dark - 4},${dark - 12},${0.16 + exposure * 0.07})`);
+    grad.addColorStop(0.35, `rgba(${dark + 26},${dark + 20},${dark + 6},${0.10 + exposure * 0.05})`);
+    grad.addColorStop(1, 'rgba(214,209,198,0)');
     g.fillStyle = grad;
-    g.fillRect(x, top, 2 + r(i * 4.3) * 11, len);
+    g.fillRect(x, top, wide, len);
+    // a thinner, darker core in the middle of each run
+    const g2 = g.createLinearGradient(0, top, 0, top + len * 0.7);
+    g2.addColorStop(0, `rgba(${dark - 20},${dark - 22},${dark - 26},${0.14 + exposure * 0.06})`);
+    g2.addColorStop(1, 'rgba(200,196,186,0)');
+    g.fillStyle = g2;
+    g.fillRect(x + wide * 0.3, top, Math.max(2, wide * 0.18), len * 0.7);
   }
 
-  // 3. black damp rising off the ground, and the algae that comes with it
+  // 3. black damp and algae, rising from grade — only on the lower walls and the plinth
   if (exposure > 0) {
-    const h = S * (0.16 + exposure * 0.10);
+    const h = S * (0.10 + exposure * 0.12);
     const grad = g.createLinearGradient(0, S, 0, S - h);
-    grad.addColorStop(0, `rgba(28,30,26,${0.30 + exposure * 0.20})`);
-    grad.addColorStop(0.45, `rgba(58,58,50,${0.14 + exposure * 0.10})`);
+    grad.addColorStop(0, `rgba(30,33,27,${0.22 + exposure * 0.22})`);
+    grad.addColorStop(0.5, `rgba(70,70,60,${0.10 + exposure * 0.10})`);
     grad.addColorStop(1, 'rgba(90,88,78,0)');
     g.fillStyle = grad;
     g.fillRect(0, S - h, S, h);
-    for (let i = 0; i < 40 + exposure * 70; i++) {
-      const x = r(i * 3.7) * S;
-      const hh = S * (0.04 + r(i * 5.1) * 0.16);
-      g.fillStyle = `rgba(${40 + r(i * 7.7) * 40},${46 + r(i * 2.9) * 40},${38},0.16)`;
-      g.fillRect(x, S - hh, 3 + r(i * 9.1) * 16, hh);
-    }
   }
 
-  // 4. grain: plaster is not flat at 512 mm
-  for (let i = 0; i < 2400; i++) {
-    const v = 190 + r(i * 1.7) * 60;
-    g.fillStyle = `rgba(${v},${v - 2},${v - 8},0.05)`;
+  // 4. spatter and scuffs at hand height: a low, mottled band
+  for (let i = 0; i < 260 + exposure * 320; i++) {
+    const y = S * (0.62 + r(i * 7.7) * 0.38);
+    const v = 120 + r(i * 8.8) * 90;
+    g.fillStyle = `rgba(${v},${v - 4},${v - 14},${0.05 + exposure * 0.05})`;
+    g.beginPath();
+    g.ellipse(r(i * 1.9) * S, y, 4 + r(i * 2.8) * 26, 3 + r(i * 5.1) * 12, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  // 5. grain
+  for (let i = 0; i < 2000; i++) {
+    const v = 196 + r(i * 1.7) * 55;
+    g.fillStyle = `rgba(${v},${v - 2},${v - 8},0.04)`;
     g.fillRect(r(i * 3.1) * S, r(i * 4.7) * S, 1 + r(i * 5.5) * 3, 1 + r(i * 6.3) * 3);
   }
 
@@ -187,9 +202,9 @@ function plinthMap(seed: number): THREE.CanvasTexture {
     g.fill();
   }
   // spatter from the ground
-  for (let i = 0; i < 700; i++) {
+  for (let i = 0; i < 260; i++) {
     const y = S * (0.55 + r(i * 7.7) * 0.45);
-    g.fillStyle = `rgba(${44 + r(i * 8.8) * 50},${42 + r(i * 9.9) * 44},${34},0.35)`;
+    g.fillStyle = `rgba(${44 + r(i * 8.8) * 50},${42 + r(i * 9.9) * 44},${34},0.22)`;
     g.beginPath();
     g.arc(r(i * 1.9) * S, y, 1 + r(i * 2.8) * 5, 0, Math.PI * 2);
     g.fill();
@@ -509,8 +524,9 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   plinthMat.userData.pbrKeepMap = true;
   // '!' = relief only, so the authored cement grey survives.
   cementMat.userData.pbrName = '!concrete_cast';
-  frameMat.userData.pbrName = 'metal_painted';
-  frameMat.userData.pbrKeepColor = true;
+  // '!' = take the scan's relief, keep the authored khaki. Without the prefix the
+  // painted-metal scan's rust blotches multiply onto the frames as orange patches.
+  frameMat.userData.pbrName = '!metal_painted';
   copingMat.userData.pbrName = 'plaster_fine';
   copingMat.userData.pbrKeepColor = true;
   graniteMat.userData.pbrName = 'granite';
@@ -529,7 +545,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   ) => {
     const g = unitBox(mat).clone();
     g.scale(w, h, d);
-    worldUV(g, w, h, d, 2.5);
+    worldUV(g, w, h, d, 3.4);
     b.add(g, x, y, z, ry);
   };
   /** A box given its own material instance that is NOT shared (textured masses). */
@@ -540,7 +556,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   ) => {
     const g = new THREE.BoxGeometry(w, h, d);
     g.userData.material = mat;
-    worldUV(g, w, h, d, 2.5);
+    worldUV(g, w, h, d, 3.4);
     b.add(g, x, y, z);
   };
 
