@@ -57,7 +57,11 @@ def blocks():
 JS = """
 async (s) => {
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera, THREE = w.THREE;
-  cam.fov = 30; cam.updateProjectionMatrix();
+  // Fit the requested square: halfHeight = Y * tan(fov/2) = SPAN/2
+  const halfV = s.span * 0.5;
+  cam.fov = 2 * Math.atan(halfV / s.y) * 180 / Math.PI;
+  cam.aspect = s.w / s.h;
+  cam.updateProjectionMatrix();
   cam.position.set(s.cx, s.y, s.cz + 0.01);
   cam.lookAt(s.cx, 0, s.cz);
   cam.updateMatrixWorld(true);
@@ -76,28 +80,10 @@ async (s) => {
   for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   ctx.putImageData(img, 0, 0);
 
-  // Raycast the same frame to recover, per pixel block, the world position it shows.
-  const targets = [];
-  w.scene.traverseVisible((o) => { if (o.isMesh || o.isInstancedMesh) targets.push(o); });
-  const rc = new THREE.Raycaster(); rc.far = 4000;
-  const pts = [];
-  const gx = 40, gy = 28;
-  for (let iy = 0; iy < gy; iy++) {
-    for (let ix = 0; ix < gx; ix++) {
-      const ux = (ix + 0.5) / gx, uy = (iy + 0.5) / gy;
-      rc.setFromCamera(new THREE.Vector2(ux * 2 - 1, -(uy * 2 - 1)), cam);
-      const h = rc.intersectObjects(targets, false);
-      if (!h.length) continue;
-      pts.push({ ux, uy, x: h[0].point.x, z: h[0].point.z, y: h[0].point.y });
-    }
-  }
-  // world-per-pixel scale, read off the ground plane: project two known screen points
-  const p0 = new THREE.Vector3(s.cx - 10, 0, s.cz), p1 = new THREE.Vector3(s.cx + 10, 0, s.cz);
-  p0.project(cam); p1.project(cam);
-  const sx = Math.abs(p1.x - p0.x) / 2; // ndc per metre
-  return { png: cv.toDataURL('image/png'), W, H, ndcPerMetre: sx, pts };
+  return { png: cv.toDataURL('image/png'), W, H, fov: cam.fov, aspect: cam.aspect };
 }
 """
+
 
 
 def main() -> int:
@@ -112,43 +98,22 @@ def main() -> int:
         p.wait_for_function(
             "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
             timeout=240000)
-        out = p.evaluate(JS, {"cx": CX, "cz": CZ, "y": Y})
+        out = p.evaluate(JS, {"cx": CX, "cz": CZ, "y": Y, "span": SPAN, "w": W, "h": H})
         raw = Image.open(__import__("io").BytesIO(base64.b64decode(out["png"].split(",", 1)[1]))).convert("RGB")
         b.close()
 
-    # world -> pixel, using the measured ndcPerMetre at the ground plane
-    def to_px(x: float, z: float) -> tuple[float, float]:
-        # camera looks straight down; screen centre is (CX, CZ)
-        s = (W * 0.5 * out["ndcPerMetre"])
-        return (W * 0.5 + (x - CX) * s / (W * 0.5) * (W * 0.5) / (1) * 1, 0)
-
-    # Simpler and exact enough: derive px/metre from a hit pair near the centre.
-    pts = out["pts"]
-    if pts:
-        a = min(pts, key=lambda q: (q["x"] - CX) ** 2 + (q["z"] - CZ) ** 2)
-        bpt = max(pts, key=lambda q: (q["x"] - CX) ** 2 + (q["z"] - CZ) ** 2)
-        px_a = (a["ux"] * W, a["uy"] * H)
-        px_b = (bpt["ux"] * W, bpt["uy"] * H)
-        # least squares on the two independent axes using several samples
-        num, den = 0.0, 0.0
-        for q in pts:
-            dx = q["x"] - CX
-            px = q["ux"] * W - W / 2
-            num += dx * px
-            den += dx * dx
-        scale = num / den if den else 1.0
-        if scale <= 0:
-            scale = (px_b[0] - px_a[0]) / (bpt["x"] - a["x"])
-        offx = 0.0
-        numz, denz = 0.0, 0.0
-        for q in pts:
-            dz = q["z"] - CZ
-            py = q["uy"] * H - H / 2
-            numz += dz * py
-            denz += dz * dz
-        scalez = numz / denz if denz else scale
-    else:
-        scale = scalez = 3.0
+    # World -> pixel. A perspective camera at height Y looking straight down sees
+    # (Y * tan(fov/2)) metres from the screen centre to the top edge, so the scale is
+    #   px_per_metre = (H/2) / (Y * tan(fov/2))
+    # and the two axes are independent because aspect is separate. Analytic, and exact --
+    # the raycast version of this took fifteen minutes and told us nothing extra.
+    import math
+    fov = out["fov"]
+    aspect = out["aspect"]
+    # SPAN metres across the frame height, by construction
+    scale_y = H / SPAN
+    scale_x = scale_y
+    print(f"scale: {scale_x:.3f} px/m (x) {scale_y:.3f} px/m (y), aspect {aspect:.3f}")
 
     img = raw.copy()
     d = ImageDraw.Draw(img, "RGBA")
@@ -159,17 +124,17 @@ def main() -> int:
     for i, (bid, name, (x0, z0, x1, z1)) in enumerate(bl):
         col = palette[i % len(palette)]
         colours[bid] = col
-        ax = W / 2 + (x0 - CX) * scale
-        bx = W / 2 + (x1 - CX) * scale
-        ay = H / 2 + (z0 - CZ) * scalez
-        by = H / 2 + (z1 - CZ) * scalez
+        ax = W / 2 + (x0 - CX) * scale_x
+        bx = W / 2 + (x1 - CX) * scale_x
+        ay = H / 2 + (z0 - CZ) * scale_y
+        by = H / 2 + (z1 - CZ) * scale_y
         box = [min(ax, bx), min(ay, by), max(ax, bx), max(ay, by)]
         d.rectangle(box, outline=col + (235,), width=2,
                     fill=col + (46,) if (box[2] - box[0]) > 14 else None)
         d.text((box[0] + 3, box[1] + 2), bid, fill=(255, 255, 255, 255))
 
     img.save(OUT)
-    print(f"scale: {scale:.3f} px/m  -> {OUT}")
+    print(f"-> {OUT}")
     legend = ", ".join(f"{b}={n[:26]}" for b, n, _ in bl)
     print(legend)
     return 0
