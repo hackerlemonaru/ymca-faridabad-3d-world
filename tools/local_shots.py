@@ -102,6 +102,18 @@ SHOTS = [
     {"name": "map-ne", "pos": [250, 140, 200], "look": [-10, 0, 0], "fov": 55},
     {"name": "map-south", "pos": [0, 95, -260], "look": [0, 8, 20], "fov": 60},
     {"name": "map-core", "pos": [-60, 70, -110], "look": [10, 4, 20], "fov": 60},
+    # THE HUD POSITION FROM THE USER'S SCREENSHOT: X -78, Z 46, elev 36.8, free-fly.
+    # Rendered in eight directions so the frame can be matched to what they were looking at
+    # before anything is deleted. Guessing which block they meant is exactly the failure
+    # mode this project keeps paying for.
+    {"name": "hud-N", "pos": [-78, 36.8, 46], "look": [-78, 11, 0], "fov": 62},
+    {"name": "hud-NE", "pos": [-78, 36.8, 46], "look": [-14, 11, 14], "fov": 62},
+    {"name": "hud-E", "pos": [-78, 36.8, 46], "look": [-20, 11, 46], "fov": 62},
+    {"name": "hud-SE", "pos": [-78, 36.8, 46], "look": [-14, 11, 86], "fov": 62},
+    {"name": "hud-S", "pos": [-78, 36.8, 46], "look": [-78, 11, 100], "fov": 62},
+    {"name": "hud-SW", "pos": [-78, 36.8, 46], "look": [-142, 11, 86], "fov": 62},
+    {"name": "hud-W", "pos": [-78, 36.8, 46], "look": [-146, 11, 46], "fov": 62},
+    {"name": "hud-NW", "pos": [-78, 36.8, 46], "look": [-142, 11, 6], "fov": 62},
 ]
 
 RENDER = """(s) => {
