@@ -164,7 +164,9 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   ivoryPlaster: '#plaster_fine',
   sageTileClad: '#paver_slab',
   cityGround: '#grass',
-  giSheetWeathered: '#metal_rusted',
+  // Relief only: metal_rusted's albedo is a white panel with brown rust blotches, which
+  // painted red splatters across every shed roof at 200 m.
+  giSheetWeathered: '!metal_rusted',
   maroonTrim: '#plaster_worn'
 };
 

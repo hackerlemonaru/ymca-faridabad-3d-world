@@ -121,7 +121,7 @@ async function bootstrap() {
   appEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xc6d8ea, 0.00052);
+  scene.fog = new THREE.FogExp2(0xc6d4e2, 0.00105);
 
   // DEPTH PRECISION. This was near = 0.12 / far = 1600, a ratio of 13,300:1, which is the
   // textbook way to destroy a 24-bit depth buffer. Anything layered within a few tens of
@@ -299,7 +299,7 @@ async function bootstrap() {
       } else {
         scene.background = new THREE.Color(0x9ec5e8);
       }
-      scene.fog = new THREE.FogExp2(0xc6d8ea, 0.00052);
+      scene.fog = new THREE.FogExp2(0xc6d4e2, 0.00105);
       sunLight.color.setHex(0xfff5e0);
       sunLight.intensity = 3.05;
       sunLight.position.set(-125, 178, 112);
