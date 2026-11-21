@@ -267,10 +267,16 @@ async function bootstrap() {
   const postFx = new PostFX({ renderer, scene, camera, tier: 'high' });
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
-    renderer.toneMappingExposure = 1.18;
   }
-  postFx?.tune({ exposure: 1.18 });
+  /* ONE exposure value, defined here and used everywhere.
+   *
+   * This used to be three literals in two places (1.18 twice, plus a preset that reset it),
+   * and the last write always won -- so every "tuned" value was silently discarded. 1.18
+   * blows pale plaster to pure white, which is why the campus read as generic white boxes
+   * and why material colour changes made no visible difference. */
+  const EXPOSURE = 0.92;
+  renderer.toneMappingExposure = EXPOSURE;
+  postFx?.tune({ exposure: EXPOSURE });
 
   // Time-of-day presets
   const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
@@ -290,7 +296,7 @@ async function bootstrap() {
       sunLight.intensity = 2.45;
       sunLight.position.set(-125, 178, 112);
       hemiLight.intensity = 0.8;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = EXPOSURE;
       destruction.applyTimeOfDayLights(0.05);
       todEl.textContent = '☀ Afternoon';
     } else if (preset === 'sunset') {
