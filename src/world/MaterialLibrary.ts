@@ -385,7 +385,8 @@ export class MaterialLibrary {
     });
     // Aerial Photo campus-4.png: Terracotta-red corrugated metal arch roof on Shakuntalam & Library top
     this.terracottaRoofSheet = new THREE.MeshStandardMaterial({
-      color: 0xa63e34,
+      // Weathered, not painted: the sheet roofs in this sector are a dull oxide red.
+      color: 0x8f4a3c,
       roughness: 0.54,
       metalness: 0.26
     });
@@ -397,7 +398,7 @@ export class MaterialLibrary {
       roughness: 0.88
     });
     this.roofConcrete = new THREE.MeshStandardMaterial({
-      color: 0x8b8880,
+      color: 0x7c7972,
       roughness: 0.94,
       metalness: 0.0
     });

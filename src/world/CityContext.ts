@@ -540,13 +540,22 @@ export class CityContext {
     ];
   }
 
-  /** Roof finishes: the aerial texture of the sector. */
+  /**
+   * Roof finishes: the aerial texture of the sector.
+   *
+   * Deliberately few and deliberately muted -- grey slab, older dark slab, and the two
+   * weathered sheet tones that most Indian roofs actually are. A plot picks one, so
+   * neighbouring roofs differ by tone rather than by hue, which is what a real aerial
+   * photograph looks like. They are also a full step darker than the wall materials: a roof
+   * sees the whole sky, so it is always the brightest thing in a plan view, and leaving it
+   * pale is what turned the sector white.
+   */
   private makeRoofMaterials(): THREE.Material[] {
     const { mats } = this.opts;
     return [
       mats.roofConcrete,
       mats.concreteRoadSlab,
-      mats.roofTankBlack,
+      mats.giSheetWeathered,
       mats.terracottaRoofSheet
     ];
   }
