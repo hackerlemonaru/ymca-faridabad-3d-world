@@ -104,12 +104,14 @@ async () => {
     const hex = '#' + m.color.getHexString();
     mats.set(hex, (mats.get(hex) || 0) + 1);
     const key = m.uuid;
-    const scan = w.pbr && w.pbr.appliedName ? w.pbr.appliedName.get(m) : null;
+    let scan = null;
+    try { if (w.pbr && w.pbr.appliedName) scan = w.pbr.appliedName.get(m) || null; } catch (e) { scan = null; }
     const chain = [];
     let p = o.parent, depth = 0;
     while (p && depth < 4) { if (p.name) chain.push(p.name); p = p.parent; depth++; }
     const e = byMesh.get(key) || { hex, name: (scan ? 'pbr:' + scan : (m.name || '(unnamed)')),
-                                   map: !!m.map, nrm: !!m.normalMap, rgh: !!m.roughnessMap, n: 0,
+                                   map: !!m.map, mapSrc: m.map ? (m.map.name || m.map.image?.src || '').split('/').slice(-2).join('/') : '',
+                                   nrm: !!m.normalMap, rgh: !!m.roughnessMap, n: 0,
                                    where: chain.join(' < ') || '(no named ancestor)',
                                    at: [Math.round(o.position.x), Math.round(o.position.y), Math.round(o.position.z)] };
     e.n++;
@@ -147,7 +149,8 @@ def main() -> int:
         print("\nunique materials (most meshes first) -- hex / albedo map / normal / rough:")
         for m in out["unique"]:
             print(f"  {m['hex']}  {m['n']:>5}  map={int(m['map'])} nrm={int(m['nrm'])} "
-                  f"rgh={int(m['rgh'])}  {m['name']}\n          {m['where']}  @{m['at']}")
+                  f"rgh={int(m['rgh'])}  {m['name']}\n          {m['where']}  @{m['at']}"
+                  + (f"  map={m['mapSrc']}" if m.get('mapSrc') else ""))
         b.close()
     return 0
 
