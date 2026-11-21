@@ -21,7 +21,13 @@ export interface BuildingFootprint2026 {
     | 'ivory_maroon_academic'
     /** Shakuntalam: pale sage-grey glazed tile upper storey, beige stone base, full-height
      *  glazed corner bays. */
-    | 'glazed_tile_hall';
+    | 'glazed_tile_hall'
+    /** Vishwakarma Bhawan: whitewashed plaster, khaki window surrounds, algae-stained
+     *  plinth with a red coping. Built by its own module, listed here for the survey. */
+    | 'community_college'
+    /** Reserved, nothing built: the ground a wider bank block will occupy west of the
+     *  compound. Recorded so it is not re-paved or planted. */
+    | 'reserved';
 }
 
 export interface GateSpec2026 {
@@ -183,12 +189,32 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     id: 'B12',
     shortLabel: 'Shri Krishna Cafeteria',
     name: 'Shri Krishna Bhawan — New AC Cafeteria & Hostel Wing',
-    rect: [-150, -10, -130, 24],
+    /* MOVED 8 m SOUTH (z -3..35 -> -11..27), 2026-11-21; geometry otherwise untouched.
+     *
+     * The footprint was not wrong, the gap was: the user marked the distance between Shri
+     * Krishna Bhawan and Vishwakarma Bhawan on a screenshot and it is wider on site than in
+     * the model. Vishwakarma cannot move — its entrance faces the Gate-2 road, which is
+     * where the footage puts it — and this block's own long north face is a plain soil
+     * field, so this is the end that can take the extra 7 m. Its south forecourt, which is
+     * the entrance plaza and the busiest side of it, gets 8 m deeper into the bargain. */
+    rect: [-150, -11, -130, 27],
     // SIX storeys, not five — counted off the 360 walk (ground + 5 balcony levels).
     // Video-verified, see reports/VIDEO_ANALYSIS_LOG.md entry 3.
     floors: 6,
     heightM: 21.9,
     style: 'cafeteria_modern'
+  },
+  {
+    id: 'B24',
+    shortLabel: 'Vishwakarma Bhawan',
+    /* Vishwakarma Bhawan was built but never surveyed: the registry had it, `campus2026`
+     * did not, which is why roads, planting keep-outs and the minimap all ignored it.
+     * Added here so the one table everything reads agrees with the building on screen. */
+    name: 'Vishwakarma Bhawan — Community College of Skill Development (B.Voc / D.Voc)',
+    rect: [-150, 57, -118, 72],
+    floors: 4,
+    heightM: 14.8,
+    style: 'community_college'
   },
   /* B13 — the "IOB bank block" — is REMOVED FROM THE SURVEY.
    *

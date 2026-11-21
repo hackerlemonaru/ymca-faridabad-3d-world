@@ -30,7 +30,7 @@ export const GROUND_ZONES: GroundZone[] = [
    * compound, dusty earth between patches of grass, trees along the boundary, no road. It
    * was previously unzoned, which meant it fell through to the campus lawn plane and read
    * as mown grass everywhere; compacted earth with dust is what the footage shows. */
-  { kind: 'earth', rect: [-150, 38, -86, 104], label: 'Shri Krishna / Vishwakarma compound' },
+  { kind: 'earth', rect: [-150, 36, -86, 104], label: 'Shri Krishna / Vishwakarma compound' },
   { kind: 'earth', rect: [152, -60, 172, 40], label: 'eastern boundary strip' },
   // Girls' hostel compound is bare compacted earth, as in the walkthrough: it is a
   // separate walled enclosure, not lawn. The lane and hostels are drawn on top.
@@ -77,7 +77,7 @@ export const GROUND_ZONES: GroundZone[] = [
    * is also where a bank block will eventually go (user's scope decision: reserve the space,
    * build nothing yet), so nothing here should look finished. */
   { kind: 'lawn', rect: [-178.6, -120, -173, 114.5], label: 'west verge inside the road' },
-  { kind: 'lawn', rect: [-173, -124, -150, 40], label: 'west forecourt lawn north of the compound' },
+  { kind: 'lawn', rect: [-173, -124, -150, 34], label: 'west forecourt lawn north of the compound' },
   // 2 m verge between the wall and the road, so the wall foot is grass not tarmac.
   { kind: 'lawn', rect: [-191, -120, -189.5, 114.5], label: 'west wall verge' }
 ];

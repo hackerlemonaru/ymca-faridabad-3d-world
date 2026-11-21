@@ -148,8 +148,9 @@ export function buildCampusPlanting(): TreePlacement[] {
   // ...but the 8 m margin, not a 50 m exclusion. The old box (x -160..-104, z -16..52)
   // sterilised the whole precinct beside the block, which is exactly why that side of the
   // map was empty and why the east garden could not be planted.
+  // B12's clearance moved south with the block: z -11..27 plus 9 m either end.
   const clearOfB12 = (x: number, z: number) =>
-    !(x > -157 && x < -121 && z > -11 && z < 43);
+    !(x > -157 && x < -121 && z > -19 && z < 35);
 
   // EAST GARDEN grove — the raised lawn behind the low retaining wall on the east flank
   // (360 walk, t=38-54 s). Mature trees at irregular spacing, a couple of them close

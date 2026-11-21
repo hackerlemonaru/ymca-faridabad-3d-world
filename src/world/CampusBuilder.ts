@@ -1358,7 +1358,8 @@ export class CampusBuilder {
     // envelope for the interior kit even though the exterior is now bespoke.
     // Footprint kept in step with B in ShriKrishnaBhawan.ts: the block moved 6 m back
     // from the avenue, so the interior shell moves with it.
-    this.props.furnishCafeteria(cafeShellGroup, -149, -131, -3, 29, 0.9, 0.9 + 6 * 3.5);
+    // z follows B12's new footprint in campus2026.ts (moved 8 m south with the block).
+    this.props.furnishCafeteria(cafeShellGroup, -149, -131, -11, 27, 0.9, 0.9 + 6 * 3.5);
 
     // --- VISHWAKARMA BHAWAN — rebuilt from IMG_3078.mov -------------------------
     // The generic 'cream_chajja_academic' block that stood here carried Indian Overseas

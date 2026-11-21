@@ -57,8 +57,15 @@ const B = {
   // The block sits FURTHER BACK from the avenue than v1–v10 had it. In the 360 the
   // forecourt between the canopy and the tree line is a wide paver apron, not a 10 m
   // strip, so the whole footprint moved 6 m away from main_avenue (z = -19.9).
-  minZ: -3,
-  maxZ: 35,
+  //
+  // MOVED ANOTHER 8 m SOUTH (2026-11-21): z -3..35 -> -11..27. The distance to
+  // Vishwakarma Bhawan (z 57..72) was measured off the footage and it is wider than the
+  // model had it. Vishwakarma cannot move — its entrance is on the Gate-2 road — so this
+  // block takes the change, and its south entrance plaza (z -3) is where the extra space
+  // does the most good. Keep in step with campus2026.ts B12 and the cafeteria shell in
+  // CampusBuilder.buildSouthWestCafeteriaIOBBankAndCCSD.
+  minZ: -11,
+  maxZ: 27,
   floors: 6,
   floorH: 3.5,
   plinth: 0.9

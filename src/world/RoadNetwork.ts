@@ -69,10 +69,12 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
     //
     // Widened entirely WESTWARD (east edge held at -158.5, i.e. unchanged) so the west
     // stair tower that projects off B12 keeps its full clearance and no footprint moves.
-    // MOVED 14 m WEST in total (2026-11-03). The user asked for the road beside the bank to
-    // sit further aside; east edge has gone -158.5 -> -166.5 -> -172.5 so the bank (west
-    // wall x = -150) now keeps a 22.5 m setback instead of 8.5 m, and Vishwakarma gets the
-    // same. Neither building moved.
+    // MOVED WEST TWICE. -158.5 -> -166.5 -> -172.5 on 2026-11-03, then another 6.1 m on
+    // 2026-11-21 with the boundary wall (see WEST in config/campus2026.ts). The east edge
+    // is now -178.6, so the west faces of Shri Krishna Bhawan and Vishwakarma Bhawan
+    // (both x = -150) keep a 28.6 m setback instead of the 8.5 m the first pass had.
+    // Neither building moved west: the user marked this gap on a screenshot and asked for
+    // it wider, with the road and wall further out, and this is that.
     rect: [WEST.roadWestX, -20, WEST.roadEastX, 110.5],
     surface: 'concrete',
     kerbs: ['west'],
@@ -94,7 +96,8 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
      * is the approach the footage walks in on. */
     id: 'bank_approach',
     name: 'Shri Krishna Bhawan Approach (from the west road)',
-    rect: [-182, 30.5, -150, 37.5],
+    // z follows B12, which moved 8 m south on 2026-11-21; this still lands on its forecourt.
+    rect: [-184, 22.5, -150, 29.5],
     surface: 'paver',
     kerbs: ['north', 'south'],
     footpathW: 1.6
