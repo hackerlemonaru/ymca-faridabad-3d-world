@@ -253,9 +253,9 @@ function glassMap(): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   g.fillStyle = '#2b3033';
   g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 90; i++) {
-    const v = 30 + rnd(i, 4.4) * 40;
-    g.fillStyle = `rgba(${v},${v + 4},${v + 6},0.5)`;
+  for (let i = 0; i < 40; i++) {
+    const v = 34 + rnd(i, 4.4) * 22;
+    g.fillStyle = `rgba(${v},${v + 4},${v + 6},0.22)`;
     g.fillRect(rnd(i * 2.2, 4.4) * S, rnd(i * 3.3, 4.4) * S,
       3 + rnd(i * 4.4, 4.4) * 20, 2 + rnd(i * 5.5, 4.4) * 12);
   }
@@ -502,8 +502,8 @@ function buildWindow(
   }
 
   // ---- coping band over the head, on the wall, wider than the window
-  put(unitBox(m.cement), 0, h / 2 + frameW + BAND_H / 2 + 0.09, 0.045, [outerW + 0.55, BAND_H, 0.09]);
-  put(unitBox(m.cement), 0, h / 2 + frameW + BAND_H + 0.11, 0.065, [outerW + 0.62, 0.055, 0.13]);
+  put(unitBox(m.cement), 0, h / 2 + frameW + BAND_H / 2 + 0.09, 0.035, [outerW + 0.42, BAND_H, 0.07]);
+  put(unitBox(m.cement), 0, h / 2 + frameW + BAND_H + 0.11, 0.05, [outerW + 0.48, 0.05, 0.10]);
 }
 
 /* ------------------------------------------------------------------- build */
@@ -553,7 +553,7 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   // MEASURED f019: you can see the sky and the opposite wall in the glass — it is dirty
   // but not black. A near-black panel is what made the elevation read as a punched card.
   const glassMat = new THREE.MeshStandardMaterial({
-    map: glassMap(), color: 0x6f767c, roughness: 0.82, metalness: 0.05
+    map: glassMap(), color: 0x646a70, roughness: 0.7, metalness: 0.12
   });
   const grilleMat = new THREE.MeshStandardMaterial({
     map: grilleMap(), transparent: true, alphaTest: 0.35, roughness: 0.6, metalness: 0.4,
@@ -838,15 +838,15 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
     new THREE.BoxGeometry(1.5, 0.44, 0.04),
     mats.makeSignBoardMaterial('विश्वकर्मा भवन', 'VISHWAKARMA BHAWAN', '#f2efe8', '#1e3a6e', '#5b6b86')
   );
-  board.position.set(entX - doorW / 2 - 1.15, plinthH + 2.05, maxZ + 0.16);
+  board.position.set(entX - doorW / 2 - 0.62, plinthH + 1.62, maxZ + 0.16);
   board.castShadow = true;
   group.add(board);
   // maroon-framed notice board, f013 to the left of the door
   const notice = new THREE.Mesh(
     new THREE.BoxGeometry(1.05, 0.78, 0.04),
-    new THREE.MeshStandardMaterial({ color: 0x1f3560, roughness: 0.7 })
+    new THREE.MeshStandardMaterial({ color: 0x233a63, roughness: 0.78 })
   );
-  notice.position.set(entX - doorW / 2 - 2.5, plinthH + 1.85, maxZ + 0.14);
+  notice.position.set(entX + doorW / 2 + 0.72, plinthH + 1.58, maxZ + 0.14);
   group.add(notice);
 
   // fire hose reel on the other side of the door
