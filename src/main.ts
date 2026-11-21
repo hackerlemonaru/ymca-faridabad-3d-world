@@ -114,7 +114,10 @@ async function bootstrap() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
+  // 1.18 was blowing out every pale facade to pure white: the plaster colours measured off
+  // footage were being lost in the highlight rolloff, which is a large part of why the whole
+  // campus read as generic white boxes. 0.92 keeps the ivory visible.
+  renderer.toneMappingExposure = 0.92;
   appEl.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -139,7 +142,7 @@ async function bootstrap() {
   const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.22);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5e0, 3.1);
+  const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.55);
   sunLight.position.set(-125, 178, 112);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
@@ -264,6 +267,7 @@ async function bootstrap() {
   const postFx = new PostFX({ renderer, scene, camera, tier: 'high' });
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.92;
     renderer.toneMappingExposure = 1.18;
   }
   postFx?.tune({ exposure: 1.18 });

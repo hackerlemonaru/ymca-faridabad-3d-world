@@ -294,16 +294,18 @@ export class MaterialLibrary {
     this.creamPlaster = new THREE.MeshStandardMaterial({
       normalMap: plasterNor,
       normalScale: new THREE.Vector2(0.28, 0.28),
-      color: 0xd8d2c4,
-      roughness: 0.85
+      color: 0xcdc5b0,
+      roughness: 0.88
     });
 
     this.whitePlaster = new THREE.MeshStandardMaterial({
       map: this.loadTex('game-assets/textures_hdri/white_plaster_02_diff_1k.jpg', 4, 3, true),
       normalMap: this.loadTex('game-assets/textures_hdri/white_plaster_02_nor_gl_1k.jpg', 4, 3, false),
       normalScale: new THREE.Vector2(0.22, 0.22),
-      color: 0xf7f6f2,
-      roughness: 0.8
+      // 0xf7f6f2 was multiplied against an already-white albedo texture, so the map came
+      // through as pure white no matter what colour was set. Measured ivory instead.
+      color: 0xd7d2c4,
+      roughness: 0.86
     });
 
     this.sandstoneGate = new THREE.MeshStandardMaterial({
