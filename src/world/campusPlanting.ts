@@ -308,8 +308,7 @@ export function auditPlanting(placements: TreePlacement[] = buildCampusPlanting(
       // open grounds / courtyards are plantable, solid blocks are not
       if (b.floors <= 0 || b.style === 'open_ground') continue;
       const [x0, z0, x1, z1] = b.rect;
-      // B21 is a U-shaped lab block — its inner courtyard is open to the sky.
-      if (b.id === 'B21' && p.x > 58.4 && p.x < 83.6 && p.z > 24.4 && p.z < 69.6) continue;
+      // B21 (the invented Civil block) is deleted: no courtyard to keep clear any more."��
       if (p.x > x0 - 0.4 && p.x < x1 + 0.4 && p.z > z0 - 0.4 && p.z < z1 + 0.4) {
         blockers.push(`${p.species} @ (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) inside ${b.id}`);
       }

@@ -22,6 +22,10 @@ export const GROUND_ZONES: GroundZone[] = [
   { kind: 'earth', rect: [-122, 22, -90, 62], label: 'old boys hostel compound' },
   { kind: 'earth', rect: [-124, -6, -96, 20], label: 'ground behind cafeteria' },
   { kind: 'earth', rect: [-58, 80, -16, 100], label: 'behind Mechanical' },
+  // The court between Shakuntalam and the mechanical block is paved by
+  // buildings/MechCivilCourt (its own brick-on-edge paving, not this zone map), so only
+  // the ground it does NOT cover is zoned here.
+  { kind: 'lawn', rect: [-58, 41.5, -20, 46], label: 'court edge lawn' },
   { kind: 'earth', rect: [34, 66, 92, 98], label: 'east of workshops' },
   { kind: 'earth', rect: [-96, 60, -60, 76], label: 'north-west compound' },
   /* The compound behind Shri Krishna Bhawan.
@@ -42,7 +46,9 @@ export const GROUND_ZONES: GroundZone[] = [
   { kind: 'paver', rect: [21, -18.4, 66, -12.2], label: 'LBS Admin / Vivekanand frontage' },
   { kind: 'paver', rect: [96, -18.4, 150, -14.2], label: 'A. Lalitha frontage' },
   { kind: 'paver', rect: [96, 24, 152, 30], label: "girls' hostel internal footpath" },
-  { kind: 'paver', rect: [-52, 22, -18, 66], label: 'Shakuntalam forecourt' },
+  // Shakuntalam gave 23 m of its length to the court, so its forecourt follows the new
+  // footprint (campus2026 B16, z 22..41).
+  { kind: 'paver', rect: [-52, 22, -18, 41], label: 'Shakuntalam forecourt' },
   { kind: 'paver', rect: [-14, 76, 30, 99], label: 'C.V. Raman forecourt' },
 
   // ---- Grey concrete (vehicle aprons, measured rgb(142,139,138))

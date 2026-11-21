@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { MaterialLibrary } from '../MaterialLibrary';
 import { registerBlock } from '../BlockRegistry';
+import { Bakery, unitBox, worldUV } from './Bakery';
 
 /**
  * VISHWAKARMA BHAWAN — Community College of Skill Development (B.Voc / D.Voc)
@@ -266,99 +267,6 @@ function glassMap(): THREE.CanvasTexture {
 
 /* --------------------------------------------------------------- the bakery */
 
-/**
- * Accumulates transformed boxes and pushes them out as ONE merged geometry per material.
- *
- * The module is ~1500 boxes. As individual meshes that is 1500 draw-call candidates for
- * the batcher to chew on; merged, the whole building is five meshes and the boxes cost
- * about 36 triangles each. No normals/uv maths to get wrong here: `BoxGeometry` already
- * has all three, and applying a matrix to it is all that is needed.
- */
-class Bakery {
-  private buckets = new Map<THREE.BufferGeometry, THREE.Matrix4[]>();
-  private m = new THREE.Matrix4();
-
-  add(geo: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0) {
-    this.m.makeRotationY(ry);
-    this.m.setPosition(x, y, z);
-    const list = this.buckets.get(geo);
-    if (list) list.push(this.m.clone());
-    else this.buckets.set(geo, [this.m.clone()]);
-  }
-
-  /** Merge every bucket and hand back one mesh per distinct geometry. */
-  build(parent: THREE.Group, castShadow = true) {
-    for (const [geo, mats] of this.buckets) {
-      const positions: number[] = [];
-      const normals: number[] = [];
-      const uvs: number[] = [];
-      const indices: number[] = [];
-      const v = new THREE.Vector3();
-      const n = new THREE.Vector3();
-      const nm = new THREE.Matrix3();
-      const pos = geo.attributes.position;
-      const nor = geo.attributes.normal;
-      const uv = geo.attributes.uv;
-      const idx = geo.index;
-      for (const mat of mats) {
-        const base = positions.length / 3;
-        nm.getNormalMatrix(mat);
-        for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(mat);
-          positions.push(v.x, v.y, v.z);
-          n.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
-          normals.push(n.x, n.y, n.z);
-          uvs.push(uv.getX(i), uv.getY(i));
-        }
-        if (idx) {
-          for (let i = 0; i < idx.count; i++) indices.push(base + idx.getX(i));
-        } else {
-          for (let i = 0; i < pos.count; i++) indices.push(base + i);
-        }
-      }
-      const merged = new THREE.BufferGeometry();
-      merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-      merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-      merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      merged.setIndex(indices);
-      merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, geo.userData.material as THREE.Material);
-      mesh.castShadow = castShadow;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-    }
-    this.buckets.clear();
-  }
-}
-
-/**
- * Rewrite box UVs so one texture tile spans `tile` METRES, not one box face.
- *
- * This is the difference between staining and blancmange. Every piece here is a
- * BoxGeometry with 0..1 UVs, and the pieces are 0.1 m and 32 m across; mapping the canvas
- * once per face stretched a 40 mm drip track over a whole elevation and it read as a faint
- * grey wash. At 2.5 m/tile the tracks are the size the footage shows them.
- */
-function worldUV(g: THREE.BufferGeometry, w: number, h: number, d: number, tile: number) {
-  const uv = g.attributes.uv as THREE.BufferAttribute;
-  const su = Math.max(w, d) / tile;
-  const sv = h / tile;
-  for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv);
-  }
-  uv.needsUpdate = true;
-}
-
-/** One unit box per material, so the bakery can share geometry across every piece. */
-const unitCache = new Map<THREE.Material, THREE.BoxGeometry>();
-function unitBox(mat: THREE.Material): THREE.BoxGeometry {
-  const hit = unitCache.get(mat);
-  if (hit) return hit;
-  const g = new THREE.BoxGeometry(1, 1, 1);
-  g.userData.material = mat;
-  unitCache.set(mat, g);
-  return g;
-}
 
 /**
  * The stain that runs down the wall from under a window head.

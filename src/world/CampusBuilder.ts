@@ -14,6 +14,8 @@ import { VERIFIED_ROADS_2026 } from './RoadNetwork';
 import { VERIFIED_BUILDINGS_2026, WEST } from '../config/campus2026';
 import { buildShriKrishnaBhawan } from './buildings/ShriKrishnaBhawan';
 import { buildVishwakarmaBhawan } from './buildings/VishwakarmaBhawan';
+import { buildMechanicalCivilBlock } from './buildings/MechanicalCivilBlock';
+import { buildMechCivilCourt } from './buildings/MechCivilCourt';
 
 export class CampusBuilder {
   private kit: BuildingKit;
@@ -1422,6 +1424,9 @@ export class CampusBuilder {
    *    - B19: Dept. of Mechanical Engineering (White Frame + Red Brick + Curved Canopy, Photos 11 & 12!)
    *    - B20: C. V. Raman 8F Science Block (White/Plum Tower + Spider-Glass Portal + 3D Ring Lobby + Media TV Studio, Photos 13, 14, 12, 15!)
    */
+  /** Trees the court module wants planted; merged into the campus forest after build. */
+  private courtTreePlacements: import('./VegetationLibrary').TreePlacement[] = [];
+
   private buildSouthCentralShakuntalamWorkshopMechAndCVRaman(root: THREE.Group): void {
     const mats = this.kit.mats;
 
@@ -1519,51 +1524,61 @@ export class CampusBuilder {
     }
     this.props.furnishWorkshop(ws.group, -14, 29, 23, 63, ws.floorY);
 
-    // --- B19: DEPARTMENT OF MECHANICAL ENGINEERING (-68..-20, +79..+97 — Photos 11 & 12!) ---
-    // White structural columns + white chajjas + red-brick infill + Iconic Curved Maroon/White Canopy!
-    const mech = this.kit.buildEnterableBuilding(root, {
-      rect: [-68, 79, -20, 97],
-      floors: 3,
-      plinthH: 0.22,
-      style: 'white_frame_red_brick',
-      label: 'Department of Mechanical Engineering',
-      entranceSide: 'north',
-      doorWidth: 4.6,
-      rooftopSolar: true
+    /* ---- B19: DELETED, REBUILT AS ONE MECHANICAL + CIVIL BLOCK ---------------------
+     *
+     * The old B19 was a 3-storey white-frame/red-brick box at x -68..-20, z 79..97 with a
+     * curved maroon entrance canopy bolted on at z 77 and a full window to its own east.
+     * The user's two 360 videos of this building (225 frames) show something else:
+     *
+     *   - FOUR storeys, not three, and the fourth is Civil: the block is one building with
+     *     Mechanical on ground-to-third and Civil on the fourth. There is no separate Civil
+     *     building; the L-shaped "Civil & Environmental Labs" block B21 was a holding and is
+     *     now deleted with it.
+     *   - A wide paved COURT between it and Shakuntalam with a low dark-brick sitting wall
+     *     with a white coping down the middle, and thin-trunked high-canopy trees in two
+     *     rows. The gap was far too narrow and had a solid grass block stranded in it.
+     *   - The entrance is an open dog-leg STAIR in its own bay, in the exposed slab band,
+     *     not a curved canopy.
+     *
+     * The rebuild lives in its own module and is placed below, after the court, so the two
+     * read as one place. */
+    /* ---- THE MECHANICAL + CIVIL BLOCK, AND THE COURT IN FRONT OF IT -----------------
+     *
+     * Placement, and why it is where it is:
+     *   - The block keeps its surveyed footprint x -68..-20, z 79..97 and its front on the
+     *     SOUTH face, which is the side the footage shows from the court and from
+     *     Shakuntalam. Nothing that the rest of the campus depends on moves.
+     *   - Shakuntalam was shortened 42 m -> 19 m (campus2026 B16) so the court between the
+     *     two is 38 m instead of 15 m: a court, not an alley.
+     *   - The sitting wall runs down the middle of that court at x = -44, the block's centre
+     *     line, which is where the footage has it — parallel to the block, gaps at the
+     *     crossings, benches and bins along it. */
+    const COURT_X0 = -58;      // the court's west edge, by the spine road
+    const COURT_X1 = -20;      // up to the block's own line
+    const COURT_Z0 = 42;       // the mechanical block's forecourt wall
+    const COURT_Z1 = 78.2;     // up to the block's plinth, leaving a 0.8 m skirt
+    const court = buildMechCivilCourt({
+      root,
+      mats,
+      rect: [COURT_X0, COURT_Z0, COURT_X1, COURT_Z1],
+      wallX: -44,
+      wallZ: [COURT_Z0 + 2.5, COURT_Z1 - 1.5]
     });
-    // Photo 11 & 12: Iconic Curved Cantilevered Entrance Canopy with Raised Metallic Letters!
-    const curveCanopy = new THREE.Group();
-    curveCanopy.position.set(-44, 0, 77.2);
-    for (const px of [-4.2, 4.2]) {
-      const col = new THREE.Mesh(new THREE.BoxGeometry(0.48, 3.65, 0.48), mats.whitePlaster);
-      col.position.set(px, 1.825, 0.2);
-      curveCanopy.add(col);
-    }
-    // Segmented curved fascia arc ("DEPARTMENT OF MECHANICAL ENGINEERING")
-    for (let seg = -3; seg <= 3; seg++) {
-      const sx = seg * 1.42;
-      const sz = -Math.cos(seg * 0.35) * 1.15;
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.72, 2.4), mats.redBrick);
-      blk.position.set(sx, 3.72, sz + 0.8);
-      blk.rotation.y = -seg * 0.12;
-      curveCanopy.add(blk);
-    }
-    const mechCurveSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.8, 0.66),
-      mats.makeSignBoardMaterial(
-        'DEPARTMENT OF MECHANICAL ENGINEERING',
-        '',
-        '#9f3b34',
-        '#e2e8f0',
-        '#f8fafc'
-      )
-    );
-    mechCurveSign.rotation.y = Math.PI;
-    mechCurveSign.position.set(0, 3.72, -0.42);
-    curveCanopy.add(mechCurveSign);
-    root.add(curveCanopy);
+    // The court's two rows of thin high-canopy trees join the campus forest, so they are
+    // instanced with every other tree rather than being a second unbatched set.
+    this.courtTreePlacements = court.trees;
 
-    this.props.furnishClassroom(mech.group, -67, -21, 80, 96, mech.floorY, mech.ceilY, true);
+    const mechCivil = buildMechanicalCivilBlock({
+      root,
+      mats,
+      rect: [-68, 79, -20, 97],
+      floors: 4,
+      floorH: 3.85,
+      plinthH: 0.45,
+      front: 'north'
+    });
+    // interior: Mechanical on the lower three, Civil on the fourth
+    this.props.furnishClassroom(mechCivil.group, -67, -21, 80, 96, 0.45, 0.45 + 3 * 3.85, true);
 
     // --- B20: C. V. RAMAN 8-STORY SCIENCE BLOCK (-14..+30, +75..+97 — Photos 13, 14, 12, 15!) ---
     const cvr = this.kit.buildEnterableBuilding(root, {
@@ -1629,17 +1644,15 @@ export class CampusBuilder {
   private buildEastCourtyardLabsAndGirlsHostels(root: THREE.Group): void {
     const mats = this.kit.mats;
 
-    // B21: L-Shaped Civil & Multimedia Labs wrapped around shady green garden (+44..+84, +24..+86)
-    const b21West = this.kit.buildEnterableBuilding(root, {
-      rect: [44, 24, 58, 84],
-      floors: 3,
-      plinthH: 0.16,
-      style: 'ymca_1969_brick',
-      label: 'Civil & Environmental Engineering Labs',
-      entranceSide: 'west',
-      rooftopSolar: true
-    });
-    this.props.furnishClassroom(b21West.group, 45, 57, 26, 48, b21West.floorY, b21West.ceilY, true);
+    /* ---- B21: the "Civil & Environmental Engineering Labs" block is DELETED ----------
+     *
+     * Civil is not a separate building on this campus. The user, watching the mechanical
+     * block's footage: "there is not separated civil and environmental building, everything
+     * is inside mechanical building only — dont keep any holding for civil block". This
+     * L-shaped 3-storey brick block was exactly that holding, so it and its classroom
+     * fit-out are gone. Nothing replaces it: the ground goes back to lawn.
+     *
+     * The stores/media annexe next to it is a real building and STAYS. */
 
     this.kit.buildEnterableBuilding(root, {
       rect: [58, 70, 84, 84],
@@ -1845,7 +1858,9 @@ export class CampusBuilder {
     // gulmohar (flamboyant) accents, royal palms at the canteen and library,
     // and clipped ficus topiary in the formal library garden.
     // ------------------------------------------------------------------
-    const placements = buildCampusPlanting();
+    // The court's two rows come from buildings/MechCivilCourt: thin trunks, high canopy,
+    // pale bark. They are appended so the whole campus is still ONE instanced forest.
+    const placements = buildCampusPlanting().concat(this.courtTreePlacements);
     const planted = this.veg.plant(root, placements);
     console.info(`[vegetation] ${planted.count} trees · ${planted.species} species`);
 

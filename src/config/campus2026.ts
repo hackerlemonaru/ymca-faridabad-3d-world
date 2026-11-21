@@ -245,7 +245,17 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     id: 'B16',
     shortLabel: 'Shakuntalam Multipurpose Hall',
     name: 'Shakuntalam Auditorium & Indoor Badminton Courts',
-    rect: [-50, 22, -18, 64],
+    /* SHORTENED FROM 42 m TO 19 m (z 22..64 -> 22..41), 2026-11-21.
+     *
+     * The user measured the court between this hall and the mechanical block on a
+     * screenshot and asked for it much wider: "the space between the shakuntalam and
+     * mechanical building is less, see from video, and increase it a lot more, currently
+     * it's very less". The mechanical block cannot move north (it would eat its own
+     * forecourt), so Shakuntalam gives the ground. Its internal courts are relaid to suit;
+     * the south face now turns to the court, which is what the footage shows from the
+     * mechanical side — a lawn and a planted edge, not the end of an auditorium.
+     * Width is unchanged, so the hall is still the 32 m box the walkthrough shows. */
+    rect: [-50, 22, -18, 41],
     floors: 2,
     heightM: 12.5,
     style: 'glazed_tile_hall'
@@ -270,11 +280,14 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
   },
   {
     id: 'B19',
-    shortLabel: 'Dept. of Mechanical Engg.',
-    name: 'Department of Mechanical Engineering',
+    shortLabel: 'Mechanical + Civil Engg. (4F)',
+    /* REBUILT 2026-11-21: 4 storeys, Mechanical on ground-to-third and Civil on the fourth.
+     * The old 3-storey box and its curved entrance canopy are deleted. Old row was
+     * rect [-68, 79, -20, 97], floors 3, height 12.0, style white_frame_red_brick. */
+    name: 'Department of Mechanical Engineering & Department of Civil Engineering',
     rect: [-68, 79, -20, 97],
-    floors: 3,
-    heightM: 12.0,
+    floors: 4,
+    heightM: 15.9,
     style: 'white_frame_red_brick'
   },
   {
@@ -286,15 +299,12 @@ export const VERIFIED_BUILDINGS_2026: BuildingFootprint2026[] = [
     heightM: 28.8,
     style: 'ivory_maroon_academic'
   },
-  {
-    id: 'B21',
-    shortLabel: 'Civil & Environmental Labs',
-    name: 'Civil Engineering, Stores & Multimedia Labs Courtyard',
-    rect: [44, 24, 84, 88],
-    floors: 3,
-    heightM: 11.4,
-    style: 'ivory_maroon_academic'
-  },
+  /* B21 — the "Civil & Environmental Engineering Labs" block — is REMOVED FROM THE SURVEY.
+   *
+   * Civil is not a separate building: it is the fourth floor of the mechanical block (B19).
+   * The L-shaped 3-storey brick block at x 44..84 was a holding built to house it, and the
+   * user's instruction was explicit — no Civil holding outside the mechanical building. The
+   * stores/media annexe beside it is a real building and keeps its own row (B25). */
   {
     id: 'B22',
     shortLabel: 'A. Lalitha Girls Hostel (6F)',
