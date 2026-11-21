@@ -67,3 +67,12 @@ docs/renders/v40/
 docs/renders/v41/
 docs/renders/v42/
 docs/renders/v43/
+
+# Review renders for the current round only. They are evidence, not assets: the build does
+# not read them, and keeping every round in git grew .git to 190 MB, which is what pushed
+# the workspace snapshot over its cap and stopped screenshots from loading in the UI.
+# `tools/publish_renders.sh` copies them to the HF Space for review instead.
+docs/renders/map/
+docs/renders/vishwakarma/
+docs/renders/civil/
+docs/renders/frame-sheets/
