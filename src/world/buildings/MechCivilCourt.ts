@@ -60,7 +60,7 @@ function courtPavingMap(): THREE.CanvasTexture {
   /* The joints are dark and 4-5 px wide, and the bricks swing a long way from pale cream to
    * wet ochre. Without that range the canvas averages out to flat sand at 10 m, which is
    * exactly how the court was reading: you could not tell it was brick on edge at all. */
-  g.fillStyle = '#5f5648';                       // joint sand / bedding in shadow
+  g.fillStyle = '#4c4438';                       // joint sand / bedding in shadow
   g.fillRect(0, 0, S, S);
 
   // bricks laid in running bond; colour drifts between sand, cream, dull ochre and wet brown
@@ -95,6 +95,18 @@ function courtPavingMap(): THREE.CanvasTexture {
     g.beginPath();
     g.ellipse(r(i * 1.7) * S, r(i * 2.9) * S, 60 + r(i * 4.1) * 210,
       40 + r(i * 5.3) * 130, r(i * 6.7) * Math.PI, 0, Math.PI * 2);
+    g.fill();
+  }
+  /* BROAD MOTTLING. Brick-by-brick contrast is invisible from 8 m; what reads at that
+   * distance is patch-to-patch variation — patches where the mortar has washed out pale,
+   * patches dark with damp, a wide soft sweep of wear across the middle. */
+  for (let i = 0; i < 26; i++) {
+    const dark = r(i * 7.7) > 0.5;
+    const v = dark ? 96 + r(i * 2.2) * 26 : 196 + r(i * 2.2) * 40;
+    g.fillStyle = `rgba(${v},${v - 10},${v - 30},${dark ? 0.16 : 0.20})`;
+    g.beginPath();
+    g.ellipse(r(i * 1.1) * S, r(i * 3.3) * S, 90 + r(i * 4.4) * 320,
+      60 + r(i * 5.5) * 200, r(i * 6.6) * Math.PI, 0, Math.PI * 2);
     g.fill();
   }
   // grit and joint sand
@@ -158,7 +170,9 @@ export function buildMechCivilCourt(opts: CourtOpts): {
   // the old court read. The yellow band and the wet stains are in the canvas, so they now
   // recur every 3.2 m along the court the way they do in the footage.
   paving.map!.repeat.set((maxX - minX) / 2.6, (maxZ - minZ) / 2.6);
-  paving.userData.pbrName = 'paver_aged';
+  /* '!' = relief and roughness only, keep the authored colour AND the canvas. Without the
+   * '!' the library forces the tint to white, which quietly undid the knock-back below. */
+  paving.userData.pbrName = '!paver_aged';
   paving.userData.pbrKeepMap = true;
   const cw = maxX - minX, cd = maxZ - minZ;
   const slab = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), paving);
