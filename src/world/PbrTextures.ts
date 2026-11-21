@@ -34,6 +34,8 @@ export interface PbrSet {
   tile_m: number;
   /** Mean sRGB luma (0..1) of the scan's albedo, measured once at load. */
   meanLuma: number;
+  /** Mean linear-ish sRGB per channel, used to neutralise the scan before tinting. */
+  mean: { r: number; g: number; b: number };
 }
 
 /**
@@ -49,25 +51,30 @@ export interface PbrSet {
  */
 const REF_LUMA = 0.62;
 
-/** Average luma of an image, measured by drawing it into a 24x24 canvas. */
-function measureLuma(tex: THREE.Texture): number {
+/** Average colour of an image, measured by drawing it into a 24x24 canvas. */
+function measureMean(tex: THREE.Texture): { r: number; g: number; b: number; luma: number } {
+  const none = { r: 0, g: 0, b: 0, luma: 0 };
   try {
     const img = tex.image as (HTMLImageElement | ImageBitmap | undefined);
-    if (!img) return 0;
+    if (!img) return none;
     const c = document.createElement('canvas');
     c.width = 24;
     c.height = 24;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return 0;
+    if (!ctx) return none;
     ctx.drawImage(img as CanvasImageSource, 0, 0, 24, 24);
     const d = ctx.getImageData(0, 0, 24, 24).data;
-    let sum = 0;
+    let r = 0, g = 0, b = 0;
+    const n = d.length / 4;
     for (let i = 0; i < d.length; i += 4) {
-      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      r += d[i];
+      g += d[i + 1];
+      b += d[i + 2];
     }
-    return sum / (d.length / 4);
+    r /= n * 255; g /= n * 255; b /= n * 255;
+    return { r, g, b, luma: 0.2126 * r + 0.7152 * g + 0.0722 * b };
   } catch {
-    return 0;
+    return none;
   }
 }
 
@@ -215,7 +222,10 @@ export class PbrLibrary {
         normal: normal ?? undefined,
         rough: rough ?? undefined,
         tile_m: TILE_M[name] ?? 2.0,
-        meanLuma: measureLuma(albedo)
+        ...(() => {
+          const m = measureMean(albedo);
+          return { meanLuma: m.luma, mean: { r: m.r, g: m.g, b: m.b } };
+        })()
       });
       return true;
     });
@@ -271,10 +281,18 @@ export class PbrLibrary {
     // survives. Unpainted surfaces go white, because the scan already carries the albedo.
     if (!keepColor) {
       m.color.setRGB(1, 1, 1);
-    } else if (set.meanLuma > 0.02) {
-      // Calibrate the authored colour against this scan's exposure (see REF_LUMA).
-      const f = THREE.MathUtils.clamp(REF_LUMA / set.meanLuma, 0.30, 2.4);
-      m.color.multiplyScalar(f);
+    } else if (set.mean.r > 0.05 && set.mean.g > 0.05 && set.mean.b > 0.05) {
+      /* NEUTRALISE THE SCAN, THEN PAINT. A map multiplies the material colour, so the
+       * rendered surface is authored x scan. If the scan is itself warm beige -- which every
+       * plaster scan here is -- then ivory x warm-beige comes out tan, which is exactly the
+       * "why is the building orange" failure. Dividing by the scan's own mean colour makes
+       * the scan read as neutral grey detail with its tonal variation intact, and the
+       * authored hex then lands on screen as measured. */
+      m.color.setRGB(
+        THREE.MathUtils.clamp(m.color.r / set.mean.r, 0.15, 1.6),
+        THREE.MathUtils.clamp(m.color.g / set.mean.g, 0.15, 1.6),
+        THREE.MathUtils.clamp(m.color.b / set.mean.b, 0.15, 1.6)
+      );
     }
     m.needsUpdate = true;
     m.userData.isTiling = true;
