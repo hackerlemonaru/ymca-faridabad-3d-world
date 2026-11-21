@@ -65,6 +65,7 @@ PROBE = """
 COLOURS = """
 async () => {
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
+  window.__pbr = window.__pbr || null;
   cam.position.set(S_POS); cam.lookAt(S_LOOK[0], S_LOOK[1], S_LOOK[2]);
   cam.updateMatrixWorld(true);
   if (w.postFx && w.postFx.composer) {
@@ -76,13 +77,14 @@ async () => {
   const buf = new Uint8Array(W * H * 4);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
 
-  // bucket colours over the building band (upper 60% of the frame), ignoring sky
+  // gl.readPixels origin is BOTTOM-left, so "upper 60%" is the LAST 60% of the rows.
   const counts = new Map();
-  for (let y = 0; y < H * 0.6; y += 3) {
+  for (let y = Math.floor(H * 0.4); y < H; y += 3) {
     for (let x = 0; x < W; x += 3) {
       const i = (y * W + x) * 4;
       const R_ = buf[i], G_ = buf[i + 1], B_ = buf[i + 2];
-      if (Math.abs(R_ - G_) < 6 && Math.abs(G_ - B_) < 10 && R_ > 200) continue; // sky-ish
+      if (R_ + G_ + B_ < 12) continue;                                      // pure black = sky dome
+      if (Math.abs(R_ - G_) < 6 && Math.abs(G_ - B_) < 10 && R_ > 150) continue; // sky-ish
       const k = (R_ >> 3) + ',' + (G_ >> 3) + ',' + (B_ >> 3);
       counts.set(k, (counts.get(k) || 0) + 1);
     }
@@ -96,15 +98,24 @@ async () => {
 
   // and every distinct material colour in the scene, so the two lists can be compared
   const mats = new Map();
+  const byMesh = new Map();
   w.scene.traverseVisible((o) => {
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     if (!m || !m.color) return;
     const hex = '#' + m.color.getHexString();
     mats.set(hex, (mats.get(hex) || 0) + 1);
+    const key = m.uuid;
+    const e = byMesh.get(key) || { hex, name: m.name || '(unnamed)', map: !!m.map,
+                                   nrm: !!m.normalMap, rgh: !!m.roughnessMap, n: 0 };
+    e.n++;
+    byMesh.set(key, e);
   });
   const matList = [...mats.entries()].sort((a, b) => b[1] - a[1]).slice(0, 24)
     .map(([hex, n]) => ({ hex, meshes: n }));
-  return { frame: top, materials: matList, exposure: r.toneMappingExposure };
+  const unique = [...byMesh.values()].sort((a, b) => b.n - a.n).slice(0, 26);
+  const pbrSets = w.pbr ? Array.from(w.pbr.applied).length : -1;
+  return { frame: top, materials: matList, unique, pbrSets,
+           exposure: r.toneMappingExposure };
 }
 """
 
@@ -127,9 +138,11 @@ def main() -> int:
         print("\ndominant rendered colours in the building band:")
         for c in out["frame"]:
             print(f"  {c['hex']}  rgb{tuple(c['rgb'])}  {c['px']:>6} samples")
-        print("\nmaterial colours present in the scene (most used mesh count first):")
-        for m in out["materials"]:
-            print(f"  {m['hex']}  {m['meshes']:>5} meshes")
+        print(f"\ndistinct materials touched by PBR: {out['pbrSets']}")
+        print("\nunique materials (most meshes first) -- hex / albedo map / normal / rough:")
+        for m in out["unique"]:
+            print(f"  {m['hex']}  {m['n']:>5} meshes  map={int(m['map'])} nrm={int(m['nrm'])} "
+                  f"rgh={int(m['rgh'])}  {m['name']}")
         b.close()
     return 0
 

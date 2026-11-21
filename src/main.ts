@@ -533,6 +533,7 @@ async function bootstrap() {
     props,
     weapons,
     postFx,
+    pbr,
     captureMode: CAPTURE,
     // Ground realism is the thing most likely to need live judging on real hardware.
     // e.g. __ymcaWorld.mats.tuneGround({ albedo: 0.35, dust: 0.7 })
