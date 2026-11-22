@@ -248,6 +248,19 @@ def main() -> None:
             timeout=ready_ms,
         )
         print("world ready", flush=True)
+        # MEASURE=1 answers "does it actually run fast now" on this machine. It runs the
+        # page's own frame-timing probe, which reports the real per-frame cost plus the draw
+        # calls and triangles the frame submitted. Printed, not judged: the number either is
+        # or is not near a 16.7 ms budget.
+        if os.environ.get("MEASURE") == "1":
+            stats = p.evaluate("() => document.getElementById('perf-line')?.innerText || ''")
+            print("PERFLINE", stats, flush=True)
+            for label, pre in (("baseline", "0"),
+                               ("grade-off", "() => { try { window.__ymcaWorld.grade(false); } catch (e) {} }")):
+                if pre != "0":
+                    p.evaluate(pre)
+                m = p.evaluate("async () => await window.__ymcaWorld.measure(140)")
+                print("MEASURE", label, json.dumps(m), flush=True)
         for idx, shot in enumerate(SHOTS):
             if only and only not in shot["name"]:
                 continue

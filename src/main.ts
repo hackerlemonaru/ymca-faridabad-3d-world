@@ -568,6 +568,41 @@ async function bootstrap() {
     // which is how a suspect pass gets isolated in one render instead of one commit.
     grade: (on: boolean) => postFx?.setGrade(on),
     captureMode: CAPTURE,
+    // Frame-timing probe. Returns the real cost of a rendered frame on whatever GPU the page
+    // is running on, plus what the frame actually submitted: draw calls and triangles. This
+    // is the number that decides whether the game feels like 10 fps, and it can only be read
+    // on real hardware — a software rasteriser answers a different question.
+    //   await __ymcaWorld.measure(180)  ->  { frames, avgMs, fps, p95Ms, drawCalls, tris }
+    measure: (frames = 120) =>
+      new Promise<Record<string, number>>((resolve) => {
+        const times: number[] = [];
+        let last = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          times.push(now - last);
+          last = now;
+          if (times.length < frames) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          // Drop the first third: shader compilation and texture upload land in the first
+          // frames and would otherwise be blamed on the steady-state cost.
+          const steady = times.slice(Math.floor(times.length / 3));
+          const sorted = [...steady].sort((a, b) => a - b);
+          const avg = steady.reduce((a, b) => a + b, 0) / steady.length;
+          const info = renderer.info;
+          resolve({
+            frames: steady.length,
+            avgMs: +avg.toFixed(2),
+            fps: +(1000 / avg).toFixed(1),
+            p95Ms: +sorted[Math.floor(sorted.length * 0.95)].toFixed(2),
+            drawCalls: info.render.calls,
+            tris: info.render.triangles,
+            meshes: scene.children.length
+          });
+        };
+        requestAnimationFrame(tick);
+      }),
     // Ground realism is the thing most likely to need live judging on real hardware.
     // e.g. __ymcaWorld.mats.tuneGround({ albedo: 0.35, dust: 0.7 })
     mats,
