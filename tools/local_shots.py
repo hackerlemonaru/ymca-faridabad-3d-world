@@ -15,7 +15,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 import os
-URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1")
+# ?dpr=2 draws the capture at the resolution a retina client actually uses, so a render
+# reviewed offline is the same picture that ships.
+URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1&dpr=2")
 OUT = "media/renders"
 # CHECKPOINT MODE. The full pass takes ~10 min on the runner because SwiftShader is
 # rasterising ~4 M triangles with post-processing at 900x520 for 14 frames. When the

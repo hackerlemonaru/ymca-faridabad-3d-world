@@ -58,7 +58,7 @@ $env:CI_GPU = "1"
 $env:HARDWARE_GL = if ($env:HARDWARE_GL) { $env:HARDWARE_GL } else { "1" }
 if ($Fast) { $env:FAST = "1" }
 $shots = Join-Path $ShotRoot "tools\local_shots.py"
-$args = @($shots, "--url", "http://127.0.0.1:$Port/?capture=1")
+$args = @($shots, "--url", "http://127.0.0.1:$Port/?capture=1&dpr=2")
 if ($Only) { $args += @("--only", $Only) }
 
 & $py @args 2>&1
