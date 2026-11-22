@@ -138,6 +138,10 @@ SHOTS = [
     {"name": "mc-inner-stair", "pos": [-42.0, 2.6, 76.0], "look": [-44.1, 8.0, 87], "fov": 68},
     {"name": "mc-roof", "pos": [-34, 40, 62], "look": [-44.0, 16, 92], "fov": 46},
     {"name": "mc-stair-up", "pos": [-31, 3.0, 73], "look": [-44.1, 7.4, 84], "fov": 40},
+    # image-12: the left (west) flank seen from the forecourt, looking along the wall and up.
+    # This is the exact framing of the photograph the user pointed at.
+    {"name": "mc-left-flank", "pos": [-60.5, 1.85, 92], "look": [-68, 8.5, 70], "fov": 62},
+    {"name": "mc-left-flank-wide", "pos": [-56, 2.2, 100], "look": [-68, 7.0, 60], "fov": 72},
     {"name": "mc-west-end", "pos": [-82, 6.5, 84], "look": [-68, 9, 94], "fov": 58},
     {"name": "mc-back", "pos": [-42, 3.0, 113], "look": [-46, 8, 102], "fov": 66},
     {"name": "mc-aerial", "pos": [-12, 44, 58], "look": [-48, 6, 90], "fov": 62},

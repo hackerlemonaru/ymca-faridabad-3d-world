@@ -388,10 +388,176 @@ function buildInternalStair(
     }
   }
 
+
   // the ground-floor door into the shaft, in the front wall, under the first-floor door
   const door = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.10, 0.07), materials.dark);
   door.position.set(x + 0.5, plinthH + 1.05, shaftZ0 - 0.15 * frontDir * -1);
   group.add(door);
+}
+
+/**
+ * THE LEFT FLANK — the long west face, rebuilt to image-12.
+ *
+ * The user's correction was blunt: "see img-3 its left side one. see img-4 thats how left side
+ * will be". image-12 is a photograph of that wall from the forecourt, and it is nothing like
+ * the front elevation:
+ *
+ *   - It is FLAT RENDER, weathered white, with no brick anywhere. The front's whole rhythm of
+ *     brick spandrel under a window is a front-only device.
+ *   - The windows sit behind STEEL BARS over a run of several meters, not as separated punched
+ *     openings: the ground floor is one long glazed band with a grille over the whole of it.
+ *   - Above each upper window there is a deep WHITE HOOD that projects well clear of the wall —
+ *     a slab, shadowed underneath, wider than the opening. Those hoods, at two heights, are
+ *     what give that elevation its silhouette.
+ *   - The top has a heavy rendered PARAPET with its coping, and the render on it and on the
+ *     wall below has fallen away in patches, showing grey substrate.
+ *   - There is a slim white rainwater pipe running down the face, unhidden.
+ *
+ * Repeating the front's bay module on this face — which is what the block did — is exactly the
+ * "both side faces are the same and totally wrong" complaint. This builds it as its own thing.
+ */
+function buildLeftFlank(
+  b: Bakery,
+  boxIn: (
+    mat: THREE.Material, x: number, y: number, z: number,
+    w: number, h: number, d: number, ry?: number
+  ) => void,
+  o: {
+    minX: number; minZ: number; maxZ: number;
+    plinthH: number; floorH: number; floors: number;
+    m: {
+      render: THREE.Material; renderStained: THREE.Material; coping: THREE.Material;
+      glass: THREE.Material; steel: THREE.Material; dark: THREE.Material; pipe: THREE.Material;
+      renderPatch: THREE.Material; frameTone: THREE.Material;
+    };
+  }
+) {
+  const { minX, minZ, maxZ, plinthH, floorH, floors, m } = o;
+  // The bakery-local helper is called `box` everywhere else in this file; alias it so the
+  // flank reads like the rest of the building.
+  const box = boxIn;
+  const dir = -1;                       // outward is -x on this face
+  const faceX = minX;                   // the wall plane
+  const D = maxZ - minZ;
+  const cz = (minZ + maxZ) / 2;
+
+  /* Floors are read from the photograph as: a tall ground floor of continuous glazing under
+   * one long grille, then two floors of window + projecting hood, then the parapet. */
+  for (let f = 0; f < floors; f++) {
+    const y0 = plinthH + f * floorH;
+
+    if (f === 0) {
+      /* THE GROUND-FLOOR GLAZED BAND.
+       * One continuous opening across most of the face — 3.9 m tall in the photograph, from
+       * just above the plinth to just under the first slab — rather than five separate
+       * windows. Built as a recessed dark reveal, glazing, light mullions, then a steel grille
+       * over the whole run at one plane, which is what makes it read as a barred band. */
+      const bandZ0 = minZ + 1.9;
+      const bandZ1 = maxZ - 1.9;
+      const bandLen = bandZ1 - bandZ0;
+      const bandMid = (bandZ0 + bandZ1) / 2;
+      const sillY = y0 + 0.85;
+      const headY = y0 + floorH - 0.35;
+      const bandH = headY - sillY;
+
+      // the reveal: dark, recessed 0.22 m behind the wall plane
+      box(m.dark, faceX + dir * -0.10, sillY + bandH / 2, bandMid, 0.20, bandH, bandLen);
+      // glazing, split into panes by light mullions
+      box(m.glass, faceX + dir * 0.02, sillY + bandH / 2, bandMid, 0.04, bandH - 0.10, bandLen - 0.10);
+      const panes = Math.max(4, Math.round(bandLen / 2.1));
+      for (let i = 0; i <= panes; i++) {
+        const z = bandZ0 + (bandLen * i) / panes;
+        box(m.frameTone, faceX + dir * 0.05, sillY + bandH / 2, z, 0.06, bandH, 0.10);
+      }
+      box(m.frameTone, faceX + dir * 0.05, sillY + bandH * 0.62, bandMid, 0.06, 0.09, bandLen);
+
+      // THE GRILLE: one plane of bars across the entire band, with rails top and bottom.
+      const grilleX = faceX + dir * 0.26;
+      box(m.steel, grilleX, sillY - 0.06, bandMid, 0.05, 0.06, bandLen + 0.2);
+      box(m.steel, grilleX, headY + 0.06, bandMid, 0.05, 0.06, bandLen + 0.2);
+      box(m.steel, grilleX, sillY + bandH * 0.55, bandMid, 0.04, 0.045, bandLen);
+      const nBars = Math.max(30, Math.round(bandLen / 0.24));
+      for (let i = 0; i <= nBars; i++) {
+        const z = bandZ0 + (bandLen * i) / nBars;
+        box(m.steel, grilleX, sillY + bandH / 2, z, 0.032, bandH, 0.032);
+      }
+      // the wall either side of the band, in render, with a shallow sill under it
+      box(m.render, faceX + dir * 0.03, y0 + floorH / 2, (minZ + bandZ0) / 2,
+        0.09, floorH, bandZ0 - minZ);
+      box(m.render, faceX + dir * 0.03, y0 + floorH / 2, (bandZ1 + maxZ) / 2,
+        0.09, floorH, maxZ - bandZ1);
+      box(m.coping, faceX + dir * 0.08, sillY - 0.09, bandMid, 0.16, 0.12, bandLen + 0.3);
+      continue;
+    }
+
+    /* UPPER FLOORS: a rendered wall, a window, and a deep projecting hood over it.
+     *
+     * In the photograph these windows are grouped in twos and threes with solid wall between
+     * the groups, not spread evenly over every bay: building them evenly is what made the
+     * elevation read mechanical. Groups are therefore placed at explicit fractions of the
+     * face, with the hoods at two different heights, matching the picture. */
+    if (f > 2) continue;
+    const winY = y0 + 1.05;
+    const winHeight = 1.72;
+    const groups = f === 1 ? [0.22, 0.62] : [0.30, 0.74];
+    const wide = 2.6;
+    for (const gz of groups) {
+      const z = minZ + D * gz;
+      // recessed window with a light frame and its grille, same kit as the front
+      box(m.dark, faceX + dir * -0.02, winY + winHeight / 2, z, 0.16, winHeight, wide + 0.12);
+      box(m.glass, faceX + dir * 0.04, winY + winHeight / 2, z, 0.05, winHeight - 0.08, wide - 0.02);
+      for (const dz of [-wide / 2 + 0.06, 0, wide / 2 - 0.06]) {
+        box(m.frameTone, faceX + dir * 0.06, winY + winHeight / 2, z + dz, 0.055, winHeight, 0.07);
+      }
+      box(m.frameTone, faceX + dir * 0.06, winY + winHeight / 2, z, 0.055, 0.07, wide);
+      const bars = Math.max(9, Math.round(wide / 0.22));
+      for (let i = 0; i <= bars; i++) {
+        box(m.steel, faceX + dir * 0.20, winY + winHeight / 2, z - wide / 2 + (wide * i) / bars,
+          0.028, winHeight + 0.06, 0.028);
+      }
+      box(m.steel, faceX + dir * 0.20, winY - 0.02, z, 0.03, 0.04, wide + 0.1);
+      box(m.steel, faceX + dir * 0.20, winY + winHeight + 0.03, z, 0.03, 0.04, wide + 0.1);
+
+      /* THE HOOD. This is the element that makes the elevation. It projects 0.95 m clear of
+       * the wall, is wider than the opening by 0.5 m each side, 0.26 m thick, and has a
+       * shadowed soffit — the photograph shows the underside clearly as a dark recess. */
+      const hoodX = faceX + dir * 0.50;
+      box(m.render, hoodX, winY + winHeight + 0.30, z, 1.00, 0.26, wide + 1.00);
+      // a thin darker lip under the leading edge
+      box(m.coping, faceX + dir * 0.94, winY + winHeight + 0.19, z, 0.14, 0.09, wide + 0.96);
+      // and the little cheek walls that carry it back into the wall
+      for (const dz of [-(wide / 2 + 0.44), wide / 2 + 0.44]) {
+        box(m.render, faceX + dir * 0.48, winY + winHeight + 0.18, z + dz, 0.92, 0.24, 0.11);
+      }
+      // a small square light fitting on the soffit, as in the picture
+      box(m.coping, faceX + dir * 0.82, winY + winHeight + 0.14, z + wide * 0.3, 0.22, 0.06, 0.22);
+    }
+
+    // the flat rendered wall behind all of it, plus the slab line under the floor
+    box(m.render, faceX + dir * 0.03, y0 + floorH / 2, cz, 0.09, floorH, D);
+    box(m.renderStained, faceX + dir * 0.04, y0 + 0.05, cz, 0.12, 0.10, D);
+  }
+
+  // ---- the parapet, with its coping, and the stained render that runs under it
+  const topY = plinthH + floors * floorH;
+  box(m.renderStained, faceX + dir * 0.08, topY + 0.55, cz, 0.16, 1.10, D);
+  box(m.coping, faceX + dir * 0.12, topY + 1.13, cz, 0.34, 0.10, D + 0.2);
+  // four patches where the render has fallen away, showing the grey below — from the photo
+  for (const [pz, py, pw, ph] of [
+    [0.30, 0.75, 2.6, 0.55], [0.55, 0.35, 3.4, 0.40],
+    [0.72, 0.80, 1.8, 0.45], [0.16, 0.45, 1.4, 0.30]
+  ] as Array<[number, number, number, number]>) {
+    box(m.renderPatch, faceX + dir * 0.17, topY + py, minZ + D * pz, 0.03, ph, pw);
+  }
+
+  // ---- the rainwater pipe down the face, on the bracket line
+  const pipeZ = minZ + D * 0.13;
+  for (const f of [0, 1, 2]) {
+    box(m.pipe, faceX + dir * 0.19, plinthH + f * floorH + floorH / 2, pipeZ, 0.10, floorH, 0.10);
+  }
+  for (const f of [0, 1, 2, 3]) {
+    box(m.steel, faceX + dir * 0.13, plinthH + f * floorH + 0.2, pipeZ, 0.12, 0.05, 0.16);
+  }
 }
 
 /* ------------------------------------------------------------------- build */
@@ -440,6 +606,19 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x5d6353, roughness: 0.85 });
   /* the stair's own stone: treads AND the masonry mass under them are this dark grey */
   const treadMat = new THREE.MeshStandardMaterial({ color: 0x62625c, roughness: 0.95 });
+  /* THE LEFT FLANK's own palette (image-12): weathered white render, a dirtier version of it
+   * for the parapet and the slab lines, its coping, the grey substrate that shows through the
+   * patches where the render has fallen off, and a slim white pipe. */
+  const flankRender = new THREE.MeshStandardMaterial({ map: renderMap(11.3, 0.6), roughness: 0.96 });
+  const flankStained = new THREE.MeshStandardMaterial({ map: renderMap(7.1, 1.8), roughness: 0.97 });
+  const flankCoping = new THREE.MeshStandardMaterial({ color: 0xe6e3d9, roughness: 0.9 });
+  const flankPatch = new THREE.MeshStandardMaterial({ color: 0x9d9a90, roughness: 1.0 });
+  const flankPipe = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.8 });
+  flankRender.userData.pbrName = 'plaster_white';
+  flankRender.userData.pbrKeepMap = true;
+  flankStained.userData.pbrName = '!plaster_algae';
+  flankCoping.userData.pbrName = '!concrete_cast';
+  flankPatch.userData.pbrName = '!plaster_algae';
 
   // pbr tags: the renders take their relief from the scan, the bricks keep their own colour
   brickA.userData.pbrName = '!plaster_worn';
@@ -897,6 +1076,22 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * every bay, and they are a big part of why the elevation reads as "in use". */
   const acMat = new THREE.MeshStandardMaterial({ color: 0xd7d4cb, roughness: 0.72 });
   const acFan = new THREE.MeshStandardMaterial({ color: 0x9a9c98, roughness: 0.8 });
+  /* The left flank, as its own elevation. See buildLeftFlank. */
+  buildLeftFlank(b, box, {
+    minX, minZ, maxZ, plinthH, floorH, floors,
+    m: {
+      render: flankRender,
+      renderStained: flankStained,
+      coping: flankCoping,
+      renderPatch: flankPatch,
+      pipe: flankPipe,
+      glass: glassMat,
+      steel: steelMat,
+      dark: darkMat,
+      frameTone: frameMat
+    }
+  });
+
   const pipeMat = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.8 });
   for (let f = 1; f < floors; f++) {
     const y0 = plinthH + f * floorH;
