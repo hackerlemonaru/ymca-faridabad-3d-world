@@ -125,7 +125,15 @@ async function bootstrap() {
   // made the renders look flat and falsely made materials read as too dark, which sent
   // one round of "fixes" at the wrong problem.
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* VSM, NOT PCF.
+   *
+   * three r186 removed PCFSoftShadowMap (it warns and falls back to a 2x2 PCF), so there
+   * was no soft shadow left in the build at all — every edge was a hard, aliased step.
+   * Variance shadow maps give a real, wide penumbra from `shadow.radius`, and their cost
+   * is a blur pass per shadow-map update, not per frame. This world's sun never moves and
+   * its shadow map is frozen after boot, so the blur is paid once and the soft edges are
+   * free forever. */
+  renderer.shadowMap.type = THREE.VSMShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // 1.18 was blowing out every pale facade to pure white: the plaster colours measured off
   // footage were being lost in the highlight rolloff, which is a large part of why the whole
@@ -169,7 +177,15 @@ async function bootstrap() {
   sunLight.shadow.mapSize.set(4096, 4096);
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 900;
-  const sc = 430;
+  /* TIGHTER, BECAUSE TEXELS ARE METRES.
+   *
+   * 860 m across at 4096 px is 21 cm per shadow texel: wider than a palm trunk, wider than
+   * a window ledge. That is why shadows read as grey smudges with hard, blocky edges no
+   * matter what the bias says. The map is drawn once and frozen, so resolution costs VRAM
+   * and nothing else — 380 m across at 4096 is 9 cm per texel, which resolves a trunk, a
+   * parapet, a tank leg and a person. The city ring outside 190 m loses its cast shadows;
+   * at that distance its own geometry is a silhouette anyway. */
+  const sc = 190;
   sunLight.shadow.camera.left = -sc;
   sunLight.shadow.camera.right = sc;
   sunLight.shadow.camera.top = sc;
@@ -183,8 +199,13 @@ async function bootstrap() {
    * contact shadow onto the ground. `normalBias` is in world units along the surface
    * normal, so it kills the acne without moving the shadow: tiny depth bias, real
    * normal bias, and a soft PCF kernel so the edge reads as penumbra rather than a step. */
-  sunLight.shadow.bias = -0.00008;
-  sunLight.shadow.normalBias = 0.42;
+  sunLight.shadow.bias = -0.00005;
+  sunLight.shadow.normalBias = 0.28;
+  // Penumbra width and blur quality. 8 samples is the point where the kernel stops
+  // banding on a 4096 map; radius is in texels, so this is a ~35 cm half-penumbra at 9 cm
+  // per texel, which is what an afternoon sun through trees actually looks like.
+  sunLight.shadow.radius = 4;
+  sunLight.shadow.blurSamples = 8;
   scene.add(sunLight);
 
   // 2. Initialize Anti-Tiled PBR Materials & HDRI Sky
