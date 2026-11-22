@@ -763,6 +763,20 @@ async function bootstrap() {
         const key = m.parent?.name || m.parent?.type || '-';
         byParent.set(key, (byParent.get(key) ?? 0) + 1);
       });
+      // Is the shadow pass still running every frame? Count calls with it forced off.
+      renderer.info.autoReset = false;
+      renderer.info.reset();
+      renderer.render(scene, camera);
+      out.callsWithShadow = renderer.info.render.calls;
+      renderer.info.reset();
+      const sm = renderer.shadowMap.enabled;
+      renderer.shadowMap.enabled = false;
+      renderer.shadowMap.needsUpdate = false;
+      renderer.render(scene, camera);
+      out.callsNoShadowPass = renderer.info.render.calls;
+      renderer.shadowMap.enabled = sm;
+      renderer.info.reset();
+      renderer.info.autoReset = true;
       out.leftBy = [...byParent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
         .map(([k, v]) => `${v} ${k}`).join(' · ');
       // How many programs does the camera pass actually switch between?
