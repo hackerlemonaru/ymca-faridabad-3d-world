@@ -163,6 +163,16 @@ export class MaterialLibrary {
   public groundDecals!: GroundDecalSystem;
   private macroExtras: Array<[THREE.MeshStandardMaterial, GroundMaterialExtras | null]> = [];
 
+  /** Names every material field, so a tool (or the debug probe) can report WHICH material
+   *  a surface is using. Anonymous `MeshStandardMaterial` is all three.js raycasts can tell
+   *  you, and "the lawn is still too bright" was being debugged blind because of it. */
+  public labelAll(): void {
+    for (const [key, value] of Object.entries(this)) {
+      const m = value as THREE.Material;
+      if (m && typeof m === 'object' && (m as any).isMaterial && !m.name) m.name = key;
+    }
+  }
+
   constructor(renderer: THREE.WebGLRenderer) {
     this.maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
   }

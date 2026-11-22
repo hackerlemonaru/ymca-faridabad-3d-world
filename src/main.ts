@@ -181,6 +181,7 @@ async function bootstrap() {
   const sfx = new SoundFX();
   const mats = new MaterialLibrary(renderer);
   mats.init();
+  mats.labelAll();
 
   const rgbeLoader = new RGBELoader();
   let dayEnvTex: THREE.DataTexture | null = null;
