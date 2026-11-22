@@ -41,7 +41,12 @@ export type QualityTier = 'high' | 'balanced' | 'fast';
 const ORDER: QualityTier[] = ['high', 'balanced', 'fast'];
 
 /** The pixel-ratio cap. Not a multiplier — the actual device pixel ratio to ask for. */
-const DPR_CAP: Record<QualityTier, number> = { high: 1.5, balanced: 1, fast: 0.85 };
+/* RESOLUTION IS NOT A BUDGET LINE ITEM.
+ *
+ * 0.85 was the first version's low rung and it is why the game started rendering at 1,088x612
+ * on a 1,280x720 viewport with the antialiasing switched off: measurably faster, visibly
+ * worse. Anything below 1.0 is now unreachable from the automatic governor. */
+const DPR_CAP: Record<QualityTier, number> = { high: 1.5, balanced: 1.15, fast: 1 };
 
 /** Shadow map edge, in texels. Re-allocating one is cheap and only happens on a tier change. */
 const SHADOW_SIZE: Record<QualityTier, number> = { high: 3072, balanced: 2048, fast: 1536 };
@@ -105,7 +110,9 @@ export class AdaptiveQuality {
     this.lastMedian = +median.toFixed(1);
     // Fractions of a frame this slow are dominated by the clock's own clamp; step down.
     if (median > 90) this.ceiling = ORDER[Math.min(ORDER.length - 1, i + 1)];
-    if (fps < 45 && i < ORDER.length - 1) {
+    // The governor's automatic range is high <-> balanced. 'fast' exists, and is better than
+    // a stutter on a weak machine, but it has to be asked for (__ymcaWorld.quality('fast')).
+    if (fps < 45 && i < ORDER.length - 2) {
       // Step down one rung and remember that this rung was unaffordable, so the climb back
       // up stops here instead of re-entering the same bad state.
       this.ceiling = this.tier;
@@ -153,8 +160,10 @@ export class AdaptiveQuality {
     // NOTE: three clamps the pixel ratio to a minimum of 1 internally on some paths, so the
     // 'fast' rung also asks for a smaller drawing buffer explicitly rather than assuming a
     // ratio below 1 will take effect.
-    const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]);
-    renderer.setPixelRatio(Math.max(0.5, dpr));
+    // Never below 1.0: a smaller drawing buffer upscaled by the browser is the single most
+    // visible way to lose sharpness, and this game is judged on how it looks.
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]));
+    renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
 
     // ---- Ambient occlusion ------------------------------------------------------

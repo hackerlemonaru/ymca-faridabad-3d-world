@@ -303,10 +303,25 @@ async function bootstrap() {
    * that reports 1.5-2x. AdaptiveQuality measures the real frame time and drops resolution,
    * AO samples, SMAA and shadow resolution in steps until it holds ~60. A pinned tier can
    * be forced with ?quality=fast (or __ymcaWorld.quality('fast')) for A/B comparison. */
+  /* QUALITY IS THE POINT, FRAME RATE IS THE CONSTRAINT.
+   *
+   * The first version of the governor traded the picture away to buy frames: it dropped to
+   * 0.85 of native resolution, killed the antialiasing and halved the AO whenever the frame
+   * went over budget. The user's verdict on that was immediate and correct — the game got
+   * smooth and ugly. Visual quality is not a variable to bargain with; it is the thing being
+   * built. So the governor now only ever steps down as far as 'balanced', 'fast' has to be
+   * asked for explicitly, and the resolution floor is 1.0. The frame-rate work goes into
+   * batching and draw calls instead — see StaticMerge.
+   *
+   * ?quality=auto (default) lets it move between high and balanced.
+   * ?quality=fast is there for a machine that genuinely cannot hold 30, and is opt-in.
+   */
   const QPARAM = new URLSearchParams(window.location.search).get('quality');
   const quality = new AdaptiveQuality(
     { renderer, postFx, sun: sunLight },
-    QPARAM === 'fast' || QPARAM === 'balanced' ? (QPARAM as 'fast' | 'balanced') : 'high'
+    QPARAM === 'fast' || QPARAM === 'balanced' || QPARAM === 'high'
+      ? (QPARAM as 'fast' | 'balanced' | 'high')
+      : 'high'
   );
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
