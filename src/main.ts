@@ -722,6 +722,33 @@ async function bootstrap() {
       out.frozen = run();
       return out;
     },
+    /** TRUE shadow A/B. Turning `renderer.shadowMap.enabled` off is not enough: the
+     *  materials keep their compiled shadow-sampling shaders until they are recompiled, so
+     *  an A/B that only flips the flag compares two identical images and "proves" the
+     *  shadows do nothing. This recompiles every material as well. */
+    shadowAb: (on: boolean) => {
+      renderer.shadowMap.enabled = on;
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        mats.forEach((mm) => { if (mm) (mm as THREE.Material).needsUpdate = true; });
+      });
+      renderer.shadowMap.needsUpdate = true;
+      if (postFx && postFx.composer) postFx.composer.render();
+      else renderer.render(scene, camera);
+      if (postFx && postFx.composer) postFx.composer.render();
+      else renderer.render(scene, camera);
+      const gl = renderer.getContext();
+      const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+      const buf = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d')!; const img = ctx.createImageData(W, H);
+      for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      ctx.putImageData(img, 0, 0);
+      return { W, H, png: cv.toDataURL('image/png') };
+    },
     shadowAudit: () => {
       let casters = 0;
       let instCasters = 0;
