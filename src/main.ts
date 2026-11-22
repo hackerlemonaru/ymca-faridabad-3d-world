@@ -752,6 +752,19 @@ async function bootstrap() {
       out.byMaterial = [...byMaterial.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
         .map(([k, v]) => `${(v / 1e6).toFixed(2)}M ${k}`).join(' · ');
 
+      /* WHO IS LEFT AS SEPARATE MESHES. After the merge every one of these is a draw call,
+       * and the frame is call-bound on this machine, so the next fix depends on knowing which
+       * system they belong to. */
+      const byParent = new Map<string, number>();
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || m.userData.mergedStatic) return;
+        if ((o as THREE.InstancedMesh).isInstancedMesh) return;
+        const key = m.parent?.name || m.parent?.type || '-';
+        byParent.set(key, (byParent.get(key) ?? 0) + 1);
+      });
+      out.leftBy = [...byParent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+        .map(([k, v]) => `${v} ${k}`).join(' · ');
       // How many programs does the camera pass actually switch between?
       out.programs = (renderer.info as unknown as { programs?: unknown[] }).programs?.length ?? -1;
 
