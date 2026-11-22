@@ -760,8 +760,15 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * which needs the mass a couple of stops lighter than the shadow it sits in. */
   const stairStone = new THREE.MeshStandardMaterial({ color: 0x6a6b64, roughness: 0.96 });
   const landY = plinthH + floorH;
+  /* THE FLIGHT RISES TOWARDS THE WALL.
+   *
+   * It was built the other way round — the tallest block nearest the forecourt, the shortest
+   * against the wall — so from the front you saw one full-height rectangular face with every
+   * step buried behind it, which is why three renders in a row showed a black slab instead of
+   * a stair. r = 0 is now the riser against the wall (the tallest) and r = risers-1 the one at
+   * the foot. */
   for (let r = 0; r < risers; r++) {
-    const top = plinthH + rise * (r + 1);
+    const top = plinthH + rise * (risers - r);
     const zc = frontZ + frontDir * (going * (r + 0.5));
     const h = top - plinthH;
     mass(stairStone, stairX, plinthH + h / 2, zc, stairW, h, going + 0.02);
