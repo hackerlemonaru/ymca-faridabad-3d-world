@@ -95,42 +95,72 @@ export function simplifyGeometry(
   geo: THREE.BufferGeometry,
   ratio: number
 ): THREE.BufferGeometry | null {
-  const pos = geo.attributes.position as THREE.BufferAttribute | undefined;
-  if (!pos) return null;
+  const posAttr = geo.attributes.position as THREE.BufferAttribute | undefined;
+  if (!posAttr) return null;
+  const count = posAttr.count;
   const index = geo.index;
-  const triCount = (index ? index.count : pos.count) / 3;
+  const triCount = (index ? index.count : count) / 3;
   if (triCount < 400) return null; // nothing to win below this
 
-  // meshoptimizer needs a flat indexed stream.
+  /* DE-INTERLEAVE FIRST.
+   *
+   * The first version of this handed meshoptimizer `attr.array` with a stride of
+   * itemSize * 4, which is correct only for a standalone buffer. glTF loader output is
+   * frequently INTERLEAVED (position, normal and UV sharing one Float32Array), so the real
+   * stride is larger than itemSize and the simplifier read past the end of the block —
+   * "RuntimeError: memory access out of bounds", thrown once, caught, and every prop silently
+   * left at full detail.
+   *
+   * Reading through getX/getY/getZ works for both layouts, so this builds one plain array per
+   * attribute and the simplified index buffer then refers to those. */
+  const plain = new Map<string, Float32Array>();
+  for (const [name, attr] of Object.entries(geo.attributes)) {
+    const a = attr as THREE.BufferAttribute;
+    const itemSize = a.itemSize;
+    const out = new Float32Array(count * itemSize);
+    for (let i = 0; i < count; i++) {
+      for (let c = 0; c < itemSize; c++) {
+        // getComponent exists on both BufferAttribute and InterleavedBufferAttribute
+        out[i * itemSize + c] = a.getComponent ? a.getComponent(i, c) : (a.array as Float32Array)[i * itemSize + c];
+      }
+    }
+    plain.set(name, out);
+  }
+  const verts = plain.get('position');
+  if (!verts) return null;
+
   const idx = index
     ? new Uint32Array(index.array as ArrayLike<number>)
-    : Uint32Array.from({ length: pos.count }, (_, i) => i);
-  const verts = new Float32Array(pos.array as ArrayLike<number>);
-  const stride = pos.itemSize * 4;
+    : Uint32Array.from({ length: count }, (_, i) => i);
 
+  const stride = posAttr.itemSize * 4;
   const targetCount = Math.max(3, Math.floor((idx.length * ratio) / 3) * 3);
-  // Error tolerance is expressed relative to the mesh scale, so a 0.9 m chair and a 30 m
-  // building are held to the same visible standard.
   const scale = simplifier.getScale(verts, stride);
   const targetError = 0.004 * scale;
-  const [newIdx, resultError] = simplifier.simplify(
-    idx,
-    verts,
-    stride,
-    targetCount,
-    targetError,
-    ['LockBorder']
-  );
-  // Refuse a collapse that visibly deformed the shape: this is what stops a 6 m desk lamp
-  // from turning into a paper aeroplane at medium distance.
+
+  let newIdx: Uint32Array;
+  let resultError = 0;
+  try {
+    [newIdx, resultError] = simplifier.simplify(idx, verts, stride, targetCount, targetError, [
+      'LockBorder'
+    ]);
+  } catch {
+    return null;
+  }
+  // Refuse a collapse that visibly deformed the shape: this is what stops a table from
+  // turning into a paper aeroplane at medium distance.
   if (!newIdx.length || resultError > 0.02 * scale) return null;
 
   const out = new THREE.BufferGeometry();
-  // The simplified index buffer refers to the ORIGINAL vertex array, so every attribute is
-  // carried over untouched and only the index buffer is replaced. No attribute re-mapping,
-  // no drift in UVs or normals.
-  for (const [name, attr] of Object.entries(geo.attributes)) out.setAttribute(name, attr);
+  for (const [name, arr] of plain) {
+    const itemSize = (geo.attributes[name] as THREE.BufferAttribute).itemSize;
+    out.setAttribute(name, new THREE.BufferAttribute(arr, itemSize));
+  }
   out.setIndex(new THREE.BufferAttribute(new Uint32Array(newIdx), 1));
+  /* Unused vertices stay in the attribute arrays: the JS binding's compactMesh returns a
+   * remap that it does not expose, and rebuilding the attributes without it would corrupt the
+   * mesh. The saving that matters here is the triangle count (12 M -> a fraction of it), and
+   * the GPU's vertex fetch was never the bottleneck. */
   out.computeBoundingSphere();
   out.computeBoundingBox();
   return out;
