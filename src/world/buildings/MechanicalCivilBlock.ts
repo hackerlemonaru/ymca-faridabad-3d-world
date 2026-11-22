@@ -627,14 +627,27 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
           winW, winH);
       }
 
-      // ---- the back face: same language, fewer and smaller openings (service side)
-      if (i % 2 === 0) {
+      /* ---- the back face: the SAME language as the front, at every bay.
+       *
+       * It used to be built only on every other bay, with nothing at all in between, which
+       * left the dark core showing through as a grid of black voids four storeys high. From
+       * behind — and from the air — that read as a building with the back missing. The frames
+       * (p2/f160, f166) show the back is a complete wall: rendered piers, a brick band under
+       * every window, white above it, a window with a lighter grille in each bay. */
+      {
         const spandrelH = sillY - y0;
-        mass(i % 4 === 0 ? brickB : brickA, bx, y0 + spandrelH / 2, backZ + backDir * 0.06,
-          step - 0.05, spandrelH, 0.12);
+        const above = y0 + floorH - (sillY + winH);
+        mass(f === 0 ? renderLo : renderUp, bx, y0 + floorH / 2, backZ + backDir * 0.04,
+          step - 0.05, floorH, 0.09);
+        mass(i % 4 === 0 ? brickB : brickA, bx, y0 + spandrelH / 2, backZ + backDir * 0.08,
+          step - 0.06, spandrelH, 0.13);
+        if (above > 0.02) {
+          mass(f === 0 ? renderLo : renderUp, bx, sillY + winH + above / 2,
+            backZ + backDir * 0.05, step - 0.05, above, 0.10);
+        }
         buildWindow(b, front === 'south' ? 'north' : 'south', bx, winMid, backZ + backDir * 0.12,
           { glass: glassMat, frame: frameMat, steel: steelMat, slabBand: slabMat, dark: darkMat },
-          1.6, 1.25);
+          winW - 0.35, winH);
       }
     }
 
@@ -1044,16 +1057,6 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     }
     for (const [dy, w] of [[0.10, 2.1], [0.26, 1.7]] as Array<[number, number]>) {
       box(slabMat, servX, plinthH + dy, backZ + bDir * 0.55, w, 0.16, 0.9);
-    }
-
-    // ---- the big brick panels on the returns, and the rendered band between them
-    const panelW = step * 1.6;
-    for (const px of [minX + W * 0.18, minX + W * 0.40]) {
-      mass(brickA, px, plinthH + 3.10, backZ + bDir * 0.07, panelW, 2.10, 0.14);
-      mass(brickA, px, plinthH + 6.90, backZ + bDir * 0.07, panelW, 2.10, 0.14);
-      // a small high window punched into the upper panel, as in f160
-      mass(renderUp, px, plinthH + 7.20, backZ + bDir * 0.12, 0.96, 0.66, 0.10);
-      mass(darkMat, px, plinthH + 7.20, backZ + bDir * 0.17, 0.84, 0.54, 0.06);
     }
 
     // ---- the rainwater pipe, and the drain chamber at its foot
