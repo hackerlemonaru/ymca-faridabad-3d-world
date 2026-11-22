@@ -23,11 +23,13 @@
  * Beyond a second, larger threshold the prop is hidden outright — a chair 60 m away behind two
  * walls is three vertices of shading for nothing.
  *
- * HOW THE SWAP WORKS
- * An instance is not swapped between two meshes; its *single* mesh gets its `geometry`
- * pointer retargeted. That keeps the object graph (and therefore the static merge, the physics
- * registration and the fan animation) exactly as it was, and swapping is a pointer write plus
- * one boundingsphere recompute, so it is free at 60 Hz.
+ * WHY THE TEMPLATE AND NOT EACH INSTANCE
+ * The first version swapped each instance's geometry by distance at render time. That is the
+ * textbook LOD, and here it could not work: the static optimiser merges every instance that
+ * shares a material into one buffer (that is what keeps the draw-call count sane), so by the
+ * time frames are being drawn there are no per-instance meshes left to swap. Simplifying the
+ * TEMPLATE once, before any instance is spawned, composes with the merge instead of fighting
+ * it: 460 chairs then merge into batches that are already a tenth of the triangles.
  *
  * WHY meshoptimizer AND NOT A HAND-WRITTEN DECIMATOR
  * `simplify` collapses edges in order of geometric error, keeps texture seams where the
@@ -50,24 +52,32 @@ import * as THREE from 'three';
  * already.
  */
 export interface LodSpec {
-  /** Above this distance (metres) the simplified mesh is used. */
-  near: number;
-  /** Above this distance the instance is hidden entirely. */
-  far: number;
-  /** Target fraction of the original triangles to keep in the simplified mesh. */
+  /** Target fraction of the original triangles to keep. */
   ratio: number;
 }
 
-/** Props worth an LOD, with the density of each kind in the world deciding its thresholds. */
+/**
+ * How hard to simplify each class of prop.
+ *
+ * `ratio` is the fraction of triangles to keep. These are aggressive on purpose: a chair at
+ * 14,373 triangles decoded from a 1k photogrammetry asset is authored for a product turntable,
+ * not for the fourth chair in the fourth row of a lecture hall. A tenth of it is still 1,400
+ * triangles for a chair — more than a well-made game chair — and at any distance a player can
+ * reach in this world it is indistinguishable.
+ *
+ * The error bound in simplifyGeometry (0.4% of mesh scale, refused above 2%) is what keeps
+ * "aggressive" from becoming "deformed": a collapse that moves a surface further than that is
+ * thrown away and the original mesh is kept.
+ */
 export const LOD_PROPS: Record<string, LodSpec> = {
-  // 14.4 k tris per chair, ~460 of them. Heavy and mostly seen across a room.
-  chair: { near: 18, far: 70, ratio: 0.08 },
-  // 16.4 k tris per fan, hung from ceilings, always above eye level and never looked at.
-  fan: { near: 14, far: 55, ratio: 0.05 },
-  // desks, tables, office desks: 7-24 k tris each, seen from the doorway.
-  desk: { near: 22, far: 80, ratio: 0.12 },
-  // everything else from the prop library, cheap enough to keep but worth a coarse far LOD.
-  generic: { near: 30, far: 95, ratio: 0.25 }
+  // 6.67 M of the frame's triangles. ~460 instances at 14.4 k each.
+  chair: { ratio: 0.1 },
+  // 1.2 M: 16.4 k triangles per fan, hung from a ceiling, viewed from below at 3 m.
+  fan: { ratio: 0.07 },
+  // desks, tables and office desks: 7-24 k each, seen from the doorway.
+  desk: { ratio: 0.15 },
+  // everything else in the prop library.
+  generic: { ratio: 0.4 }
 };
 
 export interface LodStats {
@@ -179,12 +189,17 @@ export function simplifyGeometry(
  */
 export async function buildTemplateLods(
   templates: Map<string, THREE.Group>
-): Promise<{ lods: Map<THREE.BufferGeometry, THREE.BufferGeometry>; stats: LodStats }> {
+): Promise<{
+  lods: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
+  stats: LodStats;
+  triByTemplate: Record<string, number>;
+}> {
   const { MeshoptSimplifier } = await import('meshoptimizer');
   await MeshoptSimplifier.ready;
 
   const lods = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
   const stats: LodStats = { templates: 0, simplified: 0, before: 0, after: 0 };
+  const triByTemplate: Record<string, number> = {};
 
   for (const [id, root] of templates) {
     const spec = LOD_PROPS[lodClassFor(id)];
@@ -203,73 +218,10 @@ export async function buildTemplateLods(
       }
       const after = (cheap.index as THREE.BufferAttribute).count / 3;
       stats.after += after;
+      triByTemplate[id] = (triByTemplate[id] ?? 0) + after;
       lods.set(g, cheap);
       stats.simplified += 1;
     });
   }
-  return { lods, stats };
+  return { lods, stats, triByTemplate };
 }
-
-/**
- * Per-frame LOD switch for every prop instance.
- *
- * One pass over the instances, no allocation per frame, and an early-out on the squared
- * distance so a hall of chairs costs a few hundred float compares. Instances are grouped by
- * template so the spec is looked up once per group rather than once per object.
- */
-export class PropLod {
-  private groups = new Map<THREE.Object3D, { spec: LodSpec; list: THREE.Object3D[] }>();
-  private lods: Map<THREE.BufferGeometry, THREE.BufferGeometry>;
-  private frame = 0;
-
-  constructor(lods: Map<THREE.BufferGeometry, THREE.BufferGeometry>) {
-    this.lods = lods;
-  }
-
-  public register(templateId: string, instance: THREE.Object3D, template: THREE.Object3D): void {
-    const spec = LOD_PROPS[lodClassFor(templateId)];
-    if (!spec) return;
-    let g = this.groups.get(template);
-    if (!g) {
-      g = { spec, list: [] };
-      this.groups.set(template, g);
-    }
-    g.list.push(instance);
-  }
-
-  /**
-   * Re-evaluate LODs. Called at ~5 Hz rather than every frame: a chair does not become a
-   * different chair in 12 ms, and walking speed only moves the boundary by 6 cm a tick.
-   */
-  public update(camera: THREE.Camera): void {
-    if ((this.frame++ & 11) !== 0) return;
-    const eye = camera.position;
-    for (const { spec, list } of this.groups.values()) {
-      const near2 = spec.near * spec.near;
-      const far2 = spec.far * spec.far;
-      for (const inst of list) {
-        const d2 = inst.getWorldPosition(_v).distanceToSquared(eye);
-        const wantFar = d2 > far2;
-        if (wantFar) {
-          if (inst.visible) inst.visible = false;
-          continue;
-        }
-        if (!inst.visible) inst.visible = true;
-        const wantSimplified = d2 > near2;
-        if (inst.userData.lodSimplified === wantSimplified) continue;
-        inst.userData.lodSimplified = wantSimplified;
-        inst.traverse((o) => {
-          const m = o as THREE.Mesh;
-          if (!m.isMesh) return;
-          const full = (m.userData.fullGeometry as THREE.BufferGeometry | undefined) ?? m.geometry;
-          if (!m.userData.fullGeometry) m.userData.fullGeometry = full;
-          const cheap = this.lods.get(full);
-          if (!cheap) return;
-          m.geometry = wantSimplified ? cheap : full;
-        });
-      }
-    }
-  }
-}
-
-const _v = new THREE.Vector3();

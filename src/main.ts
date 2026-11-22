@@ -730,8 +730,7 @@ async function bootstrap() {
       out.js = await run('js', () => {
         player.update(1 / 60);
         props.update(1 / 60);
-        props.updateLods(camera);
-        destruction.update(1 / 60);
+            destruction.update(1 / 60);
         weapons.update(1 / 60, 0, { x: 0, y: 0 });
       });
       return out;
@@ -803,7 +802,6 @@ async function bootstrap() {
 
     player.update(dt);
     props.update(dt);
-    props.updateLods(camera);
     destruction.update(dt);
 
     // Weapon view model: sway uses the frame's mouse delta, bob uses movement input

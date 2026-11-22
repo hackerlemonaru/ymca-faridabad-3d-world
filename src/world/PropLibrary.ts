@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { assetUrl } from '../config/assets';
 import { MaterialLibrary } from './MaterialLibrary';
 import { WalkableWorldPhysics } from './WalkableWorldPhysics';
-import { buildTemplateLods, PropLod, type LodStats } from './PropLod';
+import { buildTemplateLods, type LodStats } from './PropLod';
 
 export type PropId =
   | 'SchoolDesk_01'
@@ -36,8 +36,7 @@ export class PropLibrary {
   private spinningFans: THREE.Object3D[] = [];
   private mats: MaterialLibrary;
   private physics: WalkableWorldPhysics;
-  /** Distance-based detail switching for the repeated furniture. See PropLod.ts. */
-  private lod: PropLod | null = null;
+  /** What the prop simplification pass achieved. See PropLod.ts. */
   public lodStats: LodStats | null = null;
 
   constructor(mats: MaterialLibrary, physics: WalkableWorldPhysics) {
@@ -79,9 +78,23 @@ export class PropLibrary {
    */
   private async buildLods(): Promise<void> {
     try {
-      const { lods, stats } = await buildTemplateLods(this.templates);
-      this.lod = new PropLod(lods);
+      const { lods, stats, triByTemplate } = await buildTemplateLods(this.templates);
       this.lodStats = stats;
+      for (const [geo, cheap] of lods) {
+        // Swap the TEMPLATE geometry, so every clone spawned afterwards - and every batch the
+        // static optimiser builds from them - is already simplified.
+        for (const tpl of this.templates.values()) {
+          tpl.traverse((o) => {
+            const m = o as THREE.Mesh;
+            if (m.isMesh && m.geometry === geo) {
+              m.geometry = cheap;
+              m.castShadow = false; // interior furniture: its shadow was never visible
+            }
+          });
+        }
+        geo.dispose();
+      }
+      void triByTemplate;
       // eslint-disable-next-line no-console
       console.log(
         `[lod] ${stats.simplified} prop meshes simplified: ` +
@@ -95,10 +108,7 @@ export class PropLibrary {
     }
   }
 
-  /** Per-frame LOD pass. Cheap: an early-out on 11 of every 12 calls. */
-  public updateLods(camera: THREE.Camera): void {
-    this.lod?.update(camera);
-  }
+
 
   public spawnProp(
     parent: THREE.Object3D,
@@ -124,7 +134,6 @@ export class PropLibrary {
         }
       });
     }
-    this.lod?.register(id, clone, tpl);
     clone.position.set(x, y, z);
     clone.rotation.y = rotY;
     clone.scale.set(scale[0], scale[1], scale[2]);
