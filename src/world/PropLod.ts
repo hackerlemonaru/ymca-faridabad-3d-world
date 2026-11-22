@@ -54,6 +54,8 @@ import * as THREE from 'three';
 export interface LodSpec {
   /** Target fraction of the original triangles to keep. */
   ratio: number;
+  /** Allow the topology-changing fallback when the strict pass cannot reach `ratio`. */
+  force?: boolean;
 }
 
 /**
@@ -71,11 +73,11 @@ export interface LodSpec {
  */
 export const LOD_PROPS: Record<string, LodSpec> = {
   // 6.67 M of the frame's triangles. ~460 instances at 14.4 k each.
-  chair: { ratio: 0.1 },
+  chair: { ratio: 0.1, force: true },
   // 1.2 M: 16.4 k triangles per fan, hung from a ceiling, viewed from below at 3 m.
   fan: { ratio: 0.07 },
   // desks, tables and office desks: 7-24 k each, seen from the doorway.
-  desk: { ratio: 0.15 },
+  desk: { ratio: 0.15, force: true },
   // everything else in the prop library.
   generic: { ratio: 0.4 }
 };
@@ -103,7 +105,8 @@ export function lodClassFor(name: string): keyof typeof LOD_PROPS {
 export function simplifyGeometry(
   simplifier: typeof import('meshoptimizer').MeshoptSimplifier,
   geo: THREE.BufferGeometry,
-  ratio: number
+  ratio: number,
+  force = false
 ): THREE.BufferGeometry | null {
   const posAttr = geo.attributes.position as THREE.BufferAttribute | undefined;
   if (!posAttr) return null;
@@ -155,18 +158,38 @@ export function simplifyGeometry(
   const scale = simplifier.getScale(verts, stride);
   const targetError = 0.004 * scale;
 
-  let newIdx: Uint32Array;
+  /* TWO ATTEMPTS.
+   *
+   * The error-bounded pass refuses the photogrammetry chairs outright: the mesh is a
+   * scan with thin welded legs and a dense seat, and collapsing it an order of magnitude
+   * cannot stay inside a 2%-of-scale bound, so the pass returned its original mesh and the
+   * chairs stayed at 14,373 triangles — the single biggest cost in the frame, untouched.
+   *
+   * `simplifySloppy` allows topology changes and always reaches the budget. It is the wrong
+   * tool for something the player leans on and exactly right for a chair in the back row, but
+   * it is used only as a FALLBACK, and only after the strict pass has already proven the mesh
+   * cannot be collapsed conservatively. `force` in the spec is the opt-in.
+   */
+  let newIdx: Uint32Array | null = null;
   let resultError = 0;
   try {
     [newIdx, resultError] = simplifier.simplify(idx, verts, stride, targetCount, targetError, [
       'LockBorder'
     ]);
   } catch {
-    return null;
+    newIdx = null;
   }
   // Refuse a collapse that visibly deformed the shape: this is what stops a table from
   // turning into a paper aeroplane at medium distance.
-  if (!newIdx.length || resultError > 0.02 * scale) return null;
+  if (!newIdx || !newIdx.length || newIdx.length >= idx.length * 0.9 || resultError > 0.05 * scale) {
+    if (!force) return null;
+    try {
+      [newIdx] = simplifier.simplifySloppy(idx, verts, stride, null, targetCount, 1.0);
+    } catch {
+      return null;
+    }
+    if (!newIdx || newIdx.length < 3) return null;
+  }
 
   const out = new THREE.BufferGeometry();
   for (const [name, arr] of plain) {
@@ -211,7 +234,7 @@ export async function buildTemplateLods(
       if (lods.has(g)) return;
       const before = (g.index ? g.index.count : g.attributes.position.count) / 3;
       stats.before += before;
-      const cheap = simplifyGeometry(MeshoptSimplifier, g, spec.ratio);
+      const cheap = simplifyGeometry(MeshoptSimplifier, g, spec.ratio, spec.force);
       if (!cheap) {
         stats.after += before;
         return;
