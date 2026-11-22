@@ -124,7 +124,12 @@ async function bootstrap() {
   // Shadows stay ON in capture mode. Turning them off (to save time under SwiftShader)
   // made the renders look flat and falsely made materials read as too dark, which sent
   // one round of "fixes" at the wrong problem.
-  renderer.shadowMap.enabled = true;
+  // ?shadows=0 boots with the shadow system off entirely. Comparing two page loads is the
+  // only honest way to A/B shadows: flipping the flag at runtime leaves the materials
+  // compiled with (or without) the shadow-sampling code, so the two frames come out
+  // identical and "prove" that shadows do nothing.
+  const SHADOWS_OFF = new URLSearchParams(window.location.search).get('shadows') === '0';
+  renderer.shadowMap.enabled = !SHADOWS_OFF;
   /* PCF, because PCFSoftShadowMap does not exist in r186 and VSM does not work here.
    *
    * Tried in order: PCFSoft (removed in r186 — warns and falls back), VSM (renders its
@@ -171,7 +176,7 @@ async function bootstrap() {
    * read as pasted on. A 430 m square at 3072 px keeps ~0.28 m per texel, which is enough
    * for a building shadow at 200 m and still crisp at 20 m. */
   sunLight.position.set(-125, 178, 112);
-  sunLight.castShadow = true;
+  sunLight.castShadow = !SHADOWS_OFF;
   sunLight.shadow.mapSize.set(4096, 4096);
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 900;
