@@ -46,7 +46,7 @@ interface Stats {
 }
 
 /** Edge of the spatial cluster, in metres. See the header for why this number. */
-const CLUSTER = 24;
+const CLUSTER = 64;
 
 /** Diagnostics: `?perf=1` on the URL prints the numbers the merge pass produced. */
 export const perfStats: Partial<Stats> & { drawCalls?: number; triangles?: number } = {};
@@ -71,14 +71,19 @@ function familyKey(m: THREE.Material): string {
   return [
     m.type,
     // colour deliberately EXCLUDED — it is baked into vertex colours, see bakeTint()
-    s.roughness?.toFixed(2) ?? '-',
-    s.metalness?.toFixed(2) ?? '-',
+    // One decimal place, and metalness only when it actually matters: two materials that
+    // differ by 0.02 roughness are the same material to anyone, and treating them as
+    // different is how a site ends up with 194 material families and no way to batch them.
+    s.roughness !== undefined ? s.roughness.toFixed(1) : '-',
+    (s.metalness ?? 0) > 0.2 ? s.metalness!.toFixed(1) : 'dielectric',
     m.transparent ? 1 : 0,
     m.side,
     m.depthWrite ? 1 : 0,
     map(s.map), map(s.normalMap), map(s.roughnessMap), map(s.metalnessMap),
     map(s.emissiveMap), map(s.aoMap),
-    s.emissive ? `${s.emissive.getHexString()}:${s.emissiveIntensity?.toFixed(2)}` : '-',
+    s.emissive && s.emissive.getHex() !== 0
+      ? `${s.emissive.getHexString()}:${(s.emissiveIntensity ?? 1).toFixed(0)}`
+      : '-',
     // vertex colours already in use means the shader expects them; do not mix the two schemes
     s.vertexColors ? 'vc' : '-'
   ].join('|');
