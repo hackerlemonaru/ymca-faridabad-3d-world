@@ -716,8 +716,8 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const entranceW = step;
   const risers = 13;
   const rise = (floorH - plinthH) / risers;
-  const going = 0.30;
-  const stairProj = going * (risers - 1);
+  const going = 0.26;
+  const stairProj = going * (risers - 1);   // it lands right at the wall, as shot
   const stairW = entranceW - 0.95;
   const stairX = stairXc;
 
