@@ -313,6 +313,10 @@ def main() -> None:
             open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
             print("MAPREADY", p.evaluate("() => window.__ymcaWorld.mapReady()"), flush=True)
+            p.evaluate("() => window.__ymcaWorld.testCaster(true)")
+            r3 = p.evaluate(RENDER, {"pos": [-70, 24, 96], "look": [-70, 2, 58], "fov": 70, "tod": "afternoon"})
+            open(os.path.join(OUT, "caster-test.png"), "wb").write(base64.b64decode(r3["png"].split(",", 1)[1]))
+            print("CASTER saved", flush=True)
             # Is the shadow map EVER drawn? Unfreeze it, render twice, and look again.
             p.evaluate("() => { const w = window.__ymcaWorld; w.shadowFreeze(false); }")
             p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})

@@ -734,6 +734,25 @@ async function bootstrap() {
     /** Right now, before anything else runs, is there an allocated shadow map? If the boot
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
+    /** Put a 30 m slab in the air above the lawn and see whether anything lands under it.
+     *  If this casts and the trees do not, the map is fine and the foliage depth pass is
+     *  the problem; if it casts nothing, the map itself is empty. */
+    testCaster: (on: boolean) => {
+      const existing = scene.getObjectByName('__testCaster');
+      if (existing) scene.remove(existing);
+      if (!on) { thawShadows(); return 'removed'; }
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(30, 4, 30),
+        new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.9 })
+      );
+      box.position.set(-70, 26, 60);
+      box.castShadow = true;
+      box.receiveShadow = true;
+      box.name = '__testCaster';
+      scene.add(box);
+      thawShadows();
+      return 'placed';
+    },
     shadowPassCost: () => {
       const out: Record<string, number> = {};
       const info = renderer.info;
