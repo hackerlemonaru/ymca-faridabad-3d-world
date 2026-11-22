@@ -427,9 +427,16 @@ async function bootstrap() {
         scene.background = new THREE.Color(0x9ec5e8);
       }
       scene.fog = new THREE.FogExp2(0xc6d4e2, 0.00105);
-      sunLight.color.setHex(0xfff5e0);
-      sunLight.intensity = 2.35;
-      sunLight.position.set(-125, 178, 112);
+      /* A LOWER AFTERNOON SUN, because shadow LENGTH is what makes a scene read as real.
+       *
+       * At 46 degrees the shadows were as long as their casters were tall — short stubs
+       * under a roof, and nothing at all across an open lawn, so objects looked like they
+       * were resting on a photograph rather than in a place. 27 degrees roughly doubles
+       * every shadow, drags them across the ground toward the camera, and gives the warm
+       * raking light the reference footage has at that hour. */
+      sunLight.color.setHex(0xffeed2);
+      sunLight.intensity = 2.55;
+      sunLight.position.set(-208, 132, 152);
       hemiLight.intensity = 0.42;
       renderer.toneMappingExposure = EXPOSURE;
       destruction.applyTimeOfDayLights(0.05);
