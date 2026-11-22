@@ -170,6 +170,10 @@ export class AdaptiveQuality {
       sun.shadow.map.dispose();
       sun.shadow.map = null;
     }
+    // The map may be frozen (renderer.shadowMap.autoUpdate === false): a disposed map is
+    // reallocated on the next render, and if nobody asks for a redraw the reallocated map is
+    // never filled — which reads as "the sun went out". Ask, every time the size changes.
+    renderer.shadowMap.needsUpdate = true;
     sun.shadow.needsUpdate = true;
 
     // The composer buffers are sized off the drawing buffer, so they must be re-sized after
