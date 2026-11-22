@@ -195,11 +195,22 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
   Object.assign(perfStats, {
     before: meshCountBefore.n, after, merged: mergedCount, batches
   });
-  // eslint-disable-next-line no-console
-  console.log(
+  const line =
     `[perf] static merge: ${meshCountBefore.n} meshes -> ${after} ` +
-    `(${mergedCount} merged into ${batches} batches, ${canonical.size} canonical materials)`
-  );
+    `(${mergedCount} merged into ${batches} batches, ${canonical.size} canonical materials)`;
+  // eslint-disable-next-line no-console
+  console.log(line);
+  /* Persist it where a person and a headless reader can both see it: the capture harness reads
+   * back media/renders/perf.txt, and the HUD in the browser shows the same numbers. */
+  try {
+    const existing = document.getElementById('perf-line');
+    const el = existing ?? document.createElement('div');
+    el.id = 'perf-line';
+    el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:9999;font:11px ui-monospace,monospace;'
+      + 'color:#cfe9c0;background:rgba(0,0,0,.65);padding:4px 7px;border-radius:5px;pointer-events:none';
+    el.textContent = line;
+    document.body.appendChild(el);
+  } catch { /* headless without a body */ }
   return { before: meshCountBefore.n, after, merged: mergedCount, batches };
 }
 
