@@ -615,6 +615,22 @@ async function bootstrap() {
     // Thaw the shadow map (for a screenshot, or after moving something by hand).
     // Presets the sky/sun the way the T key does, so a capture can be taken under the real
     // lighting of a given time of day instead of whatever the boot default happens to be.
+    // Ground identification: raycast down at (x,z) and report what is actually rendered
+    // there. Guessing at materials blind is how a "grass is too bright" fix can land on a
+    // material that no pixel in the frame uses.
+    probe: (x: number, z: number) => {
+      const ray = new THREE.Raycaster(new THREE.Vector3(x, 200, z), new THREE.Vector3(0, -1, 0));
+      return ray.intersectObjects(scene.children, true).slice(0, 5).map((h) => {
+        const o = h.object as THREE.Mesh;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        return {
+          y: +h.point.y.toFixed(3),
+          name: o.name || '(unnamed)',
+          geo: o.geometry?.type,
+          mat: mats.map((m: any) => `${m?.name || m?.type}${m?.color ? '#' + m.color.getHexString() : ''}`).join(',')
+        };
+      });
+    },
     setTimeOfDay: (p: 'afternoon' | 'sunset' | 'night') => {
       applyTimePreset(p);
       renderer.toneMappingExposure = EXPOSURE;
