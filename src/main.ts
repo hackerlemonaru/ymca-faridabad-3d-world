@@ -668,8 +668,20 @@ async function bootstrap() {
       // WHERE THE TRIANGLES ARE. A frame that submits tens of millions of triangles cannot
       // be fast whatever the resolution or the shader: this attributes them, biggest first,
       // by mesh name and parent chain so the offender can be found and cut down.
-      const tally = new Map<string, number>();
-      const singles: { t: number; n: string; x: number; z: number }[] = [];
+      // WHERE THE TRIANGLES ARE, two ways that answer different questions:
+      //   byDistrict — a 50 m grid over the site, from each mesh's WORLD BOUNDING BOX, which
+      //                is the only attribution that still works for a merged batch; tells you
+      //                which part of the campus to look at.
+      //   byMaterial — summed by material name/type; tells you WHAT KIND of object it is
+      //                (vegetation vs brick vs a tessellated prop), which is what decides the
+      //                fix.
+      const district = new Map<string, number>();
+      const byMaterial = new Map<string, number>();
+      let meshes = 0;
+      let biggestMesh = 0;
+      const box = new THREE.Box3();
+      const ctr = new THREE.Vector3();
+      const size = new THREE.Vector3();
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh || !m.geometry) return;
@@ -678,32 +690,29 @@ async function bootstrap() {
         const im = o as THREE.InstancedMesh;
         const t = Math.round(n * (im.isInstancedMesh ? im.count : 1));
         if (!t) return;
-        // Attribute to the nearest named ancestor that is a direct child of the scene, i.e.
-        // to a SYSTEM (the optimiser's batches, the campus, the city ring), not to a mesh.
-        let node: THREE.Object3D | null = o;
-        let system = o.name || o.type;
-        while (node && node.parent && node.parent !== scene) {
-          node = node.parent;
-          if (node.name) system = node.name;
-        }
-        tally.set(system, (tally.get(system) ?? 0) + t);
-        if (!im.isInstancedMesh) {
-          const c = m.getWorldPosition(new THREE.Vector3());
-          singles.push({ t, n: `${m.name || m.type}@${system}`, x: Math.round(c.x), z: Math.round(c.z) });
-        }
+        meshes++;
+        biggestMesh = Math.max(biggestMesh, t);
+        if (!g.boundingBox) g.computeBoundingBox();
+        box.copy(g.boundingBox as THREE.Box3).applyMatrix4(m.matrixWorld);
+        box.getCenter(ctr);
+        box.getSize(size);
+        // A merged batch can span the whole site; distribute nothing, just file it by centre
+        // and report its extent so an over-large batch is visible as such.
+        const key = `${Math.round(ctr.x / 50) * 50},${Math.round(ctr.z / 50) * 50} ` +
+          `(${Math.round(size.x)}x${Math.round(size.z)}m)`;
+        district.set(key, (district.get(key) ?? 0) + t);
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        const mk = `${mat?.type ?? '?'}:${(mat as THREE.MeshStandardMaterial)?.name || (mat as THREE.MeshStandardMaterial)?.color?.getHexString() || '-'}`;
+        byMaterial.set(mk, (byMaterial.get(mk) ?? 0) + t);
       });
-      singles.sort((a, b) => b.t - a.t);
-      const tot = [...tally.values()].reduce((a, b) => a + b, 0);
-      out.totalTris = +(tot / 1e6).toFixed(1);
-      out.bySystem = [...tally.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10)
-        .map(([k, v]) => `${(v / 1e6).toFixed(2)}M ${k}`)
-        .join(' · ');
-      out.biggest = singles
-        .slice(0, 8)
-        .map((s) => `${(s.t / 1000).toFixed(0)}k ${s.n} (${s.x},${s.z})`)
-        .join(' · ');
+      const tot = [...district.values()].reduce((a, b) => a + b, 0);
+      out.totalTris = +(tot / 1e6).toFixed(2);
+      out.meshes = meshes;
+      out.biggestMeshTris = Math.round(biggestMesh);
+      out.byDistrict = [...district.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
+        .map(([k, v]) => `${(v / 1e6).toFixed(2)}M @${k}`).join(' · ');
+      out.byMaterial = [...byMaterial.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
+        .map(([k, v]) => `${(v / 1e6).toFixed(2)}M ${k}`).join(' · ');
 
       // How many programs does the camera pass actually switch between?
       out.programs = (renderer.info as unknown as { programs?: unknown[] }).programs?.length ?? -1;
