@@ -632,6 +632,23 @@ async function bootstrap() {
         };
       });
     },
+    // Camera-ray probe: what is drawn at a given point of the screen. The downward probe
+    // says which plane is geometrically there; this says which one we are LOOKING at, which
+    // after merging is not always the same answer.
+    probeScreen: (ndcX: number, ndcY: number) => {
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+      return ray.intersectObjects(scene.children, true).slice(0, 4).map((h) => {
+        const o = h.object as THREE.Mesh;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        return {
+          d: +h.distance.toFixed(1),
+          geo: o.geometry?.type,
+          tris: o.geometry?.index ? o.geometry.index.count / 3 : o.geometry?.attributes.position.count / 3,
+          mat: mats.map((m: any) => `${m?.name || m?.type}${m?.color ? '#' + m.color.getHexString() : ''}`).join(',')
+        };
+      });
+    },
     setTimeOfDay: (p: 'afternoon' | 'sunset' | 'night') => {
       applyTimePreset(p);
       renderer.toneMappingExposure = EXPOSURE;

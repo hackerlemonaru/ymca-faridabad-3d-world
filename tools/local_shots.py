@@ -272,6 +272,10 @@ def main() -> None:
             for x, z in pts:
                 hits = p.evaluate("([x, z]) => window.__ymcaWorld.probe(x, z)", [x, z])
                 print("PROBE", x, z, json.dumps(hits), flush=True)
+            p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})
+            for ndc in [(-0.35, -0.55), (0.0, -0.6), (0.3, -0.45), (-0.1, -0.2)]:
+                hits = p.evaluate("([a, b]) => window.__ymcaWorld.probeScreen(a, b)", list(ndc))
+                print("SCREEN", ndc, json.dumps(hits), flush=True)
             return
         # MEASURE=1 answers "does it actually run fast now" on this machine. It runs the
         # page's own frame-timing probe, which reports the real per-frame cost plus the draw
