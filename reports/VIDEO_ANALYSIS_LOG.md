@@ -656,3 +656,47 @@ out of it that the previous passes had wrong.
 - The court pulls back off the Shakuntalam road (COURT_X0 −49.3), the road now runs up to
   z 66 and no longer crosses it, and there is a hard `NEVER_PLANT` box over the entrance so
   no canopy can stand in front of the flight.
+
+## 2026-11-22 (third pass) — the four things the review caught, and what was actually wrong
+
+The user's screenshots and notes, translated into build work:
+
+### "the stairs are different, no space beneath, all covered, different colour, not in centre"
+Correct on every count, and the model was wrong the other way round from what I assumed. This
+is a **built masonry stair**, not a steel fire escape:
+- the flight stands on a **solid rendered mass** from the forecourt up under the treads — each
+  riser gets a block from the ground to its tread, so the profile follows the flight and there
+  is no void under it at all. The "open trough on the side" and then the "white cheek slab"
+  were both wrong;
+- treads are **warm grey stone with pale nosings**, not near-black;
+- the flight is **one run wide, 1.35 m**, and the landing is a wide platform spanning **two
+  bays and a bit**, carried on **two square columns at its outer corners** (measured from the
+  slab edge, not the wall — that error is why the entrance read as a slot between posts);
+- it is entered from the **left flank** at first-floor level, into the internal stair;
+- the whole entrance bay is **one storey-high composition**: a tall dark glazed screen behind
+  a heavy grille at ground level with the blue department board across its head, and the
+  turning door standing open above it. Per-floor bands were what put a white lintel through
+  the middle of it.
+
+### "totally hallucinated from all sides"
+- the **back face** was built on every other bay with nothing between, so the dark core showed
+  through as four storeys of black voids. It is now a complete wall on every bay: piers, brick
+  band under each window, white above, window with a lighter grille.
+- the **back of the building** now exists at all: a **rear entrance** with a step, a door in a
+  white surround, a **lean-to steel canopy** on four slim posts over it, a rainwater pipe and
+  drain chamber, and a low dark-brick **yard wall** 13.5 m back. p2/f126–f170 walk all of it.
+- the **end walls** are no longer blank gables: a framed terracotta brick panel 8 m wide with
+  two windows per floor inside it, a rendered base step, and the wall hydrant from f030.
+- **window grilles** were modelled as a full grid and rendered as solid grey panels, which is
+  why every window read as a barred cell. They are now a light open frame: ~13 verticals, one
+  mid rail, daylight through them.
+
+### "move the road and wall further away"
+The south perimeter road, its kerbs, verges, the boundary wall and the east connector all moved
+**8 m south** (road z 103..110.5 → 111..118.5, wall z 114.5 → 122.5). The block's back face is
+z 102, so the service yard behind it is now 9 m deep instead of 1 m.
+
+### On tooling
+Nothing new was needed: the bottleneck was never the renderer, it was reading the footage
+properly. Every fix above came from re-boarding all 225 frames and measuring from 1:1 crops,
+not from a heavier tool.
