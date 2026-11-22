@@ -633,7 +633,7 @@ async function bootstrap() {
           requestAnimationFrame(tick);
         });
 
-      const out: Record<string, number> = {};
+      const out: Record<string, number | string> = {};
       out.none = await run('none', null);
       out.scene = await run('scene', () => renderer.render(scene, camera));
       if (postFx) out.post = await run('post', (d) => postFx.render(d));
@@ -663,7 +663,8 @@ async function bootstrap() {
         if (!m.isMesh || !m.geometry) return;
         const g = m.geometry as THREE.BufferGeometry;
         const n = g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3;
-        const t = Math.round(n * (m.isInstancedMesh ? m.count : 1));
+        const im = o as THREE.InstancedMesh;
+        const t = Math.round(n * (im.isInstancedMesh ? im.count : 1));
         if (!t) return;
         counted.push(t);
         // Name the offender by its own name and its ancestor's, which is what identifies a
