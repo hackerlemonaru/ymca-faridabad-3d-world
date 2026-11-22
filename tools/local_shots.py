@@ -260,7 +260,7 @@ def main() -> None:
             stats = p.evaluate("() => document.getElementById('perf-line')?.innerText || ''")
             print("PERFLINE", stats, flush=True)
             b = p.evaluate("async () => await window.__ymcaWorld.bench(70)")
-            print("BENCH", json.dumps({k: b[k] for k in ("none","scene","post","basicMat","noShadow","submittedTris","submittedCalls","programs","materials")}), flush=True)
+            print("BENCH", json.dumps({k: b[k] for k in ("none","scene","post","basicMat","noShadow","submittedTris","submittedCalls","programs","materials","aniso1","texCount")}), flush=True)
             print("GPU", b.get("gpu"), flush=True)
             print("STAT", b.get("totalTris"), "tris in", b.get("meshes"), "meshes, biggest", b.get("biggestMeshTris"), flush=True)
             print("DIST", b.get("byDistrict"), flush=True)

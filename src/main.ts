@@ -754,6 +754,29 @@ async function bootstrap() {
 
       // How many programs does the camera pass actually switch between?
       out.programs = (renderer.info as unknown as { programs?: unknown[] }).programs?.length ?? -1;
+
+      /* IS IT THE TEXTURES? Drawing the same scene with one untextured basic material costs
+       * ~17 ms instead of ~45, so the whole difference is texture and material work. This
+       * separates the two candidates: anisotropic filtering (8 taps per sample on every lit
+       * pixel) versus the sheer number of bound textures. */
+      const texes: THREE.Texture[] = [];
+      scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (!m || Array.isArray(m)) return;
+        const s2 = m as THREE.MeshStandardMaterial;
+        for (const t of [s2.map, s2.normalMap, s2.roughnessMap, s2.metalnessMap]) if (t) texes.push(t);
+      });
+      const before = texes.map((t) => t.anisotropy);
+      for (const t of texes) {
+        t.anisotropy = 1;
+        t.needsUpdate = true;
+      }
+      out.aniso1 = await run('aniso1', () => renderer.render(scene, camera));
+      texes.forEach((t, i) => {
+        t.anisotropy = before[i];
+        t.needsUpdate = true;
+      });
+      out.texCount = new Set(texes).size;
       const seen = new Set<string>();
       scene.traverse((o) => {
         const m = (o as THREE.Mesh).material as THREE.Material | undefined;
