@@ -743,6 +743,8 @@ async function bootstrap() {
         }
       });
       out.bigBatches = merged.slice(0, 6).join(' · ');
+      const sh = (sunLight as THREE.DirectionalLight).shadow;
+      out.shadow = `auto=${renderer.shadowMap.autoUpdate} needs=${renderer.shadowMap.needsUpdate} map=${sh.map ? 'yes' : 'NO'}`;
       out.cameraAt = `${Math.round(camera.position.x)},${Math.round(camera.position.y)},${Math.round(camera.position.z)}`;
       out.byDistrict = [...district.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
         .map(([k, v]) => `${(v / 1e6).toFixed(2)}M @${k}`).join(' · ');
@@ -825,8 +827,11 @@ async function bootstrap() {
    * steady state costs none. */
   let shadowsDirty = true;
   let shadowFreeze = true;
+  /** Frames left to draw the shadow map unconditionally after a change. */
+  let shadowWarm = 4;
   const thawShadows = (): void => {
     shadowsDirty = true;
+    shadowWarm = 4;
   };
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -866,11 +871,20 @@ async function bootstrap() {
       renderMinimap();
     }
 
-    if (sunLight.shadow.autoUpdate === false && shadowFreeze) {
+    // NOTE: this must test the RENDERER's flag, not the light's. `sunLight.shadow.autoUpdate`
+    // is a different switch (it defaults to true and was never touched), so the first version
+    // of this guard never fired and the map was drawn exactly once, at boot, before the
+    // governor had resized and disposed it — which is why every frame after the first had no
+    // shadows at all.
+    if (!renderer.shadowMap.autoUpdate && shadowFreeze) {
+      shadowWarm = Math.max(0, shadowWarm - 1);
       // A live debris field, a thrown grenade, anything the player is holding that casts, or
       // an explicit thaw all mean the map has to be redrawn this frame.
       // the weapon view model is a separate scene and casts no world shadow
-      if (shadowsDirty || destruction.hasLiveDebris) {
+      // A few frames at the start are drawn unconditionally: the world is assembled and the
+      // governor's first tier change lands in the first second, and a frozen map that was
+      // allocated after the only draw would stay empty forever.
+      if (shadowsDirty || shadowWarm > 0 || destruction.hasLiveDebris) {
         renderer.shadowMap.needsUpdate = true;
         shadowsDirty = false;
       }

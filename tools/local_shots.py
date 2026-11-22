@@ -261,6 +261,7 @@ def main() -> None:
             print("STAT", b.get("totalTris"), "tris in", b.get("meshes"), "meshes, biggest", b.get("biggestMeshTris"), flush=True)
             print("DIST", b.get("byDistrict"), flush=True)
             print("MAT", b.get("byMaterial"), flush=True)
+            print("SHADOW", b.get("shadow"), flush=True)
             print("BIGB", b.get("bigBatches"), "| cam", b.get("cameraAt"), flush=True)
             print("SYS", b.get("totalTris"), "|", b.get("bySystem"), flush=True)
             print("BIG", b.get("biggest"), flush=True)
