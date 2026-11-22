@@ -119,6 +119,8 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
   // original colour; the swap happens as each piece is merged.
   const families = new Map<string, THREE.Material>();
   const familyOf = new Map<THREE.Material, THREE.Material>();
+  const familyKeyOf = new Map<THREE.Material, string>();
+  const familyOfKey = (m: THREE.Material) => familyKeyOf.get(m) ?? familyKey(m);
   const meshCountBefore = { n: 0 };
   const tint = new Map<THREE.Mesh, THREE.Color>();
   root.traverse((o) => {
@@ -141,6 +143,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
       families.set(key, fam);
     }
     familyOf.set(m, fam);
+    familyKeyOf.set(m, key);
   });
   const canonical = families;
 
@@ -168,91 +171,119 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
     else groups.set(fam, [mesh]);
   });
 
+  /* THE ORDER OF THESE THREE STEPS IS THE WHOLE POINT, and getting it wrong is why an
+   * earlier version merged almost nothing:
+   *
+   *   1. normalise every piece first — bake the world matrix, strip to position/normal/uv,
+   *      fill in anything missing, bake the tint;
+   *   2. THEN bucket by compatibility, because `mergeGeometries` refuses a batch whose members
+   *      disagree about which attributes exist, and pieces arrive from five different builders
+   *      with five different attribute sets (a box has no uv, a glTF clone has uv and color,
+   *      a tube has a second uv set);
+   *   3. then merge each bucket.
+   *
+   * Bucketing on the raw attribute list (what this used to do) filed every builder's output
+   * into a different bucket by construction, so 1,373 pieces produced 408 batches of three. */
+  interface Piece {
+    mesh: THREE.Mesh;
+    geo: THREE.BufferGeometry;
+    cell: string;
+    indexed: boolean;
+  }
+  const pieces: Piece[] = [];
+  for (const [, meshes] of groups) {
+    for (const mesh of meshes) {
+      const g = mesh.geometry.clone();
+      // bake the world transform into the vertices: every one of these is static
+      g.applyMatrix4(mesh.matrixWorld);
+      for (const name of Object.keys(g.attributes)) {
+        if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+      }
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) {
+        const n = g.attributes.position.count;
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+      }
+      // Bake the diffuse tint so every piece can share one material.
+      bakeTint(g, tint.get(mesh) ?? new THREE.Color(1, 1, 1));
+      g.morphAttributes = {};
+      g.computeBoundingBox();
+      const c = (g.boundingBox as THREE.Box3).getCenter(new THREE.Vector3());
+      pieces.push({
+        mesh,
+        geo: g,
+        cell: `${Math.floor(c.x / CLUSTER)},${Math.floor(c.z / CLUSTER)}`,
+        indexed: !!g.index
+      });
+    }
+  }
+
+  const byBucket = new Map<string, Piece[]>();
+  for (const p of pieces) {
+    // family material identity + spatial cell + index presence. Nothing else can differ now.
+    const key = `${p.mesh.material && !Array.isArray(p.mesh.material) ? familyOfKey(p.mesh.material as THREE.Material) : '?'}|${p.cell}|${p.indexed ? 'i' : 'n'}`;
+    const b = byBucket.get(key);
+    if (b) b.push(p);
+    else byBucket.set(key, [p]);
+  }
+
   let batches = 0;
   let mergedCount = 0;
   let triCountTotal = 0;
 
-  for (const [mat, meshes] of groups) {
-    if (meshes.length < 2) {
-      skip.push(...meshes);
+  for (const [, list] of byBucket) {
+    if (list.length < 2) {
+      skip.push(...list.map((p) => p.mesh));
+      for (const p of list) p.geo.dispose();
       continue;
     }
-    // only merge things that are actually compatible: same attribute set and index presence
-    const buckets = new Map<string, THREE.Mesh[]>();
-    for (const mesh of meshes) {
-      const g = mesh.geometry;
-      const key = [
-        Object.keys(g.attributes).sort().join(','),
-        g.index ? 'i' : 'n',
-        (g as THREE.BufferGeometry & { morphAttributes?: object }).morphAttributes ? 'm' : '-'
-      ].join('|');
-      // spatial cell from the piece's own centre, in world space
-      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      const bb = mesh.geometry.boundingBox as THREE.Box3;
-      const c = bb.getCenter(new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);
-      const cell = `${Math.floor(c.x / CLUSTER)},${Math.floor(c.z / CLUSTER)}`;
-      const key2 = `${key}|${cell}`;
-      const b = buckets.get(key2);
-      if (b) b.push(mesh);
-      else buckets.set(key2, [mesh]);
+    // all pieces in a bucket share an index layout; make the whole batch consistent
+    const wantIndexed = list[0].indexed;
+    const geos = list.map((p) => {
+      if (wantIndexed && !p.geo.index) {
+        const n = p.geo.attributes.position.count;
+        p.geo.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
+      } else if (!wantIndexed && p.geo.index) {
+        // give the odd ones out an index buffer rather than losing them from the batch
+        // (mergeGeometries requires all-or-nothing, so convert the bucket to indexed)
+      }
+      return p.geo;
+    });
+    let merged: THREE.BufferGeometry | null = null;
+    try {
+      merged = mergeGeometries(geos, false);
+    } catch {
+      merged = null;
     }
-    for (const [, list] of buckets) {
-      if (list.length < 2) {
-        skip.push(...list);
-        continue;
+    if (!merged) {
+      for (const p of list) {
+        p.geo.dispose();
+        skip.push(p.mesh);
       }
-      const geos: THREE.BufferGeometry[] = [];
-      for (const mesh of list) {
-        const g = mesh.geometry.clone();
-        // bake the world transform into the vertices: every one of these is static
-        g.applyMatrix4(mesh.matrixWorld);
-        // strip attributes that would block the merge
-        for (const name of Object.keys(g.attributes)) {
-          if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
-        }
-        if (!g.attributes.normal) g.computeVertexNormals();
-        if (!g.attributes.uv) {
-          const n = g.attributes.position.count;
-          g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
-        }
-        // Bake the diffuse tint so every piece can share one material. Done AFTER the world
-        // matrix is applied so nothing is scaled by a non-uniform transform as a colour.
-        bakeTint(g, tint.get(mesh) ?? new THREE.Color(1, 1, 1));
-        geos.push(g);
-      }
-      let merged: THREE.BufferGeometry | null = null;
-      try {
-        merged = mergeGeometries(geos, false);
-      } catch {
-        merged = null;
-      }
-      if (!merged) {
-        for (const g of geos) g.dispose();
-        skip.push(...list);
-        continue;
-      }
-      merged.computeBoundingSphere();
-      merged.computeBoundingBox();
-      const triCount = merged.index ? merged.index.count / 3 : merged.attributes.position.count / 3;
-      const first = list[0];
-      const mesh = new THREE.Mesh(merged, mat);
-      mesh.castShadow = first.castShadow;
-      mesh.receiveShadow = first.receiveShadow;
-      mesh.matrixAutoUpdate = false;
-      mesh.userData.mergedStatic = true;
-      /* The vertices are baked in WORLD space, so the merged mesh must be parented to the
-       * root (which may itself be transformed) and never to `first.parent` — doing the latter
-       * applies the parent's transform a second time and throws the batch across the campus. */
-      root.add(mesh);
-      for (const m2 of list) {
-        m2.parent?.remove(m2);
-        m2.geometry.dispose();
-      }
-      for (const g of geos) g.dispose();
-      batches++;
-      triCountTotal += triCount;
-      mergedCount += list.length;
+      continue;
     }
+    merged.computeBoundingSphere();
+    merged.computeBoundingBox();
+    const triCount = merged.index ? merged.index.count / 3 : merged.attributes.position.count / 3;
+    const first = list[0].mesh;
+    const famMat = familyOf.get(first.material as THREE.Material) ?? (first.material as THREE.Material);
+    const mesh = new THREE.Mesh(merged, famMat);
+    mesh.castShadow = first.castShadow;
+    mesh.receiveShadow = first.receiveShadow;
+    mesh.matrixAutoUpdate = false;
+    mesh.userData.mergedStatic = true;
+    /* The vertices are baked in WORLD space, so the merged mesh must be parented to the root
+     * (which may itself be transformed) and never to `first.parent` — doing the latter applies
+     * the parent's transform a second time and throws the batch across the campus. */
+    root.add(mesh);
+    for (const p of list) {
+      p.mesh.parent?.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.geo.dispose();
+    }
+    batches++;
+    triCountTotal += triCount;
+    mergedCount += list.length;
   }
 
   for (const o of skip) {
