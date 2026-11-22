@@ -18,6 +18,9 @@ param(
     [int]$Port = 5173
 )
 $Only = $env:SHOT_ONLY
+# SHOT_ROOT lets a pass run against a DIFFERENT checkout - used to render an older
+# revision next to the current one for a true visual A/B.
+$ShotRoot = if ($env:SHOT_ROOT) { $env:SHOT_ROOT } else { $Root }
 $Fast = ($env:SHOT_FAST -eq "1")
 
 $ErrorActionPreference = "Continue"
@@ -27,7 +30,7 @@ $log = Join-Path $Root "dev.log"
 if (Test-Path $log) { Remove-Item $log -Force }
 
 # ---- 1. start vite in its own process group
-$cmd = "/c cd /d `"$Root`" && npm run dev > `"$log`" 2>&1"
+$cmd = "/c cd /d `"$ShotRoot`" && npm run dev > `"$log`" 2>&1"
 $vite = Start-Process -FilePath "cmd.exe" -ArgumentList $cmd -WorkingDirectory $Root `
         -WindowStyle Hidden -PassThru
 
@@ -54,7 +57,7 @@ $env:CI_GPU = "1"
 # OES_packed_depth_stencil, then blocks the page after repeated context loss).
 $env:HARDWARE_GL = if ($env:HARDWARE_GL) { $env:HARDWARE_GL } else { "1" }
 if ($Fast) { $env:FAST = "1" }
-$shots = Join-Path $Root "tools\local_shots.py"
+$shots = Join-Path $ShotRoot "tools\local_shots.py"
 $args = @($shots, "--url", "http://127.0.0.1:$Port/?capture=1")
 if ($Only) { $args += @("--only", $Only) }
 
