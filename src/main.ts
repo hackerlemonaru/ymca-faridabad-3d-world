@@ -729,6 +729,21 @@ async function bootstrap() {
       out.totalTris = +(tot / 1e6).toFixed(2);
       out.meshes = meshes;
       out.biggestMeshTris = Math.round(biggestMesh);
+      // Where the merged batches actually ended up: a batch whose centre is nowhere near the
+      // campus means the world transform was applied twice (or not at all).
+      const merged: string[] = [];
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || !m.userData.mergedStatic) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        m.geometry.boundingBox!.getCenter(ctr);
+        const s2 = m.geometry.boundingBox!.getSize(new THREE.Vector3());
+        if (s2.x > 40 || s2.z > 40) {
+          merged.push(`${Math.round(s2.x)}x${Math.round(s2.y)}x${Math.round(s2.z)}@${Math.round(ctr.x)},${Math.round(ctr.y)},${Math.round(ctr.z)}`);
+        }
+      });
+      out.bigBatches = merged.slice(0, 6).join(' · ');
+      out.cameraAt = `${Math.round(camera.position.x)},${Math.round(camera.position.y)},${Math.round(camera.position.z)}`;
       out.byDistrict = [...district.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)
         .map(([k, v]) => `${(v / 1e6).toFixed(2)}M @${k}`).join(' · ');
       out.byMaterial = [...byMaterial.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
