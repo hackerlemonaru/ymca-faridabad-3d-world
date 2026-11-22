@@ -942,14 +942,16 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     group.add(bin);
   }
 
-  /* ---- the DEPARTMENT BOARD over the entrance, which the frames show as a dark blue enamel
-   * strip with the name in English and Hindi, mounted right under the first-floor slab. */
+  /* ---- THE DEPARTMENT BOARD, on the wall above the ground-floor opening and behind the
+   * flight, which is where the frames have it (p2/f090: the blue enamel strip with the name
+   * in Hindi and English, sitting under the first-floor slab, above the glazed doors).
+   * Mounted at the wall face, so the flight passes in front of it rather than through it. */
   {
     const board = new THREE.Mesh(
-      new THREE.BoxGeometry(4.6, 0.62, 0.06),
+      new THREE.BoxGeometry(step - 0.5, 0.56, 0.06),
       mats.makeSignBoardMaterial('यांत्रिक अभियांत्रिकी', 'DEPT. OF MECHANICAL ENGINEERING', '#12305e', '#f2efe4', '#5f7ba8')
     );
-    board.position.set(stairX, landY - 0.72, frontZ + frontDir * (landingD + 0.06));
+    board.position.set(stairX, plinthH + floorH - 0.62, frontZ + frontDir * 0.12);
     board.castShadow = true;
     group.add(board);
   }
@@ -1111,10 +1113,14 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     mass(slabMat, servX + 2.1, plinthH + 0.16, backZ + bDir * 0.55, 0.85, 0.32, 0.85);
 
     // ---- the low brick boundary wall beyond the yard, with a rendered coping
-    const yardZ = backZ + 13.5;
-    mass(brickB, cx, plinthH + 0.85, yardZ, W + 14, 1.70, 0.42);
-    box(renderUp, cx, plinthH + 1.76, yardZ, W + 14, 0.12, 0.50);
-    for (let px = minX - 7; px <= maxX + 7; px += 2.6) {
+    /* The yard wall sits between the yard and the perimeter road. It was 13.5 m back, which
+     * after the road moved south put it straight down the middle of the carriageway — the
+     * user's "the wall wasn't deleted so it's on the road now". 7.6 m leaves a 2.4 m service
+     * verge and clears the road's north kerb at z 111. */
+    const yardZ = backZ + 7.6;
+    mass(brickB, cx, plinthH + 0.85, yardZ, W + 8, 1.70, 0.42);
+    box(renderUp, cx, plinthH + 1.76, yardZ, W + 8, 0.12, 0.50);
+    for (let px = minX - 4; px <= maxX + 4; px += 2.6) {
       mass(brickB, px, plinthH + 1.05, yardZ, 0.55, 2.10, 0.55);
       box(renderUp, px, plinthH + 2.16, yardZ, 0.63, 0.10, 0.63);
     }
