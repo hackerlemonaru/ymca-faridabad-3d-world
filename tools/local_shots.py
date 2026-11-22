@@ -268,7 +268,7 @@ def main() -> None:
         if os.environ.get("SHOT_PROBE") == "1":
             pts = [float(v) for v in
                    os.environ.get("SHOT_PROBE_POINTS", "-96,18,-60,55,-40,30,-10,40").split(",")]
-            pts = [pts[i] for i in range(0, len(pts), 2)]
+            pts = [(pts[i], pts[i + 1]) for i in range(0, len(pts) - 1, 2)]
             for x, z in pts:
                 hits = p.evaluate("([x, z]) => window.__ymcaWorld.probe(x, z)", [x, z])
                 print("PROBE", x, z, json.dumps(hits), flush=True)
