@@ -637,6 +637,24 @@ async function bootstrap() {
       out.none = await run('none', null);
       out.scene = await run('scene', () => renderer.render(scene, camera));
       if (postFx) out.post = await run('post', (d) => postFx.render(d));
+      // BISECT the scene pass itself. 9k triangles at 49 draw calls cannot cost tens of
+      // milliseconds on a real GPU, so if it does the cost is in a shader (fragment work or
+      // texture sampling) or in the shadow pass. These four variants separate them.
+      const plain = new THREE.MeshBasicMaterial({ color: 0x808080 });
+      const prevOverride = scene.overrideMaterial;
+      scene.overrideMaterial = plain as unknown as THREE.Material;
+      out.basicMat = await run('basicMat', () => renderer.render(scene, camera));
+      scene.overrideMaterial = prevOverride;
+      const shadowsOn = renderer.shadowMap.enabled;
+      renderer.shadowMap.enabled = false;
+      out.noShadow = await run('noShadow', () => renderer.render(scene, camera));
+      renderer.shadowMap.enabled = shadowsOn;
+      const fog = scene.fog;
+      scene.fog = null;
+      out.noFog = await run('noFog', () => renderer.render(scene, camera));
+      scene.fog = fog;
+      // How many programs does the camera pass actually switch between?
+      out.programs = (renderer.info as unknown as { programs?: unknown[] }).programs?.length ?? -1;
       // The CPU half: everything the game loop does BESIDES drawing.
       out.js = await run('js', () => {
         player.update(1 / 60);
