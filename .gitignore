@@ -76,3 +76,5 @@ docs/renders/map/
 docs/renders/vishwakarma/
 docs/renders/civil/
 docs/renders/frame-sheets/
+.vercel
+.env*
