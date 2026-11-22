@@ -12,6 +12,7 @@ import { BuildingKit } from './world/BuildingKit';
 import { allBlocks } from './world/BlockRegistry';
 import { CampusBuilder } from './world/CampusBuilder';
 import { mergeStaticWorld, attachPerfOverlay } from './world/StaticMerge';
+import { enableWorldShadows } from './world/ShadowCoverage';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
 import { WeaponSystem } from './systems/WeaponSystem';
 import { PostFX, type QualityTier } from './world/PostFX';
@@ -257,6 +258,22 @@ async function bootstrap() {
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error('[perf] static merge failed, continuing with unmerged world', err);
+  }
+
+  /* 4d. SHADOW COVERAGE.
+   *
+   * `castShadow` defaults to false, and the builders only set it where they thought about
+   * it — so rooftop tanks, AC units, parapets and ledges cast nothing, which is precisely
+   * the "shadows are floating" report: the objects are lit, the roof under them is clean,
+   * and there is no contact anywhere. This runs after the merge (flags only, no geometry)
+   * and then dirties the frozen shadow map so it is redrawn with everything in it. */
+  try {
+    const cov = enableWorldShadows(scene);
+    // eslint-disable-next-line no-console
+    console.log(`[shadow] coverage: +${cov.casters} casters, +${cov.receivers} receivers`);
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[shadow] coverage pass failed', err);
   }
 
   // 5. Walkable Multi-Floor Player Controller (Zero Floating Gun!)
