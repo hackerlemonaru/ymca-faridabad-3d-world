@@ -218,72 +218,102 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
     }
   }
 
-  const byBucket = new Map<string, Piece[]>();
-  for (const p of pieces) {
-    // family material identity + spatial cell + index presence. Nothing else can differ now.
-    const key = `${p.mesh.material && !Array.isArray(p.mesh.material) ? familyOfKey(p.mesh.material as THREE.Material) : '?'}|${p.cell}|${p.indexed ? 'i' : 'n'}`;
-    const b = byBucket.get(key);
-    if (b) b.push(p);
-    else byBucket.set(key, [p]);
-  }
+  /* PASS 1: 24 m cells. PASS 2: whatever pass 1 could not batch (because a family only has a
+   * piece or two in each small cell), re-clustered at 96 m.
+   *
+   * The first version had only the fine pass, and over a 400 m campus a 24 m grid has ~170
+   * cells against 194 material families: most (family, cell) combinations contain a single
+   * piece, so 1,373 pieces produced 408 batches of three and the draw-call count barely moved.
+   * The coarse pass is what actually collapses the remaining singleton pieces, and a 96 m
+   * batch is still small enough to be frustum-culled from anywhere across the site. */
+  const bucketise = (list: Piece[], cellM: number) => {
+    const out = new Map<string, Piece[]>();
+    for (const p of list) {
+      const c = p.geo.boundingBox as THREE.Box3;
+      const ctr2 = c.getCenter(new THREE.Vector3());
+      const cell = `${Math.floor(ctr2.x / cellM)},${Math.floor(ctr2.z / cellM)}`;
+      const fam =
+        p.mesh.material && !Array.isArray(p.mesh.material)
+          ? familyOfKey(p.mesh.material as THREE.Material)
+          : '?';
+      const key = `${fam}|${cell}|${p.indexed ? 'i' : 'n'}`;
+      const b = out.get(key);
+      if (b) b.push(p);
+      else out.set(key, [p]);
+    }
+    return out;
+  };
+
+  const byBucket = bucketise(pieces, CLUSTER);
 
   let batches = 0;
   let mergedCount = 0;
   let triCountTotal = 0;
+  let smallest = Infinity;
 
-  for (const [, list] of byBucket) {
-    if (list.length < 2) {
-      skip.push(...list.map((p) => p.mesh));
-      for (const p of list) p.geo.dispose();
-      continue;
-    }
-    // all pieces in a bucket share an index layout; make the whole batch consistent
-    const wantIndexed = list[0].indexed;
-    const geos = list.map((p) => {
-      if (wantIndexed && !p.geo.index) {
-        const n = p.geo.attributes.position.count;
-        p.geo.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
-      } else if (!wantIndexed && p.geo.index) {
-        // give the odd ones out an index buffer rather than losing them from the batch
-        // (mergeGeometries requires all-or-nothing, so convert the bucket to indexed)
+  /** Merge each multi-piece bucket; return the pieces that were singletons. */
+  const runBuckets = (buckets: Map<string, Piece[]>): Piece[] => {
+    const leftovers: Piece[] = [];
+    for (const [, list] of buckets) {
+      if (list.length < 2) {
+        leftovers.push(...list);
+        continue;
       }
-      return p.geo;
-    });
-    let merged: THREE.BufferGeometry | null = null;
-    try {
-      merged = mergeGeometries(geos, false);
-    } catch {
-      merged = null;
-    }
-    if (!merged) {
+      // mergeGeometries is all-or-nothing about indexing, so make the batch consistent
+      const wantIndexed = list.every((p) => p.indexed);
+      const geos = list.map((p) => {
+        if (wantIndexed && !p.geo.index) {
+          const n = p.geo.attributes.position.count;
+          p.geo.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
+        }
+        return p.geo;
+      });
+      let merged: THREE.BufferGeometry | null = null;
+      try {
+        merged = mergeGeometries(geos, false);
+      } catch {
+        merged = null;
+      }
+      if (!merged) {
+        leftovers.push(...list);
+        continue;
+      }
+      merged.computeBoundingSphere();
+      merged.computeBoundingBox();
+      const triCount = merged.index ? merged.index.count / 3 : merged.attributes.position.count / 3;
+      const first = list[0].mesh;
+      const famMat =
+        familyOf.get(first.material as THREE.Material) ?? (first.material as THREE.Material);
+      const mesh = new THREE.Mesh(merged, famMat);
+      mesh.castShadow = first.castShadow;
+      mesh.receiveShadow = first.receiveShadow;
+      mesh.matrixAutoUpdate = false;
+      mesh.userData.mergedStatic = true;
+      /* The vertices are baked in WORLD space, so the merged mesh must be parented to the root
+       * (which may itself be transformed) and never to `first.parent` — doing the latter
+       * applies the parent's transform a second time and throws the batch across the campus. */
+      root.add(mesh);
       for (const p of list) {
+        p.mesh.parent?.remove(p.mesh);
+        p.mesh.geometry.dispose();
         p.geo.dispose();
-        skip.push(p.mesh);
       }
-      continue;
+      batches++;
+      smallest = Math.min(smallest, list.length);
+      triCountTotal += triCount;
+      mergedCount += list.length;
     }
-    merged.computeBoundingSphere();
-    merged.computeBoundingBox();
-    const triCount = merged.index ? merged.index.count / 3 : merged.attributes.position.count / 3;
-    const first = list[0].mesh;
-    const famMat = familyOf.get(first.material as THREE.Material) ?? (first.material as THREE.Material);
-    const mesh = new THREE.Mesh(merged, famMat);
-    mesh.castShadow = first.castShadow;
-    mesh.receiveShadow = first.receiveShadow;
-    mesh.matrixAutoUpdate = false;
-    mesh.userData.mergedStatic = true;
-    /* The vertices are baked in WORLD space, so the merged mesh must be parented to the root
-     * (which may itself be transformed) and never to `first.parent` — doing the latter applies
-     * the parent's transform a second time and throws the batch across the campus. */
-    root.add(mesh);
-    for (const p of list) {
-      p.mesh.parent?.remove(p.mesh);
-      p.mesh.geometry.dispose();
-      p.geo.dispose();
-    }
-    batches++;
-    triCountTotal += triCount;
-    mergedCount += list.length;
+    return leftovers;
+  };
+
+  // Pass 1 at 24 m, pass 2 at 96 m for whatever pass 1 could not pair up.
+  let leftovers = runBuckets(byBucket);
+  const coarse = runBuckets(bucketise(leftovers, CLUSTER * 4));
+  leftovers = coarse;
+  // Whatever is still alone keeps its own mesh and material; it is a handful of pieces.
+  for (const p of leftovers) {
+    p.geo.dispose();
+    skip.push(p.mesh);
   }
 
   for (const o of skip) {
@@ -305,7 +335,8 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
   const line =
     `[perf] static merge: ${meshCountBefore.n} meshes -> ${after} ` +
     `(${mergedCount} merged into ${batches} batches of <=${CLUSTER}m cells, ` +
-    `${(triCountTotal / 1e6).toFixed(1)}M tris, ${canonical.size} material families)`;
+    `${(triCountTotal / 1e6).toFixed(1)}M tris, ${canonical.size} material families, ` +
+    `avg batch ${batches ? (mergedCount / batches).toFixed(1) : 0} pieces)`;
   // eslint-disable-next-line no-console
   console.log(line);
   /* Persist it where a person and a headless reader can both see it: the capture harness reads
