@@ -414,18 +414,30 @@ export class PbrLibrary {
 function pivotRoughness(m: THREE.MeshStandardMaterial): void {
   if (m.userData.ycPivot === true) return;
   m.userData.ycPivot = true;
-  const authored = (m.userData.authoredRoughness as number) ?? 0.9;
-  m.onBeforeCompile = ((prev) => (shader) => {
-    if (prev) (prev as (s: unknown) => void)(shader);
+  const prev = m.onBeforeCompile as ((shader: unknown) => void) | undefined;
+  m.onBeforeCompile = (shader) => {
+    if (prev) prev(shader);
+    /* NO `#ifdef USE_ROUGHNESSMAP` HERE.
+     *
+     * Three defines its own version of `roughnessmap_fragment` when the material has a
+     * roughness map and declares `vRoughnessMapUv` in that same chunk, so guarding our
+     * replacement with another `#ifdef USE_ROUGHNESSMAP` puts our `texture2D(...)` call
+     * OUTSIDE the scope where the varying is declared — VALIDATE_STATUS false, a program
+     * that fails to link, and (on this driver) the whole GL context lost. The block only
+     * exists because a roughness map is present; use it unguarded.
+     */
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
       `float roughnessFactor = roughness;
-       #ifdef USE_ROUGHNESSMAP
+       {
          float scanR = texture2D( roughnessMap, vRoughnessMapUv ).g;
          roughnessFactor = clamp( roughness + ( scanR - 0.55 ) * 0.55, 0.08, 1.0 );
-       #endif`
+       }`
     );
-  })(m.onBeforeCompile);
+  };
+  // The pivot changes the fragment source, so it must not share a cache key with the
+  // material's previous (or any other material's) program.
+  m.customProgramCacheKey = () => 'yc-ground-pivot';
   m.needsUpdate = true;
 }
 
