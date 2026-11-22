@@ -653,6 +653,32 @@ async function bootstrap() {
       scene.fog = null;
       out.noFog = await run('noFog', () => renderer.render(scene, camera));
       scene.fog = fog;
+      // WHERE THE TRIANGLES ARE. A frame that submits tens of millions of triangles cannot
+      // be fast whatever the resolution or the shader: this attributes them, biggest first,
+      // by mesh name and parent chain so the offender can be found and cut down.
+      const tally = new Map<string, number>();
+      const counted: number[] = [];
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh || !m.geometry) return;
+        const g = m.geometry as THREE.BufferGeometry;
+        const n = g.index ? g.index.count / 3 : (g.attributes.position?.count ?? 0) / 3;
+        const t = Math.round(n * (m.isInstancedMesh ? m.count : 1));
+        if (!t) return;
+        counted.push(t);
+        // Name the offender by its own name and its ancestor's, which is what identifies a
+        // system (e.g. "veg-… < scene" or "merged-batch-… < root").
+        const key = `${m.name || m.type}|${m.parent?.name || m.parent?.type || '-'}`;
+        tally.set(key, (tally.get(key) ?? 0) + t);
+      });
+      counted.sort((a, b) => b - a);
+      out.totalTris = +(counted.reduce((a, b) => a + b, 0) / 1e6).toFixed(1);
+      out.topTris = [...tally.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([k, v]) => `${(v / 1e6).toFixed(2)}M ${k}`)
+        .join(' · ');
+
       // How many programs does the camera pass actually switch between?
       out.programs = (renderer.info as unknown as { programs?: unknown[] }).programs?.length ?? -1;
       // The CPU half: everything the game loop does BESIDES drawing.
