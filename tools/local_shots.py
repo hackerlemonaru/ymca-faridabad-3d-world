@@ -18,6 +18,7 @@ import os
 # ?dpr=2 draws the capture at the resolution a retina client actually uses, so a render
 # reviewed offline is the same picture that ships.
 URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1&dpr=2")
+URL = URL + os.environ.get("SHOT_QUERY", "")
 OUT = "media/renders"
 # CHECKPOINT MODE. The full pass takes ~10 min on the runner because SwiftShader is
 # rasterising ~4 M triangles with post-processing at 900x520 for 14 frames. When the
@@ -342,20 +343,6 @@ def main() -> None:
             r0 = p.evaluate(RENDER, shot0)
             open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
-            # SECOND PAGE LOAD with the shadow system compiled out, so the comparison is
-            # between two real builds of the shader rather than one build with a flag
-            # flipped under it (which produces two identical images and proves nothing).
-            # Two live WebGL scenes at once exhausted this GPU's memory and lost the context
-            # every time, so the first page is closed before the second one boots.
-            p.close()
-            p2 = b.new_page(viewport={"width": 900, "height": 520})
-            p2.goto(URL + "&shadows=0", wait_until="domcontentloaded", timeout=600000)
-            p2.wait_for_function(
-                "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
-                timeout=ready_ms)
-            r1 = p2.evaluate(RENDER, shot0)
-            open(os.path.join(OUT, "shadow-off.png"), "wb").write(base64.b64decode(r1["png"].split(",", 1)[1]))
-            print("SHADOWAB saved on+off", flush=True)
             # Is the shadow map EVER drawn? Unfreeze it, render twice, and look again.
             p.evaluate("() => { const w = window.__ymcaWorld; w.shadowFreeze(false); }")
             p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})
