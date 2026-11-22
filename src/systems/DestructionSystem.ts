@@ -54,6 +54,17 @@ export class DestructionSystem {
   private debris: DynamicDebris[] = [];
   private grenades: ActiveGrenade[] = [];
 
+  /**
+   * True while anything thrown, broken or in flight is moving.
+   *
+   * The renderer needs this to know whether the static world's shadow map has to be redrawn:
+   * nothing in the world moves, so the map only has to be refreshed when it does — which is
+   * exactly when this is true.
+   */
+  public get hasLiveDebris(): boolean {
+    return this.debris.length > 0 || this.grenades.length > 0;
+  }
+
   private decalGeo = new THREE.CircleGeometry(0.055, 8);
   private decalMat = new THREE.MeshBasicMaterial({
     color: 0x1a1715,

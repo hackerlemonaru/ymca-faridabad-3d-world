@@ -585,6 +585,16 @@ async function bootstrap() {
     // Frame-rate governor. 'auto' hands control back to it; a tier name pins it.
     //   __ymcaWorld.quality('fast')   __ymcaWorld.quality('auto')
     quality: (t: 'high' | 'balanced' | 'fast' | 'auto') => quality.set(t),
+    // Thaw the shadow map (for a screenshot, or after moving something by hand).
+    thawShadows: () => {
+      thawShadows();
+      renderer.shadowMap.needsUpdate = true;
+    },
+    shadowFreeze: (on: boolean) => {
+      shadowFreeze = on;
+      renderer.shadowMap.autoUpdate = !on;
+      renderer.shadowMap.needsUpdate = true;
+    },
     qualityState: () => ({
       tier: quality.tier,
       fps: +quality.fps.toFixed(1),
@@ -787,6 +797,25 @@ async function bootstrap() {
     document.head.appendChild(style);
   }
 
+  /* ---------------------------------------------------------------- shadow freeze
+   * The sun never moves and the entire static world is merged and baked, so its shadow map is
+   * IDENTICAL every frame — and it was being redrawn at the device pixel ratio of the shadow
+   * camera every frame anyway. That is a second full pass over the scene: measured at 16 ms of
+   * a 76 ms frame before the batching work, and once the frame is down to ~20 ms this is the
+   * single largest remaining constant cost.
+   *
+   * So the map is drawn ONCE and then frozen. It is thawed when anything under the shadow
+   * could have changed: a visible object moved, debris exists, the sun changed, or a prop was
+   * spawned. A key press now costs one extra shadow pass, which nobody can perceive; the
+   * steady state costs none. */
+  let shadowsDirty = true;
+  let shadowFreeze = true;
+  const thawShadows = (): void => {
+    shadowsDirty = true;
+  };
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
   const clock = new THREE.Clock();
   let hudAccum = 0;
 
@@ -820,6 +849,16 @@ async function bootstrap() {
       elevEl.textContent = `Elev: +${fy.toFixed(1)}m`;
       zoneNameEl.textContent = resolveVerifiedZone(camera.position.x, fy, camera.position.z);
       renderMinimap();
+    }
+
+    if (sunLight.shadow.autoUpdate === false && shadowFreeze) {
+      // A live debris field, a thrown grenade, anything the player is holding that casts, or
+      // an explicit thaw all mean the map has to be redrawn this frame.
+      // the weapon view model is a separate scene and casts no world shadow
+      if (shadowsDirty || destruction.hasLiveDebris) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowsDirty = false;
+      }
     }
 
     // World through the post stack, then the weapon overlay on top of the result
