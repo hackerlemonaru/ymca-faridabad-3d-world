@@ -173,10 +173,18 @@ export class VegetationLibrary {
     // different heights and radii, so that is what is built: each clump gets its own
     // centre, its own radius, and its own card fan, and the clumps drift outward from the
     // crown axis at uneven angles.
-    const clumps = species === 'palm' ? 8 : 5 + Math.floor(this.rand(seed * 1.7) * 3);
+    /* MORE, SMALLER, DENSER CLUMPS.
+     *
+     * From above, the crowns read as flat green discs with visible gaps: five to seven clumps
+     * of seventeen cards leaves holes big enough to see the sky through, and a hole in a
+     * canopy is far more noticeable from a rooftop than from the ground. Eight to eleven
+     * tighter clumps with more cards overlap into a solid crown, which is what a neem or a
+     * peepal actually looks like from above — and the extra triangles are foliage cards, the
+     * cheapest geometry in the scene (one instanced draw call per species). */
+    const clumps = species === 'palm' ? 9 : 8 + Math.floor(this.rand(seed * 1.7) * 4);
     const Z = new THREE.Vector3(0, 0, 1);
     const tint = new THREE.Color();
-    const cardsPerClump = species === 'palm' ? 10 : 17;
+    const cardsPerClump = species === 'palm' ? 12 : 22;
 
     for (let c = 0; c < clumps; c++) {
       // clump centre: random angle, radius biased to the outside, vertical spread wide
@@ -186,7 +194,7 @@ export class VegetationLibrary {
       const ccx = Math.cos(ang) * rx * out;
       const ccz = Math.sin(ang) * rx * out;
       const ccy = crownY + up * ry * 0.52;
-      const cR = (species === 'ashoka' ? 0.85 : 0.7) * (0.78 + 0.5 * this.rand(c * 9.1 + seed));
+      const cR = (species === 'ashoka' ? 0.8 : 0.66) * (0.78 + 0.5 * this.rand(c * 9.1 + seed));
 
       for (let i = 0; i < cardsPerClump; i++) {
         // RANDOM direction, not a lattice: the lattice was the other half of the "ball"

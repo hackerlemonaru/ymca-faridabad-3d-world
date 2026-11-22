@@ -247,12 +247,20 @@ export class MaterialLibrary {
       // pale sheets: the gradients are so large that the surface catches sunlight in
       // slow bands and reads as wet snow. Small scale, small strength.
       normalScale: new THREE.Vector2(0.16, 0.16),
-      // measured lawn tone from the walkthrough stills: H85 S0.44 V0.31
-      color: 0x5f7040,
-      roughness: 0.94,
+      /* MEASURED LAWN, NOT SIGNAL GREEN.
+       *
+       * From above this lawn was the loudest thing on screen: a flat, saturated yellow-green
+       * with no variation, which reads as computer graphics instantly. The measured tone
+       * from the walkthrough stills is H85 S0.44 V0.31 — a dull olive — but that value was
+       * being multiplied by an sRGB grass map and then lit with the sky fill, and the product
+       * came out far more saturated and lighter than either input. The albedo is therefore
+       * pulled down and desaturated, and the anti-tiling pass carries a little more dust so
+       * the surface breaks up at aerial distance instead of reading as one painted field. */
+      color: 0x4e5b39,
+      roughness: 0.97,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassLawn, 0.30, 0.075, 0x7d7350, 0.42);
+    this.applyAntiTilingGroundShader(this.grassLawn, 0.42, 0.11, 0x6d6549, 0.55);
 
     // Watered Lush University Sports Ground Pitch (B01)
     const pitchDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
