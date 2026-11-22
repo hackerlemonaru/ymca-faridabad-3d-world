@@ -338,8 +338,21 @@ def main() -> None:
             for x, z in pts:
                 hits = p.evaluate("([x, z]) => window.__ymcaWorld.probe(x, z)", [x, z])
                 print("PROBE", x, z, json.dumps(hits), flush=True)
-            p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})
+            shot0 = {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"}
+            r0 = p.evaluate(RENDER, shot0)
+            open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
+            # SECOND PAGE LOAD with the shadow system compiled out, so the comparison is
+            # between two real builds of the shader rather than one build with a flag
+            # flipped under it (which produces two identical images and proves nothing).
+            p2 = b.new_page(viewport={"width": 900, "height": 520})
+            p2.goto(URL + "&shadows=0", wait_until="domcontentloaded", timeout=600000)
+            p2.wait_for_function(
+                "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
+                timeout=ready_ms)
+            r1 = p2.evaluate(RENDER, shot0)
+            open(os.path.join(OUT, "shadow-off.png"), "wb").write(base64.b64decode(r1["png"].split(",", 1)[1]))
+            print("SHADOWAB saved on+off", flush=True)
             # Is the shadow map EVER drawn? Unfreeze it, render twice, and look again.
             p.evaluate("() => { const w = window.__ymcaWorld; w.shadowFreeze(false); }")
             p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})
