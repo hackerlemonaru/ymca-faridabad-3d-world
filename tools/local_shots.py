@@ -266,7 +266,7 @@ def main() -> None:
         # changing the lawn material had no visible effect, and this is how that gets
         # settled instead of guessed at.
         if os.environ.get("SHOT_PROBE") == "1":
-            pts = [tuple(float(v) for v in t.split(",")) for t in
+            pts = [float(v) for v in
                    os.environ.get("SHOT_PROBE_POINTS", "-96,18,-60,55,-40,30,-10,40").split(",")]
             pts = [pts[i] for i in range(0, len(pts), 2)]
             for x, z in pts:
