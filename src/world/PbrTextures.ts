@@ -141,7 +141,13 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   zigZagPaver: 'paver_block',
   pinkCheckeredTile: '!paver_slab',
   flowerBedSoil: 'soil',
-  grassLawn: 'grass',
+  /* `#` = keep the authored colour and multiply it by the (neutralised) scan.
+   *
+   * This was the bug behind "the lawn is still too bright" surviving three rounds of
+   * darkening the material: without the `#`, `apply()` sets `m.color` to WHITE, so the
+   * scan's own bright yellow-green albedo was the only colour the lawn ever had and every
+   * hex written into `grassLawn.color` was thrown away at load. */
+  grassLawn: '#grass',
   bareCompactedEarth: 'soil',
   gravelGround: 'gravel',
   darkBrownTrim: 'wood_planks',
