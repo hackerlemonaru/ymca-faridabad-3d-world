@@ -188,6 +188,16 @@ async function bootstrap() {
   sunLight.shadow.camera.right = sc;
   sunLight.shadow.camera.top = sc;
   sunLight.shadow.camera.bottom = -sc;
+  /* THE LINE THAT WAS MISSING, AND WHY THERE WERE NO SHADOWS.
+   *
+   * `left/right/top/bottom` are just fields on an OrthographicCamera: they do nothing until
+   * `updateProjectionMatrix()` is called. three's shadow pass calls `updateMatrices()`,
+   * which moves and orients the camera but does NOT recompute the projection, so the shadow
+   * camera kept its default frustum — a 10 x 10 m box, 500 m long, centred on the light's
+   * line of sight. Everything outside that sliver of the campus was outside the shadow map,
+   * which is why the whole world was lit as if the sun had no shadows at all and the only
+   * dark patches on the ground were the macro-variation shader's fake ones. */
+  sunLight.shadow.camera.updateProjectionMatrix();
   /* PETER-PANNING: the shadows were detaching from their casters.
    *
    * The shadow camera covers 860 m across, so one shadow texel is ~0.28 m. A depth
