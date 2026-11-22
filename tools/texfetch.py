@@ -218,10 +218,22 @@ def main() -> int:
             m = None
         if m:
             metas.append({k: v for k, v in m.items() if k != "cached"})
-    if not wanted:
-        (OUT / "manifest.json").write_text(json.dumps(
-            {"generated_by": "tools/texfetch.py", "resolution": RES, "materials": metas},
-            indent=2))
+    # MERGE, never overwrite. A partial run (`texfetch.py corrugated_rust`) used to write a
+    # manifest describing only the material it had just fetched, which silently deleted
+    # every other material from the project's own asset list.
+    mf = OUT / "manifest.json"
+    have: dict[str, dict] = {}
+    if mf.exists():
+        try:
+            have = {m["name"]: m for m in json.loads(mf.read_text()).get("materials", [])}
+        except Exception:                                        # noqa: BLE001
+            have = {}
+    for m in metas:
+        have[m["name"]] = m
+    (OUT / "manifest.json").write_text(json.dumps(
+        {"generated_by": "tools/texfetch.py", "resolution": RES,
+         "materials": sorted(have.values(), key=lambda m: m["name"])},
+        indent=2))
     total = sum(f.stat().st_size for f in OUT.rglob("*.webp"))
     print(f"\n{len(metas)} materials, {total/1e6:.1f} MB of WebP in {OUT}")
     return 0

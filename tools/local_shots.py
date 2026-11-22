@@ -151,6 +151,10 @@ SHOTS = [
     {"name": "user-view2-s", "pos": [-44, 22.3, 44], "look": [-44, 4, -12], "fov": 68, "tod": "afternoon"},
     {"name": "user-view2-e", "pos": [-44, 22.3, 44], "look": [12, 4, 44], "fov": 68, "tod": "afternoon"},
     {"name": "user-view2-w", "pos": [-44, 22.3, 44], "look": [-100, 4, 44], "fov": 68, "tod": "afternoon"},
+    # SHADOW CONTACT CHECK. Ground level and low aerial over the lawn under the tree row:
+    # if a shadow is detached from its caster (peter-panning) it is obvious here, at 1:1.
+    {"name": "shadow-ground", "pos": [-70, 1.7, 70], "look": [-58, 3.0, 52], "fov": 62, "tod": "afternoon"},
+    {"name": "shadow-lawn", "pos": [-72, 12, 66], "look": [-58, 0, 50], "fov": 62, "tod": "afternoon"},
     {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"},
     {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68, "tod": "afternoon"},
     {"name": "mc-left-flank", "pos": [-78.5, 1.85, 96], "look": [-68, 8.5, 86], "fov": 68},
