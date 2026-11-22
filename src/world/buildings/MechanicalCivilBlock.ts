@@ -598,7 +598,52 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
       const stairBay = i === stairBayI;
 
       if (stairBay) {
-        /* THE ENTRANCE BAY. Floors two and up are ordinary bays with a window; the ground and
+        /* --------------------------------------------------------------- THE TWO END WALLS
+   *
+   * img-3 (my render) vs img-4 (the footage) is the whole brief: the footage's left end is
+   * PLAIN WHITE RENDER from the top of a single brick band up to the parapet, with a short
+   * projecting slab band at each floor, a couple of small windows, and the render is patched
+   * and weather-stained. The brick band sits at the BOTTOM of the wall, roughly a storey high.
+   * Nothing else is on it — no big brick panel, no framed surround, no regular window grid.
+   *
+   * The previous pass built a per-floor brick panel with a window in each, which is what made
+   * the end look like an invented elevation. It is gone. */
+  for (const [ex, outDir] of [[minX, -1], [maxX, 1]] as Array<[number, number]>) {
+    const faceX = ex + outDir * 0.28;
+    // the brick band at the base: about one storey, running the whole depth of the end
+    box(brickA, faceX + outDir * 0.06, plinthH + floorH * 0.55, cz, 0.14, floorH * 1.10, D - 0.6);
+    // a projecting slab band at each upper floor line, which the footage shows as a step in
+    // the render catching the light
+    for (let f = 1; f < floors; f++) {
+      box(renderUp, faceX + outDir * 0.10, plinthH + f * floorH, cz, 0.24, 0.20, D - 0.4);
+    }
+    // two small windows per upper floor, set high, with white surrounds
+    for (let f = 1; f < floors; f++) {
+      for (const dz of [-2.9, 2.9]) {
+        box(renderUp, faceX + outDir * 0.10, plinthH + f * floorH + 1.42, cz + dz,
+          0.18, 1.10, 1.24);
+        box(glassMat, faceX + outDir * 0.16, plinthH + f * floorH + 1.42, cz + dz,
+          0.06, 0.96, 1.10);
+        box(slabMat, faceX + outDir * 0.20, plinthH + f * floorH + 0.84, cz + dz,
+          0.26, 0.09, 1.36);
+      }
+    }
+    /* the render patching: a few irregular pale-grey patches where the plaster has blown, the
+     * way it has all over this wall in the footage */
+    const patchMat = new THREE.MeshStandardMaterial({ color: 0xc7c4bb, roughness: 0.98 });
+    for (const [py, pz, ph, pd] of [
+      [floorH * 1.6, -1.4, 0.85, 2.4],
+      [floorH * 2.3, 2.2, 0.55, 1.7],
+      [floorH * 2.9, -3.1, 0.42, 1.3],
+      [floorH * 3.4, 0.6, 0.34, 2.0]
+    ] as Array<[number, number, number, number]>) {
+      box(patchMat, faceX + outDir * 0.09, plinthH + py, cz + pz, 0.06, ph, pd);
+    }
+    // the single-course brick curb at grade
+    box(brickB, faceX + outDir * 0.22, plinthH * 0.42, cz, 0.44, plinthH * 0.84, D - 1.2);
+  }
+
+  /* THE ENTRANCE BAY. Floors two and up are ordinary bays with a window; the ground and
          * first floors are built by the ENTRANCE section below, which needs the wall, the
          * landing, the turning door and the recess all in one place.
          *
@@ -645,27 +690,32 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
           winW, winH);
       }
 
-      /* ---- the back face: the SAME language as the front, at every bay.
+      /* ---- THE BACK FACE IS NOT THE FRONT FACE.
        *
-       * It used to be built only on every other bay, with nothing at all in between, which
-       * left the dark core showing through as a grid of black voids four storeys high. From
-       * behind — and from the air — that read as a building with the back missing. The frames
-       * (p2/f160, f166) show the back is a complete wall: rendered piers, a brick band under
-       * every window, white above it, a window with a lighter grille in each bay. */
+       * The video (1:02–2:04) walks the service side and it is much plainer: long stretches of
+       * plain white render between the piers, brick only as a band low down, and windows in
+       * only some bays rather than every one. Building it identical to the front — which is
+       * what "the same language as the front, at every bay" produced — is the reason it reads
+       * as a machine-made grid from behind.
+       *
+       * Each bay gets: a rendered panel, a brick band under the sill (on the bays that have a
+       * window), and a window on roughly two bays in three. */
       {
         const spandrelH = sillY - y0;
-        const above = y0 + floorH - (sillY + winH);
         mass(f === 0 ? renderLo : renderUp, bx, y0 + floorH / 2, backZ + backDir * 0.04,
           step - 0.05, floorH, 0.09);
-        mass(i % 4 === 0 ? brickB : brickA, bx, y0 + spandrelH / 2, backZ + backDir * 0.08,
-          step - 0.06, spandrelH, 0.13);
-        if (above > 0.02) {
-          mass(f === 0 ? renderLo : renderUp, bx, sillY + winH + above / 2,
-            backZ + backDir * 0.05, step - 0.05, above, 0.10);
+        if (i % 3 !== 2) {
+          mass(i % 4 === 0 ? brickB : brickA, bx, y0 + spandrelH / 2, backZ + backDir * 0.08,
+            step - 0.06, spandrelH, 0.13);
+          buildWindow(b, front === 'south' ? 'north' : 'south', bx, winMid,
+            backZ + backDir * 0.12,
+            { glass: glassMat, frame: frameMat, steel: steelMat, slabBand: slabMat, dark: darkMat },
+            winW - 0.35, winH);
+        } else {
+          // a wide flat panel of brick low down instead of a window, as the frames show
+          mass(brickA, bx, y0 + spandrelH * 0.5, backZ + backDir * 0.08,
+            step - 0.06, spandrelH * 1.1, 0.13);
         }
-        buildWindow(b, front === 'south' ? 'north' : 'south', bx, winMid, backZ + backDir * 0.12,
-          { glass: glassMat, frame: frameMat, steel: steelMat, slabBand: slabMat, dark: darkMat },
-          winW - 0.35, winH);
       }
     }
 
@@ -706,363 +756,146 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * is the building's spine, starting at ground level immediately inside the turning door and
    * rising through a real shaft (see `buildInternalStair` and the hollowed core above). */
 
-  /* ------------------------------------------------------------- THE TWO END WALLS
+  /* ------------------------------------------------------------- THE ENTRANCE
    *
-   * p2/f132-f145 walk the west end and it is a COMPOSITION, not a blank slab: a wide white
-   * rendered pier at the corner, then a recessed bay in which each floor has its own
-   * terracotta brick panel with a large window sitting in it, a white band between the
-   * panels, plain white render at the top storey, and a single-course brick curb at grade.
-   * The model had a 0.5 m white slab for each end, which is the most obviously unbuilt thing
-   * you can see from the road.
+   * REBUILT FROM THE USER'S OWN CROP OF THE FOOTAGE (img-1). Every previous pass invented
+   * something here — a dog-leg, a fire escape, a canopy on columns with a board across it, a
+   * floating landing slab with a rail round it — and all of it is fiction. What the frame
+   * actually shows is much simpler and much more specific:
    *
-   * The window and the brick panel belong to the SAME bay — the brick runs round the window
-   * head and sill. That is why the previous attempt (a brick panel with two small windows
-   * floating in it) looked wrong. */
-  for (const [ex, outDir] of [[minX, -1], [maxX, 1]] as Array<[number, number]>) {
-    const faceX = ex + outDir * 0.28;
-    const endW = D - 2.0;                 // the recessed bay, inset from both corners
-    // the corner pier: plain white, full height, standing proud
-    box(renderUp, faceX - outDir * 0.10, plinthH + bodyH / 2, cz - (D / 2 - 0.9),
-      0.72, bodyH, 1.8);
-    for (let f = 0; f < floors; f++) {
-      const y0 = plinthH + f * floorH;
-      if (f < floors - 1) {
-        // brick panel with the window in it
-        box(brickA, faceX + outDir * 0.06, y0 + floorH * 0.62, cz, 0.14, floorH * 0.62, endW);
-        box(renderUp, faceX + outDir * 0.10, y0 + 1.28, cz, 0.20, 1.62, 2.55);
-        box(glassMat, faceX + outDir * 0.16, y0 + 1.28, cz, 0.06, 1.42, 2.35);
-        for (let q = 0; q < 4; q++) {
-          box(steelMat, faceX + outDir * 0.20, y0 + 1.28, cz - 0.90 + q * 0.60,
-            0.03, 1.46, 0.03);
-        }
-        box(steelMat, faceX + outDir * 0.20, y0 + 1.28, cz, 0.03, 0.035, 2.40);
-        // white band over the panel, up to the next slab
-        box(renderUp, faceX + outDir * 0.06, y0 + floorH * 0.93, cz, 0.12, floorH * 0.14, endW);
-      } else {
-        // top storey: plain render, a smaller window
-        box(renderUp, faceX + outDir * 0.06, y0 + floorH * 0.5, cz, 0.12, floorH, endW);
-        box(glassMat, faceX + outDir * 0.14, y0 + 1.55, cz, 0.06, 1.10, 1.55);
-        for (let q = 0; q < 3; q++) {
-          box(steelMat, faceX + outDir * 0.18, y0 + 1.55, cz - 0.55 + q * 0.55, 0.03, 1.14, 0.03);
-        }
-      }
-    }
-    // the single-course brick curb at grade, running the length of the end
-    box(brickB, faceX + outDir * 0.22, plinthH * 0.42, cz, 0.44, plinthH * 0.84, endW);
-  }
-
-  /* THE ENTRANCE BAY. It is centred on a pilaster line and takes two structural bays, because
-   * that is how wide the landing and the flight are in the frames. */
-  /* WIDTH, FROM THE FRAMES. The flight is 1.3 m of tread wide — exactly one of the twin runs
-   * you would expect, not a grand stair — and the landing spans about two bays and is
-   * propped at its two OUTER corners, right at the edge of the slab, which is what makes it
-   * read as a wide flat platform rather than a porch.
+   *   - The stair sits in a RECESS in the facade, one bay wide and about 1.3 m deep, which is
+   *     why it reads as being inside the building rather than bolted onto it. The white walls
+   *     of the recess come forward on both sides of it.
+   *   - A straight flight, ONE run, about 13 risers, nearly as wide as the recess, with dark
+   *     grey stone treads. It goes from the forecourt straight up to the FIRST FLOOR. There
+   *     is no half landing, no dog-leg, no second flight anywhere behind it.
+   *   - At the top, the floor of the recess IS the landing: no slab projecting on columns, no
+   *     canopy, no board, no railing across the front. Straight ahead in the wall is a tall
+   *     dark OPENING closed by a vertical-bar grille gate — that is the door into the block.
+   *   - A light rendered parapet wall runs along the left of the landing.
+   *   - Steel handrails on BOTH sides of the flight: a top rail with three thinner horizontal
+   *     bars under it on vertical posts, and the rails turn out and down at the foot.
+   *   - A bamboo pole lies at the foot of the flight.
    *
-   * The previous pass had a 2.6 m flight and 5.1 m columns standing well inboard (they were
-   * measured from the wall line, not the slab edge), which is why the entrance read as a
-   * narrow slot between two posts. */
-  const entW = step * 2.0 + 0.9;                // clear width of the entrance itself
-  const stairW = 1.35;                          // the flight is ONE run wide
-  const landingW = entW;                        // the landing spans the whole entrance bay
-  const landingD = 2.0;                         // projects 2.0 m clear of the wall
-  const stairProj = 5.1;                        // 17 treads at 0.30 m going
-  const risers = 17;
-  const rise = floorH / risers;
-  const going = stairProj / (risers - 1);
+   * The dark mass the flight stands on is only as deep as the flight; the recess walls hide
+   * its sides, so there is nothing to model beyond the treads themselves.
+   */
+  const entranceW = step;                       // one bay wide
+  const recessD = 1.30;                         // how deep the recess is
+  const risers = 13;
+  const rise = (floorH - plinthH) / risers;     // 13 risers from forecourt to first floor
+  const going = 0.30;
+  const stairProj = going * (risers - 1);       // 3.6 m of run: it is a steep flight, as shot
+  const stairW = entranceW - 0.9;               // treads nearly fill the recess
   const stairX = stairXc;
 
-  /* THE FLIGHT STANDS ON SOLID MASONRY — this is the thing that was most wrong.
-   *
-   * It is not a steel-and-open-riser fire escape: it is a built stair, rendered on its
-   * outside face in the same white as the building, carried on a solid mass that runs from
-   * the forecourt up under the treads. There is no space under it, no legs, no shadow gap —
-   * in p1/f012, p1/f030 and p2/f090 the side of the stair is a continuous wall. The previous
-   * passes built an open trough on pillars and then, worse, a white cheek slab: both read as
-   * a fire escape bolted to the facade.
-   *
-   * Cast as a stringer of stepped blocks: each riser gets a block from the ground (or from
-   * the step below) up to its tread, so the profile follows the flight exactly and the mass
-   * is continuous. */
+  // ---- the recess: two rendered cheek walls, and the floor of the opening
+  for (const sgn of [-1, 1]) {
+    mass(renderUp, stairX + sgn * (entranceW / 2 - 0.22), plinthH + floorH / 2,
+      frontZ + frontDir * (recessD / 2), 0.44, floorH, recessD + 0.2);
+  }
+  mass(slabMat, stairX, plinthH + 0.02, frontZ + frontDir * (recessD / 2),
+    entranceW, 0.06, recessD);
+
+  // ---- the flight: dark stone treads, each built on the mass below it
+  const stairStone = new THREE.MeshStandardMaterial({ color: 0x50514c, roughness: 0.95 });
   for (let r = 0; r < risers; r++) {
     const top = plinthH + rise * (r + 1);
-    const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
+    const zc = frontZ + frontDir * (recessD - going * (r + 0.5));
     const h = top - plinthH;
-    if (h <= 0.02) continue;
-    /* DARK GREY, not render-white. The frames show the stair's side profile as a dark
-     * concrete diagonal against the white wall — the flight is a dark mass. The previous pass
-     * made it white to match the building, which is why it disappeared into the facade. */
-    mass(treadMat, stairX, plinthH + h / 2, zc, stairW + 0.44, h, going + 0.02);
-  }
-  /* and a rendered check-wall only on the SIDE the flight arrives from, so the mass reads as
-   * a built stair and not as a concrete ramp. */
-  for (const sgn of [-1, 1]) {
-    box(treadMat, stairX + sgn * (stairW / 2 + 0.24), plinthH + 0.9,
-      frontZ + frontDir * (stairProj * 0.5), 0.08, 1.80, stairProj * 0.86);
+    // the mass under the tread (hidden by the cheeks at the sides, visible face-on)
+    mass(stairStone, stairX, plinthH + h / 2, zc, stairW, h, going + 0.02);
+    // a pale wearing nosing on each tread, which is what separates them in the frame
+    box(new THREE.MeshStandardMaterial({ color: 0x8e8f88, roughness: 0.9 }),
+      stairX, top - 0.02, zc + frontDir * going * 0.42, stairW - 0.02, 0.04, 0.05);
   }
 
-  /* the treads themselves: dark grey stone with a pale nosing on each, laid on the mass
-   * above, with the rendered stringer showing either side of them. */
-  for (let r = 0; r < risers; r++) {
-    const top = plinthH + rise * (r + 1);
-    const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
-    mass(treadMat, stairX, top - rise / 2 + 0.01, zc, stairW, rise * 0.85, going + 0.02);
-    // pale nosing strip, which is what makes the flight read as separate treads in the frames
-    box(renderUp, stairX, top - 0.012, zc + frontDir * going * 0.44, stairW - 0.02, 0.03, 0.06);
-  }
+  /* ---- the landing at the top: just the floor of the recess, flush with the wall, at
+   * first-floor level. No projection, no columns, no rail across the frontage. */
+  const landY = plinthH + floorH * (risers - 1) / risers + rise;  // top of the last riser
+  mass(slabMat, stairX, landY - 0.06, frontZ + frontDir * (recessD * 0.5),
+    entranceW - 0.88, 0.12, recessD * 0.95);
 
-  /* ---- THE FIRST-FLOOR LANDING.
-   * A wide platform on two square columns standing clear of the wall, with a thick slab edge —
-   * the thing that actually reads in the footage. */
-  const landY = plinthH + floorH;
-  const landZ = frontZ + frontDir * (landingD / 2);
-  mass(renderUp, stairX, landY - 0.20, landZ, landingW + 0.4, 0.40, landingD);
-  /* the slab's outer edge: a proud moulding with a shadow groove under it, and a drip line, so
-   * the platform reads as 400 mm of concrete rather than as a painted white band */
-  box(slabMat, stairX, landY - 0.42, frontZ + frontDir * (landingD + 0.04), landingW + 0.56, 0.18, 0.30);
-  box(steelDarkMat, stairX, landY - 0.54, frontZ + frontDir * (landingD + 0.12), landingW + 0.45, 0.03, 0.05);
-  /* its two square columns, standing at the OUTER CORNERS of the slab — measured from the
-   * slab edge, not from the wall — so the landing reads as a platform held up at its ends.
-   * The flight passes between them. */
-  for (const sgn of [-1, 1]) {
-    const colX = stairX + sgn * (landingW / 2 - 0.34);
-    mass(renderUp, colX, landY / 2, frontZ + frontDir * (landingD - 0.36), 0.62, landY, 0.62);
-    // a capital, so the column meets the slab like a structure and not like a stick
-    box(renderUp, colX, landY - 0.64, frontZ + frontDir * (landingD - 0.36), 0.82, 0.26, 0.82);
-    // and a plain plinth under it, so it springs off the paving
-    box(plinthMat, colX, 0.16, frontZ + frontDir * (landingD - 0.36), 0.78, 0.32, 0.78);
-  }
-  // thin steel handrail round the open sides of the landing — posts and two rails, as in
-  // p2/f090 where you can see straight through it
+  // ---- the parapet wall along the LEFT of the landing, at rail height
+  mass(renderUp, stairX - entranceW / 2 + 0.30, landY + 0.52,
+    frontZ + frontDir * (recessD * 0.45), 0.30, 1.04, recessD * 0.9);
+
+  /* ---- the DOOR at the top: a tall dark opening closed by a vertical-bar grille gate,
+   * set in the wall on the flight's centre line. This is the way in. */
   {
-    const railY = landY + 0.55;
-    const legs: Array<[number, number]> = [];
-    const nOut = 8;
-    for (let i = 0; i <= nOut; i++) {
-      legs.push([stairX - landingW / 2 + (landingW * i) / nOut, frontZ + frontDir * landingD]);
-    }
-    for (const sgn of [-1, 1]) legs.push([stairX + sgn * landingW / 2, frontZ + frontDir * (landingD / 2)]);
-    for (const [lx, lz] of legs) {
-      box(steelMat, lx, landY + 0.55, lz, 0.045, 1.10, 0.045);
-    }
-    for (const dy of [0.42, 1.02]) {
-      box(steelMat, stairX, landY + dy, frontZ + frontDir * landingD, landingW, 0.045, 0.045);
-      for (const sgn of [-1, 1]) {
-        box(steelMat, stairX + sgn * landingW / 2, landY + dy,
-          frontZ + frontDir * (landingD / 2), 0.045, 0.045, landingD);
-      }
-    }
-  }
-  /* ---- THE ENTRANCE BAY'S WALL.
-   *
-   * The opening is GROUND FLOOR ONLY, with the wall carried across above it at first-floor
-   * level — and the turning door is cut through that first-floor wall, in the middle, so you
-   * climb the flight, cross the landing and walk straight into the building on the centre
-   * line. That is the whole point of a mid-facade stair.
-   *
-   * The previous version made the opening two storeys tall. That is why the renders kept
-   * showing a black slot with a small door floating in it: the door was standing in front of
-   * a 5 m high hole, and everything behind it was the dark core.
-   */
-  {
-    const wallZ = frontZ + frontDir * 0.06;
-    const bayW = step;
-    const gfH = floorH - 0.55;                  // ground-floor opening height
-    // ---- ground floor: glazed screen in a recess, heavy grille across it
-    mass(renderLo, stairX, plinthH + gfH / 2, wallZ, bayW - 0.05, gfH, 0.14);
-    mass(darkMat, stairX, plinthH + gfH * 0.52, frontZ + frontDir * 0.20, bayW - 1.5, gfH * 0.86, 0.08);
-    mass(glassMat, stairX, plinthH + gfH * 0.52, frontZ + frontDir * 0.26, bayW - 1.7, gfH * 0.80, 0.04);
-    for (let q = 0; q <= 9; q++) {
-      box(steelDarkMat, stairX - (bayW - 1.6) / 2 + ((bayW - 1.6) * q) / 9,
-        plinthH + gfH * 0.52, frontZ + frontDir * 0.31, 0.045, gfH * 0.84, 0.045);
-    }
-    box(steelDarkMat, stairX, plinthH + 1.10, frontZ + frontDir * 0.31, bayW - 1.5, 0.05, 0.05);
-    // the rendered spandrel over the opening, up to the first-floor slab
-    mass(renderUp, stairX, plinthH + gfH + 0.28, wallZ, bayW - 0.05, 0.56, 0.16);
-
-    /* ---- first floor: a proper wall across the bay, with the turning door in the middle.
-     * The door's cill sits exactly on the landing's floor level. */
-    const f1y = plinthH + floorH;
-    mass(renderUp, stairX, f1y + floorH / 2, wallZ, bayW - 0.05, floorH, 0.14);
-    mass(brickA, stairX, f1y + 0.52, frontZ + frontDir * 0.10, bayW - 0.05, 1.04, 0.12);
-    // the door, in a rendered reveal, centred on the flight
-    mass(renderUp, stairX, f1y + 1.20, frontZ + frontDir * 0.14, 1.86, 2.44, 0.26);
-    mass(doorMat, stairX, f1y + 1.08, frontZ + frontDir * 0.26, 1.24, 2.12, 0.07);
-    for (let q = 0; q < 9; q++) {
-      box(steelDarkMat, stairX - 0.52 + q * 0.13, f1y + 1.08,
-        frontZ + frontDir * 0.31, 0.024, 2.06, 0.024);
-    }
-    box(steelDarkMat, stairX, f1y + 1.08, frontZ + frontDir * 0.31, 1.20, 0.035, 0.035);
-    box(renderUp, stairX, f1y + 2.50, frontZ + frontDir * 0.16, 2.06, 0.14, 0.34);
-    // a small high window either side of the door, so the storey is not a blank band
+    const doorH = 2.35, doorW = 1.55;
+    // the opening: dark reveal, then the gate
+    mass(darkMat, stairX + 0.25, landY + doorH / 2, frontZ + frontDir * 0.04, doorW, doorH, 0.10);
+    mass(renderUp, stairX + 0.25, landY + doorH + 0.09, frontZ + frontDir * 0.10,
+      doorW + 0.34, 0.18, 0.24);
     for (const sgn of [-1, 1]) {
-      box(glassMat, stairX + sgn * 1.02, f1y + 1.85, frontZ + frontDir * 0.16, 0.30, 0.85, 0.05);
+      mass(renderUp, stairX + 0.25 + sgn * (doorW / 2 + 0.08), landY + doorH / 2,
+        frontZ + frontDir * 0.10, 0.16, doorH, 0.24);
+    }
+    // the grille gate: 13 verticals, two rails, in dark steel
+    for (let q = 0; q <= 12; q++) {
+      box(steelDarkMat, stairX + 0.25 - doorW / 2 + (doorW * q) / 12,
+        landY + doorH / 2, frontZ + frontDir * 0.14, 0.035, doorH - 0.06, 0.035);
+    }
+    for (const dy of [-0.55, 0.55]) {
+      box(steelDarkMat, stairX + 0.25, landY + doorH / 2 + dy,
+        frontZ + frontDir * 0.145, doorW, 0.045, 0.045);
     }
   }
 
-  // ---- steel handrails up both sides of the flight (thin bright tubes, two rails)
+  /* ---- steel handrails on both sides: top rail, three thinner bars under it, posts, and a
+   * short run-out at the foot. Exactly the profile in the frame. */
   for (const sgn of [-1, 1]) {
-    const rx = stairX + sgn * (stairW / 2 + 0.02);
-    const nPost = 8;
+    const rx = stairX + sgn * (stairW / 2 + 0.06);
+    const nPost = 6;
     for (let q = 0; q <= nPost; q++) {
       const t = q / nPost;
-      box(steelMat, rx, plinthH + 0.98 + (floorH - 0.98) * t,
-        frontZ + frontDir * (stairProj - stairProj * t + 0.05), 0.045, 1.0, 0.045);
+      const yTop = plinthH + 1.00 + (landY - plinthH - 1.00) * t;
+      const zPost = frontZ + frontDir * (recessD - stairProj * t);
+      box(steelMat, rx, yTop - 0.42, zPost, 0.045, 0.90, 0.045);
     }
-    for (let q = 0; q < nPost; q++) {
-      const t0 = q / nPost, t1 = (q + 1) / nPost;
-      for (const lift of [0.50, 0.98]) {
-        const y0r = plinthH + lift + (floorH - 0.98) * t0;
-        const y1r = plinthH + lift + (floorH - 0.98) * t1;
-        const z0r = frontZ + frontDir * (stairProj - stairProj * t0 + 0.05);
-        const z1r = frontZ + frontDir * (stairProj - stairProj * t1 + 0.05);
+    // the four horizontal rails, following the slope as short segments
+    for (let q = 0; q < 6; q++) {
+      const t0 = q / 6, t1 = (q + 1) / 6;
+      for (const lift of [0.92, 0.66, 0.40, 0.14]) {
+        const y0r = plinthH + lift + (landY - plinthH - 1.00) * t0;
+        const y1r = plinthH + lift + (landY - plinthH - 1.00) * t1;
+        const z0r = frontZ + frontDir * (recessD - stairProj * t0);
+        const z1r = frontZ + frontDir * (recessD - stairProj * t1);
         const len = Math.hypot(z1r - z0r, y1r - y0r);
         const g = unitBox(steelMat).clone();
-        g.scale(0.035, 0.035, len);
+        g.scale(0.036, 0.036, len);
         g.rotateX(-Math.atan2(y1r - y0r, Math.abs(z1r - z0r)));
         b.add(g, rx, (y0r + y1r) / 2, (z0r + z1r) / 2);
       }
     }
+    /* the run-out: the rails carry on past the foot and turn down, which is the detail that
+     * makes a handrail read as a handrail */
+    const zEnd = frontZ + frontDir * (recessD + 0.95);
+    for (const lift of [0.92, 0.66, 0.40, 0.14]) {
+      box(steelMat, rx, plinthH + lift, zEnd, 0.036, 0.036, 1.9);
+    }
+    box(steelMat, rx, plinthH + 0.50, zEnd + frontDir * 0.95, 0.045, 1.00, 0.045);
+    box(steelMat, rx, plinthH + 0.92, zEnd + frontDir * 0.48, 0.036, 0.036, 0.98);
   }
 
-  // ---- the foot of the entrance: the loose bamboo pole, and a green bin at the side
+  // ---- the bamboo pole at the foot, and the green bin that is always beside this stair
   {
     const pole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.035, stairW + 1.1, 6),
+      new THREE.CylinderGeometry(0.035, 0.035, 4.4, 6),
       new THREE.MeshStandardMaterial({ color: 0xc8b47a, roughness: 0.9 })
     );
     pole.rotation.z = Math.PI / 2;
-    pole.position.set(stairX, 0.42, frontZ + frontDir * (stairProj - 0.5));
+    pole.rotation.y = 0.18;
+    pole.position.set(stairX, 0.34, frontZ + frontDir * (recessD + 0.55));
     group.add(pole);
     const bin = new THREE.Mesh(
       new THREE.BoxGeometry(0.62, 0.95, 0.72),
       new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.7 })
     );
-    bin.position.set(stairX + landingW / 2 + 0.8, 0.48, frontZ + frontDir * 2.2);
+    bin.position.set(stairX - entranceW / 2 - 0.9, 0.48, frontZ + frontDir * 1.2);
     bin.castShadow = true;
     group.add(bin);
-  }
-
-  /* ------------------------------------------------------- THE MAIN ENTRANCE
-   *
-   * FOUND BY PUTTING A RENDER AND A FRAME SIDE BY SIDE AND ASKING A VISION MODEL WHAT WAS
-   * MISSING. p2/f090 and p2/f100 show this clearly and no pass had built it: beside the
-   * enclosed stair there is a proper MAIN ENTRANCE —
-   *
-   *   - a heavy CONCRETE CANOPY with a shallow upward curve across its front edge, standing
-   *     well proud of the wall on a rendered pier at each end (the "eyebrow" that gives the
-   *     whole elevation its character and its scale);
-   *   - the department board across the canopy's fascia;
-   *   - glazed double doors set back under it, with dark frames and a low grille;
-   *   - a RAMP with steel handrails on both sides running down to the court on one side, and
-   *     steps on the other;
-   *   - a green bin beside the pier.
-   *
-   * It sits in the bay immediately EAST of the stair, which is where the frames put it.
-   */
-  {
-    const mainBayI = stairBayI + 1;
-    const mainX = minX + step * (mainBayI + 0.5);
-    const canW = step * 1.9;                     // the canopy overhangs its bay both sides
-    const canD = 3.0;                            // how far it projects
-    const canY = plinthH + 3.05;                 // underside height
-    const nSeg = 12;
-
-    /* the canopy: a slab built in 12 slices, each rotated a fraction about z, so the front
-     * edge sweeps up at the ends the way the concrete does. Two courses thick, with a fascia
-     * band, because a thin plate is exactly what made the old porch read as a shed roof. */
-    const canopyMat = slabMat;
-    for (let i = 0; i < nSeg; i++) {
-      const t = (i + 0.5) / nSeg;               // 0..1 across the width
-      const x = mainX - canW / 2 + canW * t;
-      const lift = Math.pow(Math.abs(t - 0.5) * 2, 2.2) * 0.42;   // upward sweep at the ends
-      const g = unitBox(canopyMat).clone();
-      g.scale(canW / nSeg + 0.02, 0.30, canD);
-      for (let k = 0; k < 2; k++) {
-        const gg = g.clone();
-        b.add(gg, x, canY + 0.15 + lift + k * 0.0, frontZ + frontDir * (canD / 2));
-      }
-      // the fascia band under the front edge, which is what catches the light in the frames
-      const f = unitBox(canopyMat).clone();
-      f.scale(canW / nSeg + 0.02, 0.46, 0.22);
-      b.add(f, x, canY + 0.10 + lift - 0.10, frontZ + frontDir * (canD - 0.11));
-    }
-
-    // its two rendered piers, standing clear of the wall, with plinths
-    for (const sgn of [-1, 1]) {
-      const px = mainX + sgn * (canW / 2 - 0.30);
-      mass(renderUp, px, (canY + 0.3) / 2, frontZ + frontDir * (canD - 0.42), 0.58,
-        canY + 0.3, 0.58);
-      box(renderUp, px, canY - 0.10, frontZ + frontDir * (canD - 0.42), 0.76, 0.24, 0.76);
-      box(plinthMat, px, 0.16, frontZ + frontDir * (canD - 0.42), 0.72, 0.32, 0.72);
-    }
-
-    // ---- the doors, set back under the canopy: dark frames, glazing, a low grille
-    mass(renderLo, mainX, plinthH + 1.30, frontZ + frontDir * 0.05, canW - 1.2, 2.60, 0.14);
-    mass(darkMat, mainX, plinthH + 1.24, frontZ + frontDir * 0.16, canW - 2.2, 2.40, 0.07);
-    mass(glassMat, mainX, plinthH + 1.24, frontZ + frontDir * 0.21, canW - 2.4, 2.28, 0.04);
-    for (let q = 0; q <= 6; q++) {
-      box(steelDarkMat, mainX - (canW - 2.3) / 2 + ((canW - 2.3) * q) / 6,
-        plinthH + 1.24, frontZ + frontDir * 0.26, 0.045, 2.36, 0.045);
-    }
-    for (const yy of [plinthH + 0.10, plinthH + 1.24, plinthH + 2.40]) {
-      box(steelDarkMat, mainX, yy, frontZ + frontDir * 0.26, canW - 2.2, 0.06, 0.06);
-    }
-    // a threshold step
-    box(slabMat, mainX, plinthH + 0.06, frontZ + frontDir * 0.55, canW - 1.0, 0.14, 1.0);
-
-    /* ---- THE RAMP on the west side of the main entrance, with steel handrails, and three
-     * steps on the east side: the frames have both, and the handrail is what you notice. */
-    {
-      const rampW = 1.9, rampLen = 5.2;
-      const rampX = mainX - (canW / 2) - rampW / 2 - 0.2;
-      for (let q = 0; q < 9; q++) {
-        const t = q / 9;
-        const h = 0.42 * (1 - t) + 0.02;
-        box(slabMat, rampX, h / 2, frontZ + frontDir * (0.6 + rampLen * t + rampLen / 18),
-          rampW, h, rampLen / 9 + 0.02);
-      }
-      for (const sgn of [-1, 1]) {
-        const rx = rampX + sgn * (rampW / 2 + 0.06);
-        for (let q = 0; q <= 4; q++) {
-          const t = q / 4;
-          box(steelMat, rx, 0.42 * (1 - t) + 0.55, frontZ + frontDir * (0.6 + rampLen * t),
-            0.04, 1.0, 0.04);
-        }
-        const g = unitBox(steelMat).clone();
-        g.scale(0.04, 0.04, Math.hypot(rampLen, 0.42));
-        g.rotateX(-Math.atan2(0.42, rampLen) * frontDir);
-        b.add(g, rx, 0.42 / 2 + 0.95, frontZ + frontDir * (0.6 + rampLen / 2));
-      }
-    }
-    {
-      const stX = mainX + (canW / 2) + 0.55;
-      for (let q = 0; q < 3; q++) {
-        box(slabMat, stX, 0.07 + q * 0.14, frontZ + frontDir * (0.55 + q * 0.32),
-          1.7, 0.14, 0.34);
-      }
-    }
-
-    // ---- the department board across the canopy fascia
-    {
-      const board = new THREE.Mesh(
-        new THREE.BoxGeometry(Math.min(4.4, canW - 1.6), 0.52, 0.06),
-        mats.makeSignBoardMaterial('यांत्रिक अभियांत्रिकी विभाग', 'DEPARTMENT OF MECHANICAL ENGINEERING',
-          '#12305e', '#f2efe4', '#5f7ba8')
-      );
-      board.position.set(mainX, canY - 0.02, frontZ + frontDir * (canD + 0.02));
-      board.castShadow = true;
-      group.add(board);
-    }
-    // ---- and the bin by the east pier
-    {
-      const bin = new THREE.Mesh(
-        new THREE.BoxGeometry(0.62, 0.95, 0.72),
-        new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.7 })
-      );
-      bin.position.set(mainX + canW / 2 + 1.5, 0.48, frontZ + frontDir * 1.6);
-      bin.castShadow = true;
-      group.add(bin);
-    }
   }
 
   /* --------------------------------------------------------------- the roof
@@ -1220,19 +1053,6 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     // ---- the rainwater pipe, and the drain chamber at its foot
     mass(steelDarkMat, servX + 2.1, plinthH + bodyH / 2, backZ + bDir * 0.20, 0.11, bodyH, 0.11);
     mass(slabMat, servX + 2.1, plinthH + 0.16, backZ + bDir * 0.55, 0.85, 0.32, 0.85);
-
-    // ---- the low brick boundary wall beyond the yard, with a rendered coping
-    /* The yard wall sits between the yard and the perimeter road. It was 13.5 m back, which
-     * after the road moved south put it straight down the middle of the carriageway — the
-     * user's "the wall wasn't deleted so it's on the road now". 7.6 m leaves a 2.4 m service
-     * verge and clears the road's north kerb at z 111. */
-    const yardZ = backZ + 7.6;
-    mass(brickB, cx, plinthH + 0.85, yardZ, W + 8, 1.70, 0.42);
-    box(renderUp, cx, plinthH + 1.76, yardZ, W + 8, 0.12, 0.50);
-    for (let px = minX - 4; px <= maxX + 4; px += 2.6) {
-      mass(brickB, px, plinthH + 1.05, yardZ, 0.55, 2.10, 0.55);
-      box(renderUp, px, plinthH + 2.16, yardZ, 0.63, 0.10, 0.63);
-    }
   }
 
   /* ------------------------------------------------------------ the internal stair
