@@ -145,6 +145,12 @@ SHOTS = [
     # THE USER'S OWN VIEWPOINT: free-fly at X -96, Z 18, elev 17.9, afternoon. This is the
     # frame the "graphics got worse" complaint was illustrated with, so it is the frame the
     # fix has to be judged on.
+    # The aerial the user photographed from the live build (X -44, Z 44, elev 22.3) — four
+    # headings, so the exact frame can be found without guessing.
+    {"name": "user-view2-n", "pos": [-44, 22.3, 44], "look": [-44, 4, 100], "fov": 68, "tod": "afternoon"},
+    {"name": "user-view2-s", "pos": [-44, 22.3, 44], "look": [-44, 4, -12], "fov": 68, "tod": "afternoon"},
+    {"name": "user-view2-e", "pos": [-44, 22.3, 44], "look": [12, 4, 44], "fov": 68, "tod": "afternoon"},
+    {"name": "user-view2-w", "pos": [-44, 22.3, 44], "look": [-100, 4, 44], "fov": 68, "tod": "afternoon"},
     {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"},
     {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68, "tod": "afternoon"},
     {"name": "mc-left-flank", "pos": [-78.5, 1.85, 96], "look": [-68, 8.5, 86], "fov": 68},
