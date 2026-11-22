@@ -754,15 +754,23 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   }
 
   // ---- the flight, standing IN the plane of the wall
-  const stairStone = new THREE.MeshStandardMaterial({ color: 0x50514c, roughness: 0.95 });
+  /* Mid-grey, not near-black. At 0x50514c the flight rendered as one solid dark slab from
+   * any camera below the landing, because all you see of a rising stair from underneath is
+   * the stacked riser faces. The frames show it dark but with the treads clearly separated —
+   * which needs the mass a couple of stops lighter than the shadow it sits in. */
+  const stairStone = new THREE.MeshStandardMaterial({ color: 0x6a6b64, roughness: 0.96 });
   const landY = plinthH + floorH;
   for (let r = 0; r < risers; r++) {
     const top = plinthH + rise * (r + 1);
     const zc = frontZ + frontDir * (going * (r + 0.5));
     const h = top - plinthH;
     mass(stairStone, stairX, plinthH + h / 2, zc, stairW, h, going + 0.02);
-    box(new THREE.MeshStandardMaterial({ color: 0x8e8f88, roughness: 0.9 }),
-      stairX, top - 0.02, zc + frontDir * going * 0.42, stairW - 0.02, 0.04, 0.05);
+    // a pale nosing on the tread edge, and a lighter riser face below it, so the flight reads
+    // as steps and not as a ramp
+    box(new THREE.MeshStandardMaterial({ color: 0xb9bab2, roughness: 0.9 }),
+      stairX, top - 0.015, zc + frontDir * going * 0.44, stairW - 0.02, 0.045, 0.075);
+    box(new THREE.MeshStandardMaterial({ color: 0x7a7b74, roughness: 0.96 }),
+      stairX, top - rise * 0.62, zc - frontDir * going * 0.46, stairW - 0.10, rise * 0.62, 0.02);
   }
 
   /* ---- the parapet on the LEFT of the landing only */
