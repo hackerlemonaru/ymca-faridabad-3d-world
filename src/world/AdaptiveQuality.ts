@@ -1,0 +1,184 @@
+/**
+ * ADAPTIVE QUALITY — the frame-rate governor.
+ *
+ * WHY THIS EXISTS
+ * "The game feels like running on 10 fps." Once the static world was merged (one mesh per
+ * material instead of one mesh per box), the draw-call count collapsed to a few dozen — so
+ * the frame cost left is not geometry at all. It is the per-pixel work: the N8AO ambient
+ * occlusion pass (a full depth+normal prepass plus the AO kernel), the bloom mip chain, the
+ * tone map / SMAA tail, and the shadow map, all multiplied by the device pixel ratio.
+ *
+ * A three-pass chain like that is fine at 1.0x on a 1080p panel and hopeless at 2.0x on the
+ * same panel: 4x the pixels for the same geometry. Which of those a given machine can afford
+ * is not knowable at build time, and hard-coding "medium" punishes the fast machines while
+ * still being too slow for the weak ones. So the game measures itself and moves.
+ *
+ * HOW IT DECIDES
+ * Every rendered frame it records dt. Every 2 s it takes the median of that window (median,
+ * not mean: one hitch from a texture upload or a garbage collection must not trigger a
+ * downgrade). Below 45 fps it steps down a tier; above 58 fps for three consecutive windows
+ * it steps back up, but never past the highest tier that has already failed on this machine
+ * — that ceiling is what stops it flapping between two tiers forever.
+ *
+ * Tiers only change things that cost real milliseconds per pixel, and each rung is a
+ * deliberate quality trade, not a blanket "turn it off":
+ *   high     — DPR up to 1.5x, full-resolution AO at 16 samples, 3072 shadow map
+ *   balanced — DPR up to 1.15x, half-resolution AO at 8 samples, 2048 shadow map
+ *   fast     — DPR 1.0, half-resolution AO at 4 samples, 1536 shadow map, no SMAA
+ *
+ * Manual override: `__ymcaWorld.quality('fast')` pins a tier (and disables the governor),
+ * `__ymcaWorld.quality('auto')` hands control back. `?quality=fast` in the URL does the same
+ * at boot, which is how a low-end machine can be forced into a known-good state before the
+ * governor has had time to react.
+ */
+import * as THREE from 'three';
+import type { PostFX } from './PostFX';
+
+export type QualityTier = 'high' | 'balanced' | 'fast';
+const ORDER: QualityTier[] = ['high', 'balanced', 'fast'];
+
+/** The pixel-ratio cap. Not a multiplier — the actual device pixel ratio to ask for. */
+const DPR_CAP: Record<QualityTier, number> = { high: 1.5, balanced: 1.15, fast: 1 };
+
+/** Shadow map edge, in texels. Re-allocating one is cheap and only happens on a tier change. */
+const SHADOW_SIZE: Record<QualityTier, number> = { high: 3072, balanced: 2048, fast: 1536 };
+
+interface Deps {
+  renderer: THREE.WebGLRenderer;
+  postFx: PostFX | null;
+  sun: THREE.DirectionalLight;
+}
+
+export class AdaptiveQuality {
+  public tier: QualityTier = 'high';
+  /** Highest tier that has been tried and failed here. The governor never climbs above it. */
+  private ceiling: QualityTier = 'high';
+  private manual = false;
+
+  /** Frame times, in ms, of the current decision window. */
+  private window: number[] = [];
+  private windowStart = 0;
+  private goodWindows = 0;
+
+  /** Rolling fps, exposed for the HUD and for the measurement probe. */
+  public fps = 60;
+
+  private deps: Deps;
+
+  constructor(deps: Deps, start: QualityTier = 'high') {
+    this.deps = deps;
+    this.apply(start);
+  }
+
+  /** Called once per rendered frame with that frame's delta, in seconds. */
+  public update(dt: number): void {
+    // 0 or a huge value means a tab-hide or a breakpoint — not a real frame cost.
+    if (!(dt > 0) || dt > 0.5) return;
+
+    const ms = dt * 1000;
+    this.fps = this.fps * 0.9 + (1000 / ms) * 0.1;
+
+    if (this.manual) return;
+
+    const now = performance.now();
+    if (this.windowStart === 0) this.windowStart = now;
+    this.window.push(ms);
+    if (now - this.windowStart < 2000) return;
+
+    const sorted = [...this.window].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const fps = 1000 / median;
+    this.window = [];
+    this.windowStart = now;
+
+    const i = ORDER.indexOf(this.tier);
+
+    if (fps < 45 && i < ORDER.length - 1) {
+      // Step down one rung and remember that this rung was unaffordable, so the climb back
+      // up stops here instead of re-entering the same bad state.
+      this.ceiling = this.tier;
+      this.goodWindows = 0;
+      this.apply(ORDER[i + 1]);
+      return;
+    }
+
+    if (fps > 58 && i > 0) {
+      this.goodWindows += 1;
+      if (this.goodWindows >= 3) {
+        const up = ORDER[i - 1];
+        // Only climb if this rung was never proven too slow on this machine.
+        if (ORDER.indexOf(up) <= ORDER.indexOf(this.ceiling) - 0) {
+          this.goodWindows = 0;
+          this.apply(up);
+        }
+      }
+    } else {
+      this.goodWindows = 0;
+    }
+  }
+
+  /** Force a tier, or 'auto' to return control to the governor. */
+  public set(tier: QualityTier | 'auto'): QualityTier {
+    if (tier === 'auto') {
+      this.manual = false;
+      this.ceiling = 'high';
+      this.apply(this.tier);
+    } else {
+      this.manual = true;
+      this.apply(tier);
+    }
+    return this.tier;
+  }
+
+  private apply(tier: QualityTier): void {
+    this.tier = tier;
+    const { renderer, postFx, sun } = this.deps;
+
+    // ---- Resolution ------------------------------------------------------------
+    // The single biggest lever, because every pass below is per pixel. A page that asks for
+    // 2x on a HiDPI laptop is shading four million pixels per frame to put three million of
+    // them through an AO kernel and a bloom chain.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+    // ---- Ambient occlusion ------------------------------------------------------
+    // Half resolution halves the kernel's pixel count *and* its denoise chain; on a 1.6 m AO
+    // radius the difference is invisible next to the cost.
+    const ao = postFx?.aoConfig();
+    if (ao) {
+      const high = tier === 'high';
+      ao.halfRes = !high;
+      ao.aoSamples = high ? 16 : tier === 'balanced' ? 8 : 4;
+      ao.denoiseSamples = high ? 8 : 4;
+      ao.denoiseRadius = high ? 12 : 8;
+    }
+    // Bloom and SMAA live in the composer's passes, which have their own quality ladder.
+    postFx?.applyTier(tier === 'high' ? 'high' : tier === 'balanced' ? 'medium' : 'low');
+
+    // ---- Shadows ----------------------------------------------------------------
+    sun.shadow.mapSize.set(SHADOW_SIZE[tier], SHADOW_SIZE[tier]);
+    // A shadow map cannot be resized in place: drop the allocated map so the renderer
+    // builds a fresh one at the new size on the next frame.
+    if (sun.shadow.map) {
+      sun.shadow.map.dispose();
+      sun.shadow.map = null;
+    }
+    sun.shadow.needsUpdate = true;
+
+    // The composer buffers are sized off the drawing buffer, so they must be re-sized after
+    // the pixel ratio changes or every pass renders at the old resolution.
+    postFx?.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  /** One-line state, for the ?perf=1 overlay and for reading back off a screenshot. */
+  public describe(): string {
+    const { renderer } = this.deps;
+    const info = renderer.info.render;
+    const dpr = renderer.getPixelRatio().toFixed(2);
+    return (
+      `[quality] ${this.tier}${this.manual ? ' (pinned)' : ''} ` +
+      `${this.fps.toFixed(0)} fps · dpr ${dpr} · ${info.calls} calls · ` +
+      `${(info.triangles / 1000).toFixed(0)}k tris`
+    );
+  }
+}

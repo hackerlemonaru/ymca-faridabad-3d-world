@@ -42,6 +42,7 @@ import {
   KernelSize
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
+import type { Effect } from 'postprocessing';
 
 export type QualityTier = 'high' | 'medium' | 'low';
 
@@ -175,37 +176,86 @@ export class PostFX {
   }
 
   /**
-   * Effects are REMOVED from the composer rather than zeroed, because a zeroed
-   * effect still costs its draw calls for a pixel-identical image.
+   * Effects are REMOVED from the pass rather than zeroed, because a zeroed effect still
+   * costs its draw calls for a pixel-identical image.
+   *
+   * NOTE on 'low': it used to drop the bloom AND the vignette AND the SMAA in one step,
+   * which is what the laggy first-person view actually looks like when it is degraded. The
+   * governor in AdaptiveQuality is what calls this now, and the pass list is deliberately
+   * kept to what still reads as the same game: bloom off, vignette kept (it costs almost
+   * nothing and it frames the shot), SMAA off.
    */
   public applyTier(tier: QualityTier): void {
     this.tier = tier;
-    const enabled = (pass: EffectPass, on: boolean) => {
-      // EffectPass#enabled controls whether the pass is submitted at all
-      (pass as unknown as { enabled: boolean }).enabled = on;
-    };
-
     if (tier === 'high') {
       this.ao.configuration.halfRes = false;
       this.ao.configuration.aoSamples = 16;
       this.bloom.intensity = 0.42;
-      enabled(this.bloomPass, true);
-      enabled(this.vignettePass, true);
-      enabled(this.mainPass, true);
+      this.setEffectEnabled(this.bloomPass, this.bloom, true);
+      this.setEffectEnabled(this.vignettePass, this.vignette, true);
+      this.setEffectEnabled(this.mainPass, this.smaa, true);
     } else if (tier === 'medium') {
       this.ao.configuration.halfRes = true;
       this.ao.configuration.aoSamples = 8;
       this.bloom.intensity = 0.3;
-      enabled(this.bloomPass, true);
-      enabled(this.vignettePass, false);
-      enabled(this.mainPass, true);
+      this.setEffectEnabled(this.bloomPass, this.bloom, true);
+      this.setEffectEnabled(this.vignettePass, this.vignette, true);
+      this.setEffectEnabled(this.mainPass, this.smaa, true);
     } else {
       this.ao.configuration.halfRes = true;
       this.ao.configuration.aoSamples = 4;
-      enabled(this.bloomPass, false);
-      enabled(this.vignettePass, false);
-      enabled(this.mainPass, true); // tone mapping must always run
+      this.setEffectEnabled(this.bloomPass, this.bloom, false);
+      this.setEffectEnabled(this.vignettePass, this.vignette, true);
+      this.setEffectEnabled(this.mainPass, this.smaa, false); // tone mapping must always run
     }
+  }
+
+  /**
+   * Add or remove one effect from a pass and recompile it.
+   *
+   * EffectPass bakes its effect list into a single shader at compile time, so a disabled
+   * effect is not free — only a removed one is. Dropping the SMAA out of the merged main
+   * pass therefore means rebuilding that pass's effect list. Kept in one place so the
+   * ordering constraint (tone mapping before the grade, see the constructor) holds.
+   */
+  private setEffectEnabled(pass: EffectPass, effect: Effect, on: boolean): void {
+    const list = (pass as unknown as { effects: Effect[] }).effects;
+    const has = list.includes(effect);
+    if (on === has) return;
+
+    const tone = [this.tone];
+    const next = pass === this.mainPass
+      ? on
+        ? [...tone, effect, this.hueSat, this.contrast]
+        : [...tone, this.hueSat, this.contrast]
+      : on
+        ? [effect]
+        : [];
+
+    if (next.length === 0) {
+      (pass as unknown as { enabled: boolean }).enabled = false;
+      return;
+    }
+    (pass as unknown as { enabled: boolean }).enabled = true;
+    (pass as unknown as { setEffects(e: Effect[]): void }).setEffects(next);
+  }
+
+  /** SMAA on/off, driven by the frame-rate governor; the highest-cost single effect after AO. */
+  public setSmaa(on: boolean): void {
+    this.setEffectEnabled(this.mainPass, this.smaa, on);
+  }
+
+  /**
+   * The AO settings object, so the governor can retune sample counts without knowing
+   * anything about n8ao. Mutating it in place is enough — the pass re-reads it each frame.
+   */
+  public aoConfig(): {
+    halfRes: boolean;
+    aoSamples: number;
+    denoiseSamples: number;
+    denoiseRadius: number;
+  } | null {
+    return (this.ao?.configuration ?? null) as never;
   }
 
   /** Enable/disable the colour grade at runtime (grade effects live in the main pass). */

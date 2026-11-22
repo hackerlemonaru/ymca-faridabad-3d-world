@@ -15,6 +15,7 @@ import { mergeStaticWorld, attachPerfOverlay } from './world/StaticMerge';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
 import { WeaponSystem } from './systems/WeaponSystem';
 import { PostFX, type QualityTier } from './world/PostFX';
+import { AdaptiveQuality } from './world/AdaptiveQuality';
 import { WEAPONS } from './systems/weaponData';
 
 type TimePreset = 'afternoon' | 'sunset' | 'night';
@@ -294,6 +295,19 @@ async function bootstrap() {
   // PostFX is NOT capture-only-skipped any more. Offline captures are how this world gets
   // judged, and rendering without N8AO made every render look flatter than the live game.
   const postFx = new PostFX({ renderer, scene, camera, tier: 'high' });
+
+  /* --------------------------------------------------------------- frame governor
+   * The world is merged (see StaticMerge) so geometry is no longer the cost: the frame is
+   * per-pixel work — AO, the bloom chain, SMAA, the shadow map — multiplied by the device
+   * pixel ratio. That product is what makes the game feel like 10 fps on a laptop panel
+   * that reports 1.5-2x. AdaptiveQuality measures the real frame time and drops resolution,
+   * AO samples, SMAA and shadow resolution in steps until it holds ~60. A pinned tier can
+   * be forced with ?quality=fast (or __ymcaWorld.quality('fast')) for A/B comparison. */
+  const QPARAM = new URLSearchParams(window.location.search).get('quality');
+  const quality = new AdaptiveQuality(
+    { renderer, postFx, sun: sunLight },
+    QPARAM === 'fast' || QPARAM === 'balanced' ? (QPARAM as 'fast' | 'balanced') : 'high'
+  );
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
   }
@@ -568,6 +582,15 @@ async function bootstrap() {
     // which is how a suspect pass gets isolated in one render instead of one commit.
     grade: (on: boolean) => postFx?.setGrade(on),
     captureMode: CAPTURE,
+    // Frame-rate governor. 'auto' hands control back to it; a tier name pins it.
+    //   __ymcaWorld.quality('fast')   __ymcaWorld.quality('auto')
+    quality: (t: 'high' | 'balanced' | 'fast' | 'auto') => quality.set(t),
+    qualityState: () => ({
+      tier: quality.tier,
+      fps: +quality.fps.toFixed(1),
+      dpr: renderer.getPixelRatio(),
+      line: quality.describe()
+    }),
     // Frame-timing probe. Returns the real cost of a rendered frame on whatever GPU the page
     // is running on, plus what the frame actually submitted: draw calls and triangles. This
     // is the number that decides whether the game feels like 10 fps, and it can only be read
@@ -598,7 +621,9 @@ async function bootstrap() {
             p95Ms: +sorted[Math.floor(sorted.length * 0.95)].toFixed(2),
             drawCalls: info.render.calls,
             tris: info.render.triangles,
-            meshes: scene.children.length
+            meshes: scene.children.length,
+            dpr: +renderer.getPixelRatio().toFixed(2),
+            tier: ['high', 'balanced', 'fast'].indexOf(quality.tier)
           });
         };
         requestAnimationFrame(tick);
@@ -656,6 +681,9 @@ async function bootstrap() {
     if (postFx) postFx.render(dt);
     else renderer.render(scene, camera);
     weapons.renderOverlay(renderer);
+    // Feed the governor the frame we just actually spent, so the tier it picks is a
+    // response to measured cost rather than to a guess about the hardware.
+    quality.update(dt);
   };
   animate();
 }
