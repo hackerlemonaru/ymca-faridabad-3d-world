@@ -269,11 +269,11 @@ export class MaterialLibrary {
       // Two more notches down and one toward olive-grey: even at 0x4e5b39 the lawn still
       // came out at roughly S0.6 V0.55 in the aerial, which is sports-turf green, not the
       // dull dusty H85 S0.44 V0.31 of the walkthrough stills.
-      color: 0x45552e,
+      color: 0x3c4f26,
       roughness: 0.98,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassLawn, 0.52, 0.16, 0x6d6549, 0.62);
+    this.applyAntiTilingGroundShader(this.grassLawn, 0.46, 0.13, 0x6d6549, 0.5);
 
     // Watered Lush University Sports Ground Pitch (B01)
     const pitchDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);

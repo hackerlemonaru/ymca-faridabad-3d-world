@@ -237,7 +237,7 @@ export class VegetationLibrary {
           new THREE.Quaternion().setFromAxisAngle(Z, this.rand(c * 11 + i * 5.5 + seed) * Math.PI * 2)
         );
 
-        const size = 1.45 * (0.72 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
+        const size = 1.7 * (0.72 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
         const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
         plane.applyMatrix4(
           new THREE.Matrix4().compose(
