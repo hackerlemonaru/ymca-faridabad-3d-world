@@ -123,7 +123,13 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'south_perimeter',
     name: 'South Perimeter Exit Road',
-    rect: [-178, 103, 167.5, 110.5],
+    /* MOVED 8 m SOUTH, 2026-11-22. The mechanical block's back face is at z 102 and this road
+     * started at z 103 — a 1 m gap, which in the render read as the building standing on the
+     * kerb with a wall behind it. The footage (p2/f126-f170) shows the back of the block
+     * opening onto a service yard with a long lean-to canopy over a rear door, then a low
+     * brick boundary wall well beyond it. Road and wall both move south; the block and the
+     * rest of the campus are untouched. */
+    rect: [-178, 111, 167.5, 118.5],
     surface: 'paver',
     centreLine: true,
     kerbs: ['north', 'south'],
@@ -134,7 +140,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'east_perimeter',
     name: 'East Perimeter Road (→ Gate 3)',
-    rect: [160, -120, 167.5, 110.5],
+    rect: [160, -120, 167.5, 118.5],
     surface: 'paver',
     kerbs: ['west', 'east'],
     footpathW: 1.6,
@@ -143,7 +149,7 @@ export const VERIFIED_ROADS_2026: RoadSpec[] = [
   {
     id: 'east_connector',
     name: 'Hostel East Connector',
-    rect: [86, -20, 92.5, 110.5],
+    rect: [86, -20, 92.5, 118.5],
     surface: 'paver',
     kerbs: ['west', 'east'],
     footpathW: 1.5,

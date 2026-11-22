@@ -252,17 +252,17 @@ export class CampusBuilder {
      * this edge — the road, the gates, the highway, the metro — moves with it. */
     addBoundarySegment(WEST.wallX, -120, WEST.wallX, -34.2);
     addBoundarySegment(WEST.wallX, -14.8, WEST.wallX, 81.2);
-    addBoundarySegment(WEST.wallX, 90.8, WEST.wallX, 114.5);
+    addBoundarySegment(WEST.wallX, 90.8, WEST.wallX, 122.5);
 
     // North Boundary Wall along Sector-6 North Road (Open at G3 NE Exit Gate X=159..168.5!)
     addBoundarySegment(WEST.wallX, -120, 159.0, -120);
     addBoundarySegment(168.5, -120, 173, -120);
 
     // East Boundary Wall (Solid border with Anil Rubber & India Forge factories!)
-    addBoundarySegment(173, -120, 173, 114.5);
+    addBoundarySegment(173, -120, 173, 122.5);
 
-    // South Boundary Wall (Cleanly outside the Z=103..110.5 South Perimeter Exit Road!)
-    addBoundarySegment(WEST.wallX, 114.5, 173, 114.5);
+    // South Boundary Wall (Cleanly outside the Z=111..118.5 South Perimeter Exit Road!)
+    addBoundarySegment(WEST.wallX, 122.5, 173, 122.5);
 
     // --- GATE 1 (G1): YMCA MOB GOLDEN JUBILEE SANDSTONE MONUMENT GATE (west wall, Photo 01_golden_jubilee!) ---
     const g1 = new THREE.Group();

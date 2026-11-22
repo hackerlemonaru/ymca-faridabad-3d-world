@@ -21,7 +21,7 @@ export const GROUND_ZONES: GroundZone[] = [
   // ---- Compacted earth compounds (undeveloped ground, measured rgb(135,106,83))
   { kind: 'earth', rect: [-122, 22, -90, 62], label: 'old boys hostel compound' },
   { kind: 'earth', rect: [-124, -6, -96, 20], label: 'ground behind cafeteria' },
-  { kind: 'earth', rect: [-58, 85, -16, 105], label: 'behind Mechanical' },
+  { kind: 'earth', rect: [-58, 85, -16, 111], label: 'behind Mechanical' },
   // The court between Shakuntalam and the mechanical block is paved by
   // buildings/MechCivilCourt (its own brick-on-edge paving, not this zone map), so only
   // the ground it does NOT cover is zoned here.
@@ -81,12 +81,12 @@ export const GROUND_ZONES: GroundZone[] = [
    * The band from z 38 to 104 is left ALONE: it is the compacted-earth compound above. This
    * is also where a bank block will eventually go (user's scope decision: reserve the space,
    * build nothing yet), so nothing here should look finished. */
-  { kind: 'lawn', rect: [-178.6, -120, -173, 114.5], label: 'west verge inside the road' },
+  { kind: 'lawn', rect: [-178.6, -120, -173, 122.5], label: 'west verge inside the road' },
   // The strip west of Shri Krishna Bhawan is compacted dust with a rank of trees in it
   // (the user's img-2), not mown grass; the strip west of Vishwakarma is grass at the wall
   // foot and round the plinth (the 360 frames), so the two are zoned differently.
   { kind: 'earth', rect: [-173, -124, -150, 34], label: 'west forecourt north of the compound' },
   { kind: 'lawn', rect: [-173, 34, -150, 104], label: 'west forecourt lawn by Vishwakarma' },
   // 2 m verge between the wall and the road, so the wall foot is grass not tarmac.
-  { kind: 'lawn', rect: [-191, -120, -189.5, 114.5], label: 'west wall verge' }
+  { kind: 'lawn', rect: [-191, -120, -189.5, 122.5], label: 'west wall verge' }
 ];

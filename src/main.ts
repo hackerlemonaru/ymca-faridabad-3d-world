@@ -427,10 +427,10 @@ async function bootstrap() {
     };
     drawRoadRect(WEST.highwayX - 16, -132, WEST.highwayX + 16, 122, '#334155'); // NH-44 Highway
     drawRoadRect(-200, -28, 167, -20, '#94a3b8');   // Main Campus Avenue
-    drawRoadRect(WEST.roadWestX, -20, WEST.roadEastX, 110.5, '#cbd5e1'); // Right-Side West Road -> Gate 2!
+    drawRoadRect(WEST.roadWestX, -20, WEST.roadEastX, 118.5, '#cbd5e1'); // Right-Side West Road -> Gate 2!
     drawRoadRect(-193, 82, -84, 90, '#cbd5e1');      // Gate 2 driveway!
-    drawRoadRect(-178, 103, 167.5, 110.5, '#cbd5e1'); // Continuous South Perimeter Exit Road!
-    drawRoadRect(160, -126, 167.5, 110.5, '#94a3b8'); // East Perimeter Exit Road -> Gate 3!
+    drawRoadRect(-178, 111, 167.5, 118.5, '#cbd5e1'); // Continuous South Perimeter Exit Road!
+    drawRoadRect(160, -126, 167.5, 118.5, '#94a3b8'); // East Perimeter Exit Road -> Gate 3!
     drawRoadRect(-58, -20, -51, 78, '#64748b');       // Shakuntalam Road
     drawRoadRect(33, -82, 40.5, 103, '#64748b');      // LBS / Workshop Road
 
