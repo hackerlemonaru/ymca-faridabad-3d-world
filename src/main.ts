@@ -599,6 +599,7 @@ async function bootstrap() {
       tier: quality.tier,
       fps: +quality.fps.toFixed(1),
       dpr: renderer.getPixelRatio(),
+      medianMs: quality.lastMedian,
       line: quality.describe()
     }),
     // Frame-timing probe. Returns the real cost of a rendered frame on whatever GPU the page

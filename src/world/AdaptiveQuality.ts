@@ -65,6 +65,8 @@ export class AdaptiveQuality {
 
   /** Rolling fps, exposed for the HUD and for the measurement probe. */
   public fps = 60;
+  /** Median frame time of the last decision window, in ms — the number the tier is chosen on. */
+  public lastMedian = 16.7;
 
   private deps: Deps;
 
@@ -75,8 +77,12 @@ export class AdaptiveQuality {
 
   /** Called once per rendered frame with that frame's delta, in seconds. */
   public update(dt: number): void {
-    // 0 or a huge value means a tab-hide or a breakpoint — not a real frame cost.
-    if (!(dt > 0) || dt > 0.5) return;
+    // A huge delta is a tab-hide or a breakpoint. A CLAMPED delta is a governor fighting a
+    // capped loop: three's Clock never returns more than 0.1 s, so once frames take longer
+    // than that every sample reads 0.1 and the governor sees "10 fps" regardless of whether
+    // the machine is really at 10 or at 20. The measured fps is therefore a floor, not a
+    // reading, and the absolute value only guides which rung to sit on.
+    if (!(dt > 0) || dt > 0.25) return;
 
     const ms = dt * 1000;
     this.fps = this.fps * 0.9 + (1000 / ms) * 0.1;
@@ -96,6 +102,9 @@ export class AdaptiveQuality {
 
     const i = ORDER.indexOf(this.tier);
 
+    this.lastMedian = +median.toFixed(1);
+    // Fractions of a frame this slow are dominated by the clock's own clamp; step down.
+    if (median > 90) this.ceiling = ORDER[Math.min(ORDER.length - 1, i + 1)];
     if (fps < 45 && i < ORDER.length - 1) {
       // Step down one rung and remember that this rung was unaffordable, so the climb back
       // up stops here instead of re-entering the same bad state.
