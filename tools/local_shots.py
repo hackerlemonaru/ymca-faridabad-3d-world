@@ -142,6 +142,11 @@ SHOTS = [
     {"name": "mc-stair-up", "pos": [-31, 3.0, 73], "look": [-44.1, 7.4, 84], "fov": 40},
     # image-12: the left (west) flank seen from the forecourt, looking along the wall and up.
     # This is the exact framing of the photograph the user pointed at.
+    # THE USER'S OWN VIEWPOINT: free-fly at X -96, Z 18, elev 17.9, afternoon. This is the
+    # frame the "graphics got worse" complaint was illustrated with, so it is the frame the
+    # fix has to be judged on.
+    {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68},
+    {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68},
     {"name": "mc-left-flank", "pos": [-78.5, 1.85, 96], "look": [-68, 8.5, 86], "fov": 68},
     {"name": "mc-left-flank-wide", "pos": [-92, 2.4, 74], "look": [-68, 8.0, 98], "fov": 72},
     {"name": "mc-west-end", "pos": [-82, 6.5, 84], "look": [-68, 9, 94], "fov": 58},
