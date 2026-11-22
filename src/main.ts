@@ -125,15 +125,13 @@ async function bootstrap() {
   // made the renders look flat and falsely made materials read as too dark, which sent
   // one round of "fixes" at the wrong problem.
   renderer.shadowMap.enabled = true;
-  /* VSM, NOT PCF.
+  /* PCF, because PCFSoftShadowMap does not exist in r186 and VSM does not work here.
    *
-   * three r186 removed PCFSoftShadowMap (it warns and falls back to a 2x2 PCF), so there
-   * was no soft shadow left in the build at all — every edge was a hard, aliased step.
-   * Variance shadow maps give a real, wide penumbra from `shadow.radius`, and their cost
-   * is a blur pass per shadow-map update, not per frame. This world's sun never moves and
-   * its shadow map is frozen after boot, so the blur is paid once and the soft edges are
-   * free forever. */
-  renderer.shadowMap.type = THREE.VSMShadowMap;
+   * Tried in order: PCFSoft (removed in r186 — warns and falls back), VSM (renders its
+   * depth+blur chain into a half-float target that this ANGLE/Vulkan path drops, and the
+   * result was NO shadows at all), so plain PCF it is. The softness comes from the shadow
+   * camera being tight enough that a 4x4 PCF kernel spans a believable penumbra. */
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // 1.18 was blowing out every pale facade to pure white: the plaster colours measured off
   // footage were being lost in the highlight rolloff, which is a large part of why the whole

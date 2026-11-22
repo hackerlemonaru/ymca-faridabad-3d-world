@@ -156,6 +156,7 @@ SHOTS = [
     {"name": "shadow-ground", "pos": [-70, 1.7, 70], "look": [-58, 3.0, 52], "fov": 62, "tod": "afternoon"},
     {"name": "shadow-lawn", "pos": [-72, 12, 66], "look": [-58, 0, 50], "fov": 62, "tod": "afternoon"},
     {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"},
+    {"name": "shadow-ab", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon", "shadowAb": "off"},
     {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68, "tod": "afternoon"},
     {"name": "mc-left-flank", "pos": [-78.5, 1.85, 96], "look": [-68, 8.5, 86], "fov": 68},
     {"name": "mc-left-flank-wide", "pos": [-92, 2.4, 74], "look": [-68, 8.0, 98], "fov": 72},
@@ -198,6 +199,41 @@ RENDER = """(s) => {
    * the map live: the first builds it, the second uses it, which is exactly the state the
    * live game is in.
    */
+  // SHADOW A/B: the same frame with the shadow map switched off, so "is this shadow there
+  // at all" is a measurement rather than an opinion.
+  if (s.shadowAb) {
+    if (w.shadowFreeze) { w.shadowFreeze(false); }
+    const on = (w.postFx && w.postFx.composer) ? (() => w.postFx.composer.render())() : r.render(w.scene, cam);
+    void on;
+    const pngOn = (() => {
+      const gl0 = r.getContext();
+      const W0 = gl0.drawingBufferWidth, H0 = gl0.drawingBufferHeight;
+      const b0 = new Uint8Array(W0 * H0 * 4);
+      gl0.readPixels(0, 0, W0, H0, gl0.RGBA, gl0.UNSIGNED_BYTE, b0);
+      const c0 = document.createElement('canvas'); c0.width = W0; c0.height = H0;
+      const x0 = c0.getContext('2d'); const i0 = x0.createImageData(W0, H0);
+      for (let y = 0; y < H0; y++) i0.data.set(b0.subarray((H0 - 1 - y) * W0 * 4, (H0 - y) * W0 * 4), y * W0 * 4);
+      x0.putImageData(i0, 0, 0);
+      return c0.toDataURL('image/png');
+    })();
+    r.shadowMap.enabled = false;
+    if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
+    r.shadowMap.enabled = true;
+    if (w.shadowFreeze) { w.shadowFreeze(true); }
+    if (s.shadowAb === 'on') { s.shadowAb = undefined; }
+    else {
+      // return the OFF frame; caller saves it beside the ON one
+      const gl = r.getContext();
+      const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+      const buf = new Uint8Array(W * H * 4);
+      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d'); const img = ctx.createImageData(W, H);
+      for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      ctx.putImageData(img, 0, 0);
+      return { W: W, H: H, png: cv.toDataURL('image/png'), pngOn: pngOn };
+    }
+  }
   if (w.shadowFreeze) {
     w.shadowFreeze(false);
     if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
@@ -343,6 +379,9 @@ def main() -> None:
                 continue
             res = p.evaluate(RENDER, shot)
             png = base64.b64decode(res["png"].split(",", 1)[1])
+            if res.get("pngOn"):
+                open(os.path.join(OUT, shot["name"] + "-shadowon.png"), "wb").write(
+                    base64.b64decode(res["pngOn"].split(",", 1)[1]))
             path = os.path.join(OUT, shot["name"] + ".png")
             open(path, "wb").write(png)
             print("wrote", path, len(png), "bytes", flush=True)
