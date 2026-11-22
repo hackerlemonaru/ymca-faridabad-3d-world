@@ -17,6 +17,20 @@
  *      paint arrives as a dozen materials and blocks merging).
  *   3. Turns off matrix auto-updates on what is left.
  *
+ * THE SECOND HALF, WHICH IS THE ONE THAT ACTUALLY RESTORED THE FRAME RATE.
+ * Merging by material alone produced 54 batches, which sounded ideal and left the game at
+ * 12 fps. The reason is that one batch per material means one batch per *campus*: a 8.6 M
+ * triangle mesh spanning 400 m of ground, drawn in full no matter where the player looks,
+ * because a single bounding sphere that large is never outside the frustum. Merging does not
+ * remove geometry, it removes draw calls — and geometry was the problem.
+ *
+ * So the merge is now CLUSTERED: pieces are bucketed by material AND by which 24 m cell of
+ * the site they sit in. That keeps the draw-call win (a cell has maybe a dozen materials in
+ * it) and hands the culling system something it can actually reject — standing at one end of
+ * the campus, most of the other 200-odd batches are behind the camera and cost nothing but a
+ * bounding-sphere test. The cluster size is a trade: smaller cells cull better but cost more
+ * draw calls, and around one screenful of world is where the two curves cross.
+ *
  * Everything here is opt-in from the caller and reversible: it runs once, after the world and
  * the PBR re-UV pass, and never on anything the player or the physics can move.
  */
@@ -28,7 +42,11 @@ interface Stats {
   after: number;
   merged: number;
   batches: number;
+  tris: number;
 }
+
+/** Edge of the spatial cluster, in metres. See the header for why this number. */
+const CLUSTER = 24;
 
 /** Diagnostics: `?perf=1` on the URL prints the numbers the merge pass produced. */
 export const perfStats: Partial<Stats> & { drawCalls?: number; triangles?: number } = {};
@@ -85,7 +103,9 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
     });
   });
 
-  // ---- 2. collect mergeable meshes per material -----------------------------------------
+  // ---- 2. collect mergeable meshes per material AND spatial cluster ---------------------
+  // The key is (material, cell). Cells are 24 m; a piece is filed by the centre of its world
+  // bounding box, which is stable and needs no hand-tuned per-building logic.
   const groups = new Map<THREE.Material, THREE.Mesh[]>();
   const skip: THREE.Object3D[] = [];
   root.traverse((o) => {
@@ -107,6 +127,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
 
   let batches = 0;
   let mergedCount = 0;
+  let triCountTotal = 0;
 
   for (const [mat, meshes] of groups) {
     if (meshes.length < 2) {
@@ -122,9 +143,15 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
         g.index ? 'i' : 'n',
         (g as THREE.BufferGeometry & { morphAttributes?: object }).morphAttributes ? 'm' : '-'
       ].join('|');
-      const b = buckets.get(key);
+      // spatial cell from the piece's own centre, in world space
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const bb = mesh.geometry.boundingBox as THREE.Box3;
+      const c = bb.getCenter(new THREE.Vector3()).applyMatrix4(mesh.matrixWorld);
+      const cell = `${Math.floor(c.x / CLUSTER)},${Math.floor(c.z / CLUSTER)}`;
+      const key2 = `${key}|${cell}`;
+      const b = buckets.get(key2);
       if (b) b.push(mesh);
-      else buckets.set(key, [mesh]);
+      else buckets.set(key2, [mesh]);
     }
     for (const [, list] of buckets) {
       if (list.length < 2) {
@@ -160,6 +187,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
       }
       merged.computeBoundingSphere();
       merged.computeBoundingBox();
+      const triCount = merged.index ? merged.index.count / 3 : merged.attributes.position.count / 3;
       const first = list[0];
       const mesh = new THREE.Mesh(merged, mat);
       mesh.castShadow = first.castShadow;
@@ -176,6 +204,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
       }
       for (const g of geos) g.dispose();
       batches++;
+      triCountTotal += triCount;
       mergedCount += list.length;
     }
   }
@@ -193,11 +222,13 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
   });
 
   Object.assign(perfStats, {
-    before: meshCountBefore.n, after, merged: mergedCount, batches
+    before: meshCountBefore.n, after, merged: mergedCount, batches,
+    tris: Math.round(triCountTotal)
   });
   const line =
     `[perf] static merge: ${meshCountBefore.n} meshes -> ${after} ` +
-    `(${mergedCount} merged into ${batches} batches, ${canonical.size} canonical materials)`;
+    `(${mergedCount} merged into ${batches} batches of <=${CLUSTER}m cells, ` +
+    `${(triCountTotal / 1e6).toFixed(1)}M tris, ${canonical.size} canonical materials)`;
   // eslint-disable-next-line no-console
   console.log(line);
   /* Persist it where a person and a headless reader can both see it: the capture harness reads
@@ -211,7 +242,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
     el.textContent = line;
     document.body.appendChild(el);
   } catch { /* headless without a body */ }
-  return { before: meshCountBefore.n, after, merged: mergedCount, batches };
+  return { before: meshCountBefore.n, after, merged: mergedCount, batches, tris: Math.round(triCountTotal) };
 }
 
 /** Log the renderer's own per-frame draw-call count once every so often. */
