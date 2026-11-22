@@ -257,6 +257,7 @@ def main() -> None:
             print("PERFLINE", stats, flush=True)
             b = p.evaluate("async () => await window.__ymcaWorld.bench(70)")
             print("BENCH", json.dumps({k: b[k] for k in ("none","scene","post","basicMat","noShadow")}), flush=True)
+            print("GPU", b.get("gpu"), flush=True)
             print("SYS", b.get("totalTris"), "|", b.get("bySystem"), flush=True)
             print("BIG", b.get("biggest"), flush=True)
             q = p.evaluate("() => window.__ymcaWorld.qualityState()")

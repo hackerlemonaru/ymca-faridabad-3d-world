@@ -634,6 +634,18 @@ async function bootstrap() {
         });
 
       const out: Record<string, number | string> = {};
+      // WHICH GPU. Every number below is meaningless if the browser fell back to the
+      // software rasteriser (SwiftShader), which it silently does when a hardware path is
+      // unavailable — the frame cost then has nothing to do with the machine the player uses.
+      out.gpu = (() => {
+        try {
+          const gl = renderer.getContext() as WebGL2RenderingContext;
+          const ext = gl.getExtension('WEBGL_debug_renderer_info');
+          return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        } catch {
+          return 'unknown';
+        }
+      })();
       out.none = await run('none', null);
       out.scene = await run('scene', () => renderer.render(scene, camera));
       if (postFx) out.post = await run('post', (d) => postFx.render(d));
