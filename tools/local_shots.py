@@ -345,6 +345,9 @@ def main() -> None:
             # SECOND PAGE LOAD with the shadow system compiled out, so the comparison is
             # between two real builds of the shader rather than one build with a flag
             # flipped under it (which produces two identical images and proves nothing).
+            # Two live WebGL scenes at once exhausted this GPU's memory and lost the context
+            # every time, so the first page is closed before the second one boots.
+            p.close()
             p2 = b.new_page(viewport={"width": 900, "height": 520})
             p2.goto(URL + "&shadows=0", wait_until="domcontentloaded", timeout=600000)
             p2.wait_for_function(
