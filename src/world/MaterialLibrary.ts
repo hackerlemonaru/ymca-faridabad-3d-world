@@ -233,10 +233,24 @@ export class MaterialLibrary {
             mat2 rot37 = mat2(0.7986, -0.6018, 0.6018, 0.7986);
             vec4 texA = texture2D(map, wp * uScaleFine);
             vec4 texB = texture2D(map, (rot37 * wp) * uScaleCoarse);
-            float macro = 0.5 + 0.25 * sin(wp.x * 0.043 + sin(wp.y * 0.031))
-                              + 0.25 * cos(wp.y * 0.051 - cos(wp.x * 0.027));
+            /* MACRO VARIATION MUST NOT BE A CLOUD SHADOW.
+             *
+             * The original divisors were 0.027-0.051 rad/m, i.e. waves 120-230 m long, and
+             * it multiplied the albedo by a dark dry tint wherever the wave peaked. Across
+             * a 60 m lawn that paints one huge soft dark blob with no caster anywhere in
+             * sight - which IS the "shadows that float in the sky" report: not a shadow map
+             * artefact at all, but the ground darkening by 40% in a wave nobody can trace
+             * to anything.
+             *
+             * 0.19-0.31 rad/m is a 20-35 m patch of sun-bleached grass, which is what this
+             * is imitating, and the amplitude is a few percent so it breaks up tiling
+             * without ever reading as shade. */
+            float macro = 0.5 + 0.25 * sin(wp.x * 0.23 + sin(wp.y * 0.17) * 1.7)
+                              + 0.25 * cos(wp.y * 0.29 - cos(wp.x * 0.19) * 1.7);
             vec4 blended = mix(texA, texB, 0.45);
-            blended.rgb = mix(blended.rgb * uDryTint, blended.rgb * vec3(0.92, 1.06, 0.86), clamp(macro * uLush, 0.0, 1.0));
+            float dry = clamp(macro, 0.0, 1.0) * uLush;
+            vec3 dryMul = mix(vec3(1.0), uDryTint * 1.62, dry * 0.42);
+            blended.rgb *= mix(dryMul, vec3(0.98, 1.05, 0.95), smoothstep(0.30, 0.70, 1.0 - macro) * 0.6);
             // diffuseColor multiplies the whole shading term, not just albedo, so the
             // grass map scales rgb only -- the alpha carried by blended was scaling the
             // surface value too and made the lawn shade like a wet film.
