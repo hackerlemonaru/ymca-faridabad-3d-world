@@ -708,6 +708,21 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     box(renderUp, faceX + outDir * 0.16, plinthH + 0.42, panelZ, 0.22, 0.42, 9.0);
     // a rendered step along the base
     box(plinthMat, faceX + outDir * 0.28, plinthH * 0.5, panelZ, 0.60, plinthH, 8.0);
+    /* WINDOWS ON THE END WALL. The frames show two small ones per floor sitting inside the
+     * brick panel, with white sills and grilles — an end wall with none at all reads as a
+     * blank gable, which is what the previous elevation was. */
+    for (let f = 0; f < floors; f++) {
+      const wy = plinthH + f * floorH + 2.10;
+      for (const dz of [-2.4, 2.4]) {
+        box(renderUp, faceX + outDir * 0.10, wy, panelZ + dz, 0.14, 1.30, 1.30);
+        box(glassMat, faceX + outDir * 0.17, wy, panelZ + dz, 0.06, 1.10, 1.10);
+        box(slabMat, faceX + outDir * 0.22, wy - 0.72, panelZ + dz, 0.24, 0.10, 1.42);
+        for (let q = 0; q < 5; q++) {
+          box(steelMat, faceX + outDir * 0.24, wy, panelZ + dz - 0.44 + q * 0.22,
+            0.03, 1.14, 0.03);
+        }
+      }
+    }
     // the wall hydrant: a small dark box with two levers, as in f030
     box(steelDarkMat, faceX + outDir * 0.30, plinthH + 1.10, panelZ - 5.6, 0.22, 0.34, 0.26);
     box(steelDarkMat, faceX + outDir * 0.34, plinthH + 1.16, panelZ - 5.6, 0.10, 0.10, 0.42);
