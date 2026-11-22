@@ -255,6 +255,10 @@ def main() -> None:
         if os.environ.get("MEASURE") == "1":
             stats = p.evaluate("() => document.getElementById('perf-line')?.innerText || ''")
             print("PERFLINE", stats, flush=True)
+            b = p.evaluate("async () => await window.__ymcaWorld.bench(70)")
+            print("BENCH", json.dumps(b), flush=True)
+            q = p.evaluate("() => window.__ymcaWorld.qualityState()")
+            print("QUALITY", json.dumps(q), flush=True)
             for label, pre in (("baseline", "0"),
                                ("grade-off", "() => { try { window.__ymcaWorld.grade(false); } catch (e) {} }")):
                 if pre != "0":

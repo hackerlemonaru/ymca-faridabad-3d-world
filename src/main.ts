@@ -596,6 +596,56 @@ async function bootstrap() {
     // is the number that decides whether the game feels like 10 fps, and it can only be read
     // on real hardware — a software rasteriser answers a different question.
     //   await __ymcaWorld.measure(180)  ->  { frames, avgMs, fps, p95Ms, drawCalls, tris }
+    // Stop/resume the game loop's own work, so a bench measures one stage.
+    hold: (on: boolean) => {
+      HOLD = on;
+    },
+    /**
+     * STAGE BENCH. Answers "which part of the frame costs 70 ms", which is the only way to
+     * fix a frame rate instead of guessing at one: a scene this small (49 draw calls, 9k
+     * triangles in view) cannot be geometry-bound, so the cost is either the compositor
+     * (per-pixel), the CPU (per-object JS), or the driver stalling on uploads.
+     *   await __ymcaWorld.bench()  ->  { none, scene, post, js }
+     */
+    bench: async (frames = 60) => {
+      const run = (label: string, work: ((d: number) => void) | null) =>
+        new Promise<number>((resolve) => {
+          const t: number[] = [];
+          let last = performance.now();
+          let n = -1;
+          HOLD = true;
+          const tick = () => {
+            const now = performance.now();
+            if (n >= 0) t.push(now - last);
+            last = now;
+            n += 1;
+            if (n < frames) {
+              if (work) work(1 / 60);
+              requestAnimationFrame(tick);
+              return;
+            }
+            HOLD = false;
+            const steady = t.slice(Math.floor(t.length / 3));
+            steady.sort((a, b) => a - b);
+            void label;
+            resolve(+(steady[Math.floor(steady.length / 2)] ?? 0).toFixed(2));
+          };
+          requestAnimationFrame(tick);
+        });
+
+      const out: Record<string, number> = {};
+      out.none = await run('none', null);
+      out.scene = await run('scene', () => renderer.render(scene, camera));
+      if (postFx) out.post = await run('post', (d) => postFx.render(d));
+      // The CPU half: everything the game loop does BESIDES drawing.
+      out.js = await run('js', () => {
+        player.update(1 / 60);
+        props.update(1 / 60);
+        destruction.update(1 / 60);
+        weapons.update(1 / 60, 0, { x: 0, y: 0 });
+      });
+      return out;
+    },
     measure: (frames = 120) =>
       new Promise<Record<string, number>>((resolve) => {
         const times: number[] = [];
@@ -651,9 +701,15 @@ async function bootstrap() {
   const clock = new THREE.Clock();
   let hudAccum = 0;
 
+  /* BENCH HOLD. When set, the game loop keeps scheduling frames but does no work, so a
+   * benchmark can render in isolation and attribute the cost to one stage instead of
+   * guessing. Nothing in the game reads this; it is only reachable from the console. */
+  let HOLD = false;
+
   const animate = () => {
     requestAnimationFrame(animate);
     const dt = clock.getDelta();
+    if (HOLD) return;
 
     player.update(dt);
     props.update(dt);
