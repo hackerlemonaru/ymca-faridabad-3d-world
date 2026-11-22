@@ -217,6 +217,9 @@ async function bootstrap() {
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
   // banding on a 4096 map; radius is in texels, so this is a ~35 cm half-penumbra at 9 cm
   // per texel, which is what an afternoon sun through trees actually looks like.
+  // Only VSM reads `radius`/`blurSamples`; on PCF they are inert (the kernel is fixed at
+  // 4x4 taps). Kept so switching the type back to VSM after its ANGLE problem is fixed is a
+  // one-line change rather than a rediscovery.
   sunLight.shadow.radius = 4;
   sunLight.shadow.blurSamples = 8;
   scene.add(sunLight);
@@ -1153,6 +1156,7 @@ async function bootstrap() {
       // allocated after the only draw would stay empty forever.
       if (shadowsDirty || shadowWarm > 0 || destruction.hasLiveDebris) {
         renderer.shadowMap.needsUpdate = true;
+        sunLight.shadow.needsUpdate = true;
         shadowsDirty = false;
       }
     }
