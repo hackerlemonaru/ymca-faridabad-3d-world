@@ -133,7 +133,14 @@ export function simplifyGeometry(
     ? new Uint32Array(index.array as ArrayLike<number>)
     : Uint32Array.from({ length: count }, (_, i) => i);
 
-  const stride = posAttr.itemSize * 4;
+  /* STRIDE IS IN FLOATS, not bytes.
+   *
+   * meshoptimizer's C API takes a byte stride and its JS binding passes it straight through
+   * while computing `vertex_count = vertex_positions.length / stride`. Handing it bytes (12)
+   * therefore told it there were a quarter as many vertices as there are, and the wasm read
+   * straight off the end of the buffer. The de-interleaved position array is 3 floats per
+   * vertex, so the stride is 3. */
+  const stride = posAttr.itemSize;
   const targetCount = Math.max(3, Math.floor((idx.length * ratio) / 3) * 3);
   const scale = simplifier.getScale(verts, stride);
   const targetError = 0.004 * scale;
