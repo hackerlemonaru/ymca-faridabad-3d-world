@@ -1051,6 +1051,7 @@ export class MaterialLibrary {
       }
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(3, 4);
@@ -1094,6 +1095,7 @@ export class MaterialLibrary {
       }
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(8, 2);
@@ -1133,6 +1135,7 @@ export class MaterialLibrary {
       ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(6, 6);
@@ -1163,6 +1166,7 @@ export class MaterialLibrary {
       }
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(4, 2);
@@ -1276,9 +1280,10 @@ export class MaterialLibrary {
       ctx.fillRect(x, y, 1 + Math.random() * 2.5, 5 + Math.random() * 26);
     }
 
-    // Lime-washed base: the lower ~12% only
-    const baseH = 512 * 0.88;
-    ctx.fillStyle = '#e8e4d8';
+    // Lime-washed base: the lower ~9% only, and not clean white — the real band is
+    // whitewash over bark, so it is mottled grey-cream, not paint.
+    const baseH = 512 * 0.91;
+    ctx.fillStyle = '#cfc9b8';
     ctx.fillRect(0, baseH, 128, 512 - baseH);
     ctx.fillStyle = 'rgba(200,196,182,0.55)';
     for (let i = 0; i < 60; i++) {
@@ -1286,6 +1291,7 @@ export class MaterialLibrary {
     }
 
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -1326,6 +1332,7 @@ export class MaterialLibrary {
       }
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(3, 3);
@@ -1344,6 +1351,7 @@ export class MaterialLibrary {
     ctx.fillStyle = '#1e242b';
     ctx.fillRect(128, 0, 128, 64);
     const tex = new THREE.CanvasTexture(c);
+    tex.name = 'barkPainted';
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(28, 1);

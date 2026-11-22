@@ -308,7 +308,22 @@ export class VegetationLibrary {
         parts.push(bough);
       }
     }
-    return this.merge(parts);
+    const merged = this.merge(parts);
+    /* REBUILD THE V COORDINATE FROM HEIGHT.
+     *
+     * The bark map is a vertical gradient: grey-brown bark over the top 88% and a short
+     * lime-washed band at the bottom 12%. Each cylinder in this mesh carries its own UVs, so
+     * after merging, EVERY bough got its own "bottom 12%" painted white — the trunks came out
+     * looking like striped bamboo. V is therefore recomputed from the vertex's height along
+     * the whole trunk, so the lime band only ever lands at the base, where it belongs. */
+    const pos = merged.attributes.position;
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uv[i * 2] = (Math.atan2(pos.getZ(i), pos.getX(i)) / (Math.PI * 2)) * 3;
+      uv[i * 2 + 1] = THREE.MathUtils.clamp(pos.getY(i) / Math.max(0.001, profile.trunkH), 0, 1);
+    }
+    merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return merged;
   }
 
   private getCanopy(species: TreeSpecies, variant: number): THREE.BufferGeometry {
