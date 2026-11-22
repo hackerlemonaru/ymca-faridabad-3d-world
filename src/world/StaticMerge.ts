@@ -46,7 +46,7 @@ interface Stats {
 }
 
 /** Edge of the spatial cluster, in metres. See the header for why this number. */
-const CLUSTER = 64;
+const CLUSTER = 96;
 
 /** Diagnostics: `?perf=1` on the URL prints the numbers the merge pass produced. */
 export const perfStats: Partial<Stats> & { drawCalls?: number; triangles?: number } = {};
@@ -212,13 +212,21 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
       // Bake the diffuse tint so every piece can share one material.
       bakeTint(g, tint.get(mesh) ?? new THREE.Color(1, 1, 1));
       g.morphAttributes = {};
+      /* ALWAYS INDEX. mergeGeometries is all-or-nothing about indexing, so a single
+       * non-indexed piece in a bucket used to split that bucket in half — and the campus has
+       * plenty of both (a box from the bakery is unindexed, a glTF clone is indexed). Giving
+       * everything a trivial index costs a few KB and removes the split entirely. */
+      if (!g.index) {
+        const n = g.attributes.position.count;
+        g.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
+      }
       g.computeBoundingBox();
       const c = (g.boundingBox as THREE.Box3).getCenter(new THREE.Vector3());
       pieces.push({
         mesh,
         geo: g,
         cell: `${Math.floor(c.x / CLUSTER)},${Math.floor(c.z / CLUSTER)}`,
-        indexed: !!g.index
+        indexed: true
       });
     }
   }
@@ -241,7 +249,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
         p.mesh.material && !Array.isArray(p.mesh.material)
           ? familyOfKey(p.mesh.material as THREE.Material)
           : '?';
-      const key = `${fam}|${cell}|${p.indexed ? 'i' : 'n'}`;
+      const key = `${fam}|${cell}`;
       const b = out.get(key);
       if (b) b.push(p);
       else out.set(key, [p]);
@@ -264,15 +272,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
         leftovers.push(...list);
         continue;
       }
-      // mergeGeometries is all-or-nothing about indexing, so make the batch consistent
-      const wantIndexed = list.every((p) => p.indexed);
-      const geos = list.map((p) => {
-        if (wantIndexed && !p.geo.index) {
-          const n = p.geo.attributes.position.count;
-          p.geo.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
-        }
-        return p.geo;
-      });
+      const geos = list.map((p) => p.geo);
       let merged: THREE.BufferGeometry | null = null;
       try {
         merged = mergeGeometries(geos, false);
@@ -311,10 +311,21 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
     return leftovers;
   };
 
-  // Pass 1 at 24 m, pass 2 at 96 m for whatever pass 1 could not pair up.
+  /* THREE PASSES, each one wider than the last.
+   *
+   * The frame is now DRAW-CALL bound, not triangle bound: on the Radeon, a scene of 1,942
+   * calls and 3.8 M triangles costs 47 ms, and the same scene with every material replaced by
+   * one flat basic material still costs 19 ms — i.e. most of the frame is per-call overhead in
+   * the renderer, not shading. Cutting calls is therefore the cheapest quality win there is:
+   * every call removed is resolution and anti-aliasing the frame can afford instead.
+   *
+   * Pass 1 files pieces into 96 m cells (small enough that a cell behind the camera is
+   * rejected whole), pass 2 re-clusters whatever could not find a partner into 384 m blocks,
+   * and pass 3 merges the last stragglers by material family across the whole site. A lone
+   * piece of a rare material anywhere on the campus ends up in one batch rather than 300. */
   let leftovers = runBuckets(byBucket);
-  const coarse = runBuckets(bucketise(leftovers, CLUSTER * 4));
-  leftovers = coarse;
+  leftovers = runBuckets(bucketise(leftovers, CLUSTER * 4));
+  leftovers = runBuckets(bucketise(leftovers, 1e6));
   // Whatever is still alone keeps its own mesh and material; it is a handful of pieces.
   for (const p of leftovers) {
     p.geo.dispose();
