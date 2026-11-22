@@ -80,6 +80,7 @@ export class PropLibrary {
     try {
       const { lods, stats, triByTemplate } = await buildTemplateLods(this.templates);
       this.lodStats = stats;
+      let swapped = 0;
       for (const [geo, cheap] of lods) {
         // Swap the TEMPLATE geometry, so every clone spawned afterwards - and every batch the
         // static optimiser builds from them - is already simplified.
@@ -87,6 +88,7 @@ export class PropLibrary {
           tpl.traverse((o) => {
             const m = o as THREE.Mesh;
             if (m.isMesh && m.geometry === geo) {
+              swapped += 1;
               m.geometry = cheap;
               m.castShadow = false; // interior furniture: its shadow was never visible
             }
@@ -95,6 +97,8 @@ export class PropLibrary {
         geo.dispose();
       }
       void triByTemplate;
+      // eslint-disable-next-line no-console
+      console.log(`[lod] swapped ${swapped} template meshes; per-template tris`, triByTemplate);
       // eslint-disable-next-line no-console
       console.log(
         `[lod] ${stats.simplified} prop meshes simplified: ` +
