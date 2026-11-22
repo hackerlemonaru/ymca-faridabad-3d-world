@@ -613,6 +613,12 @@ async function bootstrap() {
     //   __ymcaWorld.quality('fast')   __ymcaWorld.quality('auto')
     quality: (t: 'high' | 'balanced' | 'fast' | 'auto') => quality.set(t),
     // Thaw the shadow map (for a screenshot, or after moving something by hand).
+    // Presets the sky/sun the way the T key does, so a capture can be taken under the real
+    // lighting of a given time of day instead of whatever the boot default happens to be.
+    setTimeOfDay: (p: 'afternoon' | 'sunset' | 'night') => {
+      applyTimePreset(p);
+      renderer.toneMappingExposure = EXPOSURE;
+    },
     thawShadows: () => {
       thawShadows();
       renderer.shadowMap.needsUpdate = true;

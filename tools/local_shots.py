@@ -145,8 +145,8 @@ SHOTS = [
     # THE USER'S OWN VIEWPOINT: free-fly at X -96, Z 18, elev 17.9, afternoon. This is the
     # frame the "graphics got worse" complaint was illustrated with, so it is the frame the
     # fix has to be judged on.
-    {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68},
-    {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68},
+    {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"},
+    {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68, "tod": "afternoon"},
     {"name": "mc-left-flank", "pos": [-78.5, 1.85, 96], "look": [-68, 8.5, 86], "fov": 68},
     {"name": "mc-left-flank-wide", "pos": [-92, 2.4, 74], "look": [-68, 8.0, 98], "fov": 72},
     {"name": "mc-west-end", "pos": [-82, 6.5, 84], "look": [-68, 9, 94], "fov": 58},
@@ -168,6 +168,8 @@ RENDER = """(s) => {
   const gl2W = () => window.__ymcaWorld.renderer.domElement.width;
   const gl2H = () => window.__ymcaWorld.renderer.domElement.height;
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
+  // Match the lighting of the frame being compared: the game's own afternoon preset.
+  if (s.tod && w.setTimeOfDay) { w.setTimeOfDay(s.tod); if (w.thawShadows) { w.thawShadows(); w.thawShadows(); } }
   cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
   cam.lookAt(s.look[0], s.look[1], s.look[2]);
   cam.updateMatrixWorld(true);
