@@ -11,6 +11,7 @@ import { DestructionSystem } from './systems/DestructionSystem';
 import { BuildingKit } from './world/BuildingKit';
 import { allBlocks } from './world/BlockRegistry';
 import { CampusBuilder } from './world/CampusBuilder';
+import { mergeStaticWorld, attachPerfOverlay } from './world/StaticMerge';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
 import { WeaponSystem } from './systems/WeaponSystem';
 import { PostFX, type QualityTier } from './world/PostFX';
@@ -220,6 +221,23 @@ async function bootstrap() {
     );
   }
 
+  /* 4c. COLLAPSE THE STATIC CAMPUS.
+   *
+   * This is the fix for "the game feels like 10 fps". The campus is built object by object —
+   * a sill here, a grille bar there — and by the time it is finished there are tens of
+   * thousands of tiny meshes, none of which ever moves. Merging them by material after the
+   * PBR re-UV pass (which is the last thing that needs per-mesh geometry) turns that into a
+   * few hundred draw calls. It has to run AFTER retileScene and BEFORE the physics/player is
+   * built, so the walkable surfaces are registered against final geometry.
+   */
+  setProgress(93, 'Merging static geometry (this is what fixes the frame rate)...');
+  try {
+    mergeStaticWorld(scene);
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('[perf] static merge failed, continuing with unmerged world', err);
+  }
+
   // 5. Walkable Multi-Floor Player Controller (Zero Floating Gun!)
   setProgress(96, 'Calibrating flush ramps, staircases & walkable 2nd-floor overpass physics...');
   const player = new PlayerSandboxController(camera, scene, renderer.domElement, physics);
@@ -258,6 +276,8 @@ async function bootstrap() {
     lookPrevX = e.movementX;
     lookPrevY = e.movementY;
   });
+
+  if (new URLSearchParams(location.search).has('perf')) attachPerfOverlay(renderer);
 
   // 7. Post-processing — baked-quality AO, bloom, vignette, filmic tone mapping
   // CAPTURE MODE DOES NOT BUILD THE COMPOSER AT ALL.

@@ -10,20 +10,34 @@ import * as THREE from 'three';
  * 36 triangles, and a window can be built the way the footage actually shows it.
  */
 export class Bakery {
-  private buckets = new Map<THREE.BufferGeometry, THREE.Matrix4[]>();
+  /* KEYED ON THE MATERIAL, and each entry keeps the geometry it came from.
+   *
+   * The bucket map used to be keyed on the BufferGeometry object. Every caller does
+   * `unitBox(mat).clone().scale(w, h, d)`, so each of the ~3500 boxes in one building arrived
+   * as a DIFFERENT geometry object: the map produced ~3500 buckets of a single box each, and
+   * `build()` emitted ~3500 separate meshes — 3500 draw calls per building, twice over once
+   * shadows are counted. That was the 10 fps.
+   *
+   * Keying on the material collapses the building to one merged mesh per material (a dozen),
+   * while the per-box size is preserved because the size lives in each piece's own geometry.
+   */
+  private buckets = new Map<THREE.Material, Array<[THREE.BufferGeometry, THREE.Matrix4]>>();
   private m = new THREE.Matrix4();
 
   add(geo: THREE.BufferGeometry, x: number, y: number, z: number, ry = 0) {
+    const mat = geo.userData.material as THREE.Material | undefined;
+    if (!mat) throw new Error('Bakery.add: geometry has no userData.material');
     this.m.makeRotationY(ry);
     this.m.setPosition(x, y, z);
-    const list = this.buckets.get(geo);
-    if (list) list.push(this.m.clone());
-    else this.buckets.set(geo, [this.m.clone()]);
+    const list = this.buckets.get(mat);
+    const entry: [THREE.BufferGeometry, THREE.Matrix4] = [geo, this.m.clone()];
+    if (list) list.push(entry);
+    else this.buckets.set(mat, [entry]);
   }
 
-  /** Merge every bucket and hand back one mesh per distinct geometry. */
+  /** Merge every bucket and hand back one mesh per material. */
   build(parent: THREE.Group, castShadow = true) {
-    for (const [geo, mats] of this.buckets) {
+    for (const [mat, items] of this.buckets) {
       const positions: number[] = [];
       const normals: number[] = [];
       const uvs: number[] = [];
@@ -31,15 +45,15 @@ export class Bakery {
       const v = new THREE.Vector3();
       const n = new THREE.Vector3();
       const nm = new THREE.Matrix3();
-      const pos = geo.attributes.position;
-      const nor = geo.attributes.normal;
-      const uv = geo.attributes.uv;
-      const idx = geo.index;
-      for (const mat of mats) {
+      for (const [geo, xf] of items) {
         const base = positions.length / 3;
-        nm.getNormalMatrix(mat);
+        const pos = geo.attributes.position;
+        const nor = geo.attributes.normal;
+        const uv = geo.attributes.uv;
+        const idx = geo.index;
+        nm.getNormalMatrix(xf);
         for (let i = 0; i < pos.count; i++) {
-          v.fromBufferAttribute(pos, i).applyMatrix4(mat);
+          v.fromBufferAttribute(pos, i).applyMatrix4(xf);
           positions.push(v.x, v.y, v.z);
           n.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
           normals.push(n.x, n.y, n.z);
@@ -50,6 +64,8 @@ export class Bakery {
         } else {
           for (let i = 0; i < pos.count; i++) indices.push(base + i);
         }
+        // the source geometry is a throwaway clone; release it
+        geo.dispose();
       }
       const merged = new THREE.BufferGeometry();
       merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -57,9 +73,11 @@ export class Bakery {
       merged.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
       merged.setIndex(indices);
       merged.computeBoundingSphere();
-      const mesh = new THREE.Mesh(merged, geo.userData.material as THREE.Material);
+      merged.computeBoundingBox();
+      const mesh = new THREE.Mesh(merged, mat);
       mesh.castShadow = castShadow;
       mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
       parent.add(mesh);
     }
     this.buckets.clear();

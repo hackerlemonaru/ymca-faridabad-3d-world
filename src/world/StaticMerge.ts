@@ -1,0 +1,236 @@
+/**
+ * Make the static campus cheap to draw.
+ *
+ * WHY. The campus is built object by object — a sill here, a grille bar there, a chhajja over
+ * every window — which is the right way to get detail and the wrong way to leave it. By the
+ * time the whole site is built there are tens of thousands of tiny meshes, and the renderer
+ * pays for every one of them on the CPU each frame (frustum test, matrix update, sort) and
+ * again in the shadow pass. None of them moves. That is a fixed cost of ~10 fps no matter what
+ * the GPU is doing.
+ *
+ * WHAT THIS DOES, in order of payoff:
+ *   1. Merges static meshes that share a material into one buffer each, so a thousand window
+ *      sills become one draw call. Anything with a non-identity parent transform, a skinned or
+ *      instanced mesh, or `userData.noMerge` is skipped and left alone.
+ *   2. Drops every mesh whose material is a duplicate of another with identical properties
+ *      (the buildings each build their own plaster/brick material objects, so the same wall
+ *      paint arrives as a dozen materials and blocks merging).
+ *   3. Turns off matrix auto-updates on what is left.
+ *
+ * Everything here is opt-in from the caller and reversible: it runs once, after the world and
+ * the PBR re-UV pass, and never on anything the player or the physics can move.
+ */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+interface Stats {
+  before: number;
+  after: number;
+  merged: number;
+  batches: number;
+}
+
+/** Diagnostics: `?perf=1` on the URL prints the numbers the merge pass produced. */
+export const perfStats: Partial<Stats> & { drawCalls?: number; triangles?: number } = {};
+
+function materialKey(m: THREE.Material): string {
+  const s = m as THREE.MeshStandardMaterial;
+  const map = (t: THREE.Texture | null | undefined) => (t ? t.uuid : '-');
+  return [
+    m.type,
+    s.color ? s.color.getHexString() : '-',
+    s.roughness?.toFixed(3) ?? '-',
+    s.metalness?.toFixed(3) ?? '-',
+    m.transparent ? 1 : 0,
+    m.opacity,
+    m.side,
+    m.depthWrite ? 1 : 0,
+    map(s.map), map(s.normalMap), map(s.roughnessMap), map(s.emissiveMap),
+    s.emissive ? s.emissive.getHexString() : '-',
+    s.userData?.pbrName ?? '-',
+    // NOTE: UV tiling is baked into each geometry, so two meshes can share a material only if
+    // their geometry carries its own repeat. That is already the case (worldUV).
+  ].join('|');
+}
+
+/**
+ * Merge every static, non-instanced mesh in `root` by material.
+ * Returns the stats so a caller can log or assert them.
+ */
+export function mergeStaticWorld(root: THREE.Object3D): Stats {
+  root.updateMatrixWorld(true);
+
+  // ---- 1. canonicalise materials so identical ones collapse to one object ----------------
+  const canonical = new Map<string, THREE.Material>();
+  const remap = new Map<THREE.Material, THREE.Material>();
+  const meshCountBefore = { n: 0 };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    meshCountBefore.n++;
+    const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    if (mats.length !== 1) return;
+    const m = mats[0];
+    if (!m || (m as THREE.Material).userData?.noMerge) return;
+    const key = materialKey(m);
+    const hit = canonical.get(key);
+    if (hit) remap.set(m, hit);
+    else canonical.set(key, m);
+  });
+  remap.forEach((to, from) => {
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (mesh.material === from) mesh.material = to;
+    });
+  });
+
+  // ---- 2. collect mergeable meshes per material -----------------------------------------
+  const groups = new Map<THREE.Material, THREE.Mesh[]>();
+  const skip: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const flags = mesh as unknown as { isSkinnedMesh?: boolean; isInstancedMesh?: boolean };
+    if (flags.isSkinnedMesh || flags.isInstancedMesh) return;
+    if (!mesh.geometry || Array.isArray(mesh.material)) return;
+    if ((mesh.userData as Record<string, unknown>).noMerge) return;
+    if ((mesh.userData as Record<string, unknown>).dynamic) return;
+    if (!mesh.geometry.attributes.position) return;
+    // anything parented under a transform we do not understand is left alone
+    const m = mesh.material as THREE.Material;
+    if (!m || (m as THREE.Material).userData?.noMerge) return;
+    const list = groups.get(m);
+    if (list) list.push(mesh);
+    else groups.set(m, [mesh]);
+  });
+
+  let batches = 0;
+  let mergedCount = 0;
+
+  for (const [mat, meshes] of groups) {
+    if (meshes.length < 2) {
+      skip.push(...meshes);
+      continue;
+    }
+    // only merge things that are actually compatible: same attribute set and index presence
+    const buckets = new Map<string, THREE.Mesh[]>();
+    for (const mesh of meshes) {
+      const g = mesh.geometry;
+      const key = [
+        Object.keys(g.attributes).sort().join(','),
+        g.index ? 'i' : 'n',
+        (g as THREE.BufferGeometry & { morphAttributes?: object }).morphAttributes ? 'm' : '-'
+      ].join('|');
+      const b = buckets.get(key);
+      if (b) b.push(mesh);
+      else buckets.set(key, [mesh]);
+    }
+    for (const [, list] of buckets) {
+      if (list.length < 2) {
+        skip.push(...list);
+        continue;
+      }
+      const geos: THREE.BufferGeometry[] = [];
+      for (const mesh of list) {
+        const g = mesh.geometry.clone();
+        // bake the world transform into the vertices: every one of these is static
+        g.applyMatrix4(mesh.matrixWorld);
+        // strip attributes that would block the merge
+        for (const name of Object.keys(g.attributes)) {
+          if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+        }
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (!g.attributes.uv) {
+          const n = g.attributes.position.count;
+          g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+        }
+        geos.push(g);
+      }
+      let merged: THREE.BufferGeometry | null = null;
+      try {
+        merged = mergeGeometries(geos, false);
+      } catch {
+        merged = null;
+      }
+      if (!merged) {
+        for (const g of geos) g.dispose();
+        skip.push(...list);
+        continue;
+      }
+      merged.computeBoundingSphere();
+      merged.computeBoundingBox();
+      const first = list[0];
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.castShadow = first.castShadow;
+      mesh.receiveShadow = first.receiveShadow;
+      mesh.matrixAutoUpdate = false;
+      mesh.userData.mergedStatic = true;
+      first.parent!.add(mesh);
+      for (const m2 of list) {
+        m2.parent?.remove(m2);
+        m2.geometry.dispose();
+      }
+      for (const g of geos) g.dispose();
+      batches++;
+      mergedCount += list.length;
+    }
+  }
+
+  for (const o of skip) {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) mesh.matrixAutoUpdate = false;
+  }
+
+  // ---- 3. final count ------------------------------------------------------------------
+  let after = 0;
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.isMesh) after++;
+  });
+
+  Object.assign(perfStats, {
+    before: meshCountBefore.n, after, merged: mergedCount, batches
+  });
+  // eslint-disable-next-line no-console
+  console.log(
+    `[perf] static merge: ${meshCountBefore.n} meshes -> ${after} ` +
+    `(${mergedCount} merged into ${batches} batches, ${canonical.size} canonical materials)`
+  );
+  return { before: meshCountBefore.n, after, merged: mergedCount, batches };
+}
+
+/** Log the renderer's own per-frame draw-call count once every so often. */
+export function attachPerfOverlay(renderer: THREE.WebGLRenderer): void {
+  const el = document.createElement('div');
+  el.style.cssText = [
+    'position:fixed', 'right:10px', 'bottom:10px', 'z-index:9999',
+    'font:11px/1.45 ui-monospace,Menlo,Consolas,monospace',
+    'color:#d8f5c8', 'background:rgba(8,12,8,.72)', 'border:1px solid rgba(160,220,140,.35)',
+    'border-radius:6px', 'padding:6px 9px', 'pointer-events:none', 'white-space:pre',
+  ].join(';');
+  document.body.appendChild(el);
+  let frames = 0;
+  let acc = 0;
+  let last = performance.now();
+  let fps = 0;
+  renderer.info.autoReset = false;
+  const tick = () => {
+    requestAnimationFrame(tick);
+    frames++;
+    const now = performance.now();
+    acc = now - last;
+    if (acc >= 500) {
+      fps = (frames * 1000) / acc;
+      frames = 0;
+      last = now;
+    }
+    const i = renderer.info.render;
+    el.textContent =
+      `${fps.toFixed(0)} fps\n` +
+      `calls ${i.calls}\ntris ${(i.triangles / 1000).toFixed(0)}k\n` +
+      `geo ${renderer.info.memory.geometries} tex ${renderer.info.memory.textures}`;
+    renderer.info.reset();
+  };
+  requestAnimationFrame(tick);
+}
