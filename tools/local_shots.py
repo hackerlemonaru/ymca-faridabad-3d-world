@@ -194,57 +194,16 @@ RENDER = """(s) => {
   // makes blocky geometry read as solid. Every earlier capture bypassed it, which is why
   // renders looked flatter than the live game.
   console.log('POSTFX', w.postFx ? (w.postFx.composer ? 'composer' : 'object-no-composer') : 'null');
-  /* THE SHADOW MAP HAS TO EXIST BEFORE THE FRAME THAT IS JUDGED.
+  /* ONE RENDER, NOT FOUR.
    *
-   * The renderer's shadow map is frozen after boot (one draw, then `autoUpdate = false`),
-   * and anything that resizes it — a quality-tier step, a resize — disposes it and leaves
-   * `shadow.map === null` until a frame asks for it again. A capture that jumps straight to
-   * `composer.render()` therefore judged a frame with NO SHADOWS AT ALL: everything read as
-   * evenly lit and "the shadows float" could never be reproduced offline. Two renders with
-   * the map live: the first builds it, the second uses it, which is exactly the state the
-   * live game is in.
+   * Priming the shadow map with extra full-resolution composer passes here took the frame
+   * over this GPU's device-memory budget: GL_OUT_OF_MEMORY, then CONTEXT_LOST, then a
+   * zero-width drawing buffer and every capture in the pass failing. A single render is
+   * enough — three rebuilds a stale shadow map as part of the same render — so ask for the
+   * rebuild and draw once.
    */
-  // SHADOW A/B: the same frame with the shadow map switched off, so "is this shadow there
-  // at all" is a measurement rather than an opinion.
-  if (s.shadowAb) {
-    if (w.shadowFreeze) { w.shadowFreeze(false); }
-    const on = (w.postFx && w.postFx.composer) ? (() => w.postFx.composer.render())() : r.render(w.scene, cam);
-    void on;
-    const pngOn = (() => {
-      const gl0 = r.getContext();
-      const W0 = gl0.drawingBufferWidth, H0 = gl0.drawingBufferHeight;
-      const b0 = new Uint8Array(W0 * H0 * 4);
-      gl0.readPixels(0, 0, W0, H0, gl0.RGBA, gl0.UNSIGNED_BYTE, b0);
-      const c0 = document.createElement('canvas'); c0.width = W0; c0.height = H0;
-      const x0 = c0.getContext('2d'); const i0 = x0.createImageData(W0, H0);
-      for (let y = 0; y < H0; y++) i0.data.set(b0.subarray((H0 - 1 - y) * W0 * 4, (H0 - y) * W0 * 4), y * W0 * 4);
-      x0.putImageData(i0, 0, 0);
-      return c0.toDataURL('image/png');
-    })();
-    r.shadowMap.enabled = false;
-    if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
-    r.shadowMap.enabled = true;
-    if (w.shadowFreeze) { w.shadowFreeze(true); }
-    if (s.shadowAb === 'on') { s.shadowAb = undefined; }
-    else {
-      // return the OFF frame; caller saves it beside the ON one
-      const gl = r.getContext();
-      const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
-      const buf = new Uint8Array(W * H * 4);
-      gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
-      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-      const ctx = cv.getContext('2d'); const img = ctx.createImageData(W, H);
-      for (let y = 0; y < H; y++) img.data.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-      ctx.putImageData(img, 0, 0);
-      return { W: W, H: H, png: cv.toDataURL('image/png'), pngOn: pngOn };
-    }
-  }
-  if (w.shadowFreeze) {
-    w.shadowFreeze(false);
-    if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
-    if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
-    w.shadowFreeze(true);
-  }
+  if (w.shadowFreeze) { w.shadowFreeze(false); }
+  r.shadowMap.needsUpdate = true;
   if (w.postFx && w.postFx.composer) {
     w.postFx.composer.setSize(gl2W(), gl2H());
     w.postFx.composer.render();
