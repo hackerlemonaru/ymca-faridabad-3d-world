@@ -754,6 +754,12 @@ async function bootstrap() {
 
       // How many programs does the camera pass actually switch between?
       out.programs = (renderer.info as unknown as { programs?: unknown[] }).programs?.length ?? -1;
+      const seen = new Set<string>();
+      scene.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (m && !Array.isArray(m)) seen.add(`${m.type}:${m.name || m.uuid}`);
+      });
+      out.materials = seen.size;
       // The CPU half: everything the game loop does BESIDES drawing.
       out.js = await run('js', () => {
         player.update(1 / 60);

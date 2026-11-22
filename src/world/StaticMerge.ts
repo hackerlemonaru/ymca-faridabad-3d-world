@@ -74,7 +74,18 @@ function familyKey(m: THREE.Material): string {
     // One decimal place, and metalness only when it actually matters: two materials that
     // differ by 0.02 roughness are the same material to anyone, and treating them as
     // different is how a site ends up with 194 material families and no way to batch them.
-    s.roughness !== undefined ? s.roughness.toFixed(1) : '-',
+    /* ROUGHNESS IS DELIBERATELY NOT PART OF THE KEY.
+     *
+     * It was, at one decimal place, and it still produced 172 material families and ~150
+     * compiled shader programs — and switching programs is what the frame was actually paying
+     * for (the same scene drawn with one override material costs 16 ms instead of 44). Every
+     * distinct material object in three.js compiles its own program and re-uploads uniforms on
+     * every bind, so the family count IS the cost.
+     *
+     * The visual difference between roughness 0.78 and 0.92 on a rendered wall is barely one
+     * pixel of specular; the difference between 40 programs and 8 is twenty milliseconds. The
+     * merged batch takes the roughness of the family's first member, so the common case keeps
+     * the value it had. */
     (s.metalness ?? 0) > 0.2 ? s.metalness!.toFixed(1) : 'dielectric',
     m.transparent ? 1 : 0,
     m.side,
