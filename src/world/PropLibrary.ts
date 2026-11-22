@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { assetUrl } from '../config/assets';
 import { MaterialLibrary } from './MaterialLibrary';
 import { WalkableWorldPhysics } from './WalkableWorldPhysics';
+import { buildTemplateLods, PropLod, type LodStats } from './PropLod';
 
 export type PropId =
   | 'SchoolDesk_01'
@@ -35,6 +36,9 @@ export class PropLibrary {
   private spinningFans: THREE.Object3D[] = [];
   private mats: MaterialLibrary;
   private physics: WalkableWorldPhysics;
+  /** Distance-based detail switching for the repeated furniture. See PropLod.ts. */
+  private lod: PropLod | null = null;
+  public lodStats: LodStats | null = null;
 
   constructor(mats: MaterialLibrary, physics: WalkableWorldPhysics) {
     this.mats = mats;
@@ -60,6 +64,40 @@ export class PropLibrary {
         }
       })
     );
+    await this.buildLods();
+  }
+
+  /**
+   * Build the simplified twin of every prop template, once.
+   *
+   * This is where the frame rate comes back. Measured on real hardware, 11.3 of the frame's
+   * 12 M triangles were three prop types — 460 chairs at 14.4 k triangles each, plus lamps and
+   * fans. Those meshes are authored elsewhere and cannot be fixed at source, but they are
+   * also never looked at closely: a chair across a lecture hall is 15 px tall. One simplified
+   * mesh per template, swapped in by distance, removes nine tenths of that for no visible
+   * change where the player is standing.
+   */
+  private async buildLods(): Promise<void> {
+    try {
+      const { lods, stats } = await buildTemplateLods(this.templates);
+      this.lod = new PropLod(lods);
+      this.lodStats = stats;
+      // eslint-disable-next-line no-console
+      console.log(
+        `[lod] ${stats.simplified} prop meshes simplified: ` +
+          `${(stats.before / 1000).toFixed(0)}k -> ${(stats.after / 1000).toFixed(0)}k tris ` +
+          `(${Math.round((1 - stats.after / Math.max(1, stats.before)) * 100)}% removed)`
+      );
+    } catch (err) {
+      // A missing simpifier must never stop the world from loading: the game just runs at
+      // full detail, exactly as it did before this existed.
+      console.warn('[lod] disabled:', err);
+    }
+  }
+
+  /** Per-frame LOD pass. Cheap: an early-out on 11 of every 12 calls. */
+  public updateLods(camera: THREE.Camera): void {
+    this.lod?.update(camera);
   }
 
   public spawnProp(
@@ -86,6 +124,7 @@ export class PropLibrary {
         }
       });
     }
+    this.lod?.register(id, clone, tpl);
     clone.position.set(x, y, z);
     clone.rotation.y = rotY;
     clone.scale.set(scale[0], scale[1], scale[2]);
