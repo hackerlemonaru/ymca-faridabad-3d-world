@@ -58,7 +58,12 @@ const ORDER: QualityTier[] = ['high', 'balanced', 'fast'];
 const DPR_CAP: Record<QualityTier, number> = { high: 2, balanced: 1.5, fast: 1 };
 
 /** Shadow map edge, in texels. Re-allocating one is cheap and only happens on a tier change. */
-const SHADOW_SIZE: Record<QualityTier, number> = { high: 3072, balanced: 2048, fast: 1536 };
+/* The shadow camera is 860 m across, so at 3072 px one texel was 0.28 m: a palm trunk's
+ * shadow was thinner than a texel and simply went missing, and every edge was a staircase.
+ * Textures cost memory, not frame time, and the map is drawn once and frozen — so the high
+ * tier takes a 2.5 cm texel and the tiers below step down rather than the whole ladder
+ * dropping. */
+const SHADOW_SIZE: Record<QualityTier, number> = { high: 4096, balanced: 3072, fast: 2048 };
 
 interface Deps {
   renderer: THREE.WebGLRenderer;

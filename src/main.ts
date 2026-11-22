@@ -124,7 +124,7 @@ async function bootstrap() {
   // made the renders look flat and falsely made materials read as too dark, which sent
   // one round of "fixes" at the wrong problem.
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   // 1.18 was blowing out every pale facade to pure white: the plaster colours measured off
   // footage were being lost in the highlight rolloff, which is a large part of why the whole
@@ -165,7 +165,7 @@ async function bootstrap() {
    * for a building shadow at 200 m and still crisp at 20 m. */
   sunLight.position.set(-125, 178, 112);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(3072, 3072);
+  sunLight.shadow.mapSize.set(4096, 4096);
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 900;
   const sc = 430;
@@ -173,7 +173,17 @@ async function bootstrap() {
   sunLight.shadow.camera.right = sc;
   sunLight.shadow.camera.top = sc;
   sunLight.shadow.camera.bottom = -sc;
-  sunLight.shadow.bias = -0.00045;
+  /* PETER-PANNING: the shadows were detaching from their casters.
+   *
+   * The shadow camera covers 860 m across, so one shadow texel is ~0.28 m. A depth
+   * `bias` is measured in NDC depth units, and at a 900 m far plane -0.00045 is ~0.4 m of
+   * depth — a constant offset that shoves every shadow sideways along the light direction,
+   * which is why canopy shadows sat away from their trunks and rooflines dropped their
+   * contact shadow onto the ground. `normalBias` is in world units along the surface
+   * normal, so it kills the acne without moving the shadow: tiny depth bias, real
+   * normal bias, and a soft PCF kernel so the edge reads as penumbra rather than a step. */
+  sunLight.shadow.bias = -0.00008;
+  sunLight.shadow.normalBias = 0.42;
   scene.add(sunLight);
 
   // 2. Initialize Anti-Tiled PBR Materials & HDRI Sky
