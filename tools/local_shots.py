@@ -188,6 +188,22 @@ RENDER = """(s) => {
   // makes blocky geometry read as solid. Every earlier capture bypassed it, which is why
   // renders looked flatter than the live game.
   console.log('POSTFX', w.postFx ? (w.postFx.composer ? 'composer' : 'object-no-composer') : 'null');
+  /* THE SHADOW MAP HAS TO EXIST BEFORE THE FRAME THAT IS JUDGED.
+   *
+   * The renderer's shadow map is frozen after boot (one draw, then `autoUpdate = false`),
+   * and anything that resizes it — a quality-tier step, a resize — disposes it and leaves
+   * `shadow.map === null` until a frame asks for it again. A capture that jumps straight to
+   * `composer.render()` therefore judged a frame with NO SHADOWS AT ALL: everything read as
+   * evenly lit and "the shadows float" could never be reproduced offline. Two renders with
+   * the map live: the first builds it, the second uses it, which is exactly the state the
+   * live game is in.
+   */
+  if (w.shadowFreeze) {
+    w.shadowFreeze(false);
+    if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
+    if (w.postFx && w.postFx.composer) { w.postFx.composer.render(); } else { r.render(w.scene, cam); }
+    w.shadowFreeze(true);
+  }
   if (w.postFx && w.postFx.composer) {
     w.postFx.composer.setSize(gl2W(), gl2H());
     w.postFx.composer.render();
