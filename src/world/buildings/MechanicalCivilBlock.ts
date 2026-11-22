@@ -591,7 +591,11 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     for (let i = 0; i < nBays; i++) {
       const bx = minX + step * (i + 0.5);
       // skip the entrance stair bay on the front face
-      const stairBay = i === Math.floor(nBays * 0.32);
+      /* this MUST use the same index as `stairBayI` above. It hard-coded 0.32 while the
+       * stair itself moved to the centre, so the entrance bay's wall treatments stayed on the
+       * old bay and the centre bay had nothing built in it at all — which is why a black slot
+       * appeared beside the new stair. */
+      const stairBay = i === stairBayI;
 
       if (stairBay) {
         /* THE ENTRANCE BAY. Floors two and up are ordinary bays with a window; the ground and
