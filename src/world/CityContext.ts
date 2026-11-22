@@ -26,6 +26,7 @@ import type { MaterialLibrary } from './MaterialLibrary';
 import type { WalkableWorldPhysics } from './WalkableWorldPhysics';
 import { WEST } from '../config/campus2026';
 import type { VegetationLibrary, TreePlacement, TreeSpecies } from './VegetationLibrary';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /** Deterministic 0..1 hash so the city is identical on every run. */
 function rnd(i: number, salt = 0): number {
@@ -239,38 +240,97 @@ export class CityContext {
    * aerial shot look like a city rather than a plateau. No detail, no shadows, no collisions.
    */
   private buildFarRing(): void {
-    const { root, mats } = this.opts;
+    const { root } = this.opts;
     const g = new THREE.Group();
     g.name = 'city:far';
-    /* Deliberately low-contrast against the haze. The first version of this ring was
-     * 0xada79b against 0x8d8478, which at 500 m read as a field of bright white cards
-     * scattered on the ground -- the opposite of what a distant city looks like. Real
-     * distant massing sits within a few percent of the haze value with a faint warm bias. */
-    const body = new THREE.MeshStandardMaterial({ color: 0x94897c, roughness: 0.97 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x867a6c, roughness: 1.0 });
 
+    /* THE RING WAS THE WORST-LOOKING THING IN AN AERIAL SHOT.
+     *
+     * It was 26-46 boxes per ring with ONE flat standard material and no texture, so from
+     * above it read as a field of plain grey slabs lying on the ground — the "graphics got bad"
+     * in the user's screenshot is largely this, not the near campus. Three changes fix it
+     * without touching the draw-call budget:
+     *
+     *   1. VERTEX COLOURS instead of a flat material colour. Every box gets its own dusty
+     *      warm/grey tone drawn from a narrow real-city palette, so the massing has variation
+     *      instead of reading as one extruded object.
+     *   2. HEIGHTS AND FOOTPRINTS that follow a real plot rhythm — a low frontage row, deeper
+     *      blocks behind, the occasional tower — and gaps between them, so it reads as a town
+     *      rather than as standing dominoes.
+     *   3. Everything is merged into ONE geometry at build time. It is 500 m away, unlit
+     *      detail buys nothing, and one mesh keeps the draw-call count honest.
+     */
+    const HW = WEST.highwayX;
+    const col = new THREE.Color();
+    const parts: THREE.BufferGeometry[] = [];
     let i = 0;
+
+    const addBox = (x: number, y: number, z: number, w: number, h: number, d: number, tint: number) => {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      geo.translate(x, y + h / 2, z);
+      col.setHex(tint);
+      const n = geo.attributes.position.count;
+      const arr = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) {
+        arr[k * 3] = col.r;
+        arr[k * 3 + 1] = col.g;
+        arr[k * 3 + 2] = col.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+      parts.push(geo);
+    };
+
     for (let ring = 0; ring < 4; ring++) {
-      const dist = 380 + ring * 105;
-      const count = 26 + ring * 10;
+      const dist = 360 + ring * 115;
+      const count = 30 + ring * 12;
       for (let a = 0; a < count; a++) {
         i++;
-        const ang = (a / count) * Math.PI * 2 + rnd(ring, 51) * 0.1;
-        const r = dist + (rnd(i, 52) - 0.5) * 90;
+        const ang = (a / count) * Math.PI * 2 + rnd(ring, 51) * 0.14;
+        const r = dist + (rnd(i, 52) - 0.5) * 100;
         const x = Math.cos(ang) * r + 20;
         const z = Math.sin(ang) * r + 10;
         // Leave the western highway corridor and the metro line clear.
-        if (x < WEST.highwayX + 12 && x > WEST.highwayX - 16) continue;
-        const w = 22 + rnd(i, 53) * 44;
-        const d = 20 + rnd(i, 54) * 38;
-        // Lower on average, with the occasional taller block: a skyline, not a dice roll.
-        const h = 5 + rnd(i, 55) * 11 + (rnd(i, 56) > 0.88 ? 14 : 0);
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), body);
-        b.position.set(x, h * 0.5, z);
-        const t = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.5, d + 0.6), roofMat);
-        t.position.set(x, h + 0.25, z);
-        g.add(b, t);
+        if (x < HW + 14 && x > HW - 18) continue;
+
+        const w = 16 + rnd(i, 53) * 30;
+        const d = 14 + rnd(i, 54) * 26;
+        // A plot rhythm: mostly low frontage, some mid-rise, rare tall block.
+        const roll = rnd(i, 55);
+        const h = roll > 0.94 ? 26 + rnd(i, 57) * 18 : roll > 0.72 ? 12 + rnd(i, 56) * 9 : 5 + rnd(i, 56) * 6;
+        // Warm dust tones with a few cooler concrete ones; all within a few percent of the
+        // haze so distance still reads as distance.
+        const warm = [0x9a8f81, 0xa39684, 0x8f8577, 0x9d9084, 0x968a7d][i % 5];
+        const cool = [0x8b8b88, 0x84868a, 0x90908c][i % 3];
+        addBox(x, 0, z, w, h, d, roll > 0.6 ? cool : warm);
+
+        // A parapet band slightly proud, in a darker tone: a roofline, not a flat top.
+        if (roll > 0.35) addBox(x, h, z, w + 0.7, 0.6 + rnd(i, 58) * 0.7, d + 0.7, 0x7c7264);
+
+        // An occasional second mass on the same plot, set back — depth inside one block.
+        if (roll > 0.55) {
+          const bw = w * (0.45 + rnd(i, 59) * 0.3);
+          const bd = d * (0.45 + rnd(i, 60) * 0.3);
+          addBox(x + w * 0.22, 0, z - d * 0.2, bw, h * (0.7 + rnd(i, 61) * 0.9), bd, 0x93887a);
+        }
       }
+    }
+
+    const merged = mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    if (merged) {
+      merged.computeBoundingSphere();
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.98,
+        metalness: 0
+      });
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.name = 'city:far:massing';
+      // It is 400+ m away and casts nothing anyone can see; skipping it keeps the shadow pass
+      // (which renders the whole scene again) from drawing the horizon every frame.
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      g.add(mesh);
     }
     root.add(g);
   }
