@@ -156,6 +156,10 @@ SHOTS = [
     {"name": "shadow-ground", "pos": [-70, 1.7, 70], "look": [-58, 3.0, 52], "fov": 62, "tod": "afternoon"},
     {"name": "shadow-lawn", "pos": [-72, 12, 66], "look": [-58, 0, 50], "fov": 62, "tod": "afternoon"},
     {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"},
+    # SHADOW PROOF. The sun sits at (-125, 178, 112), so every shadow is thrown toward
+    # +x/-z. This looks down that throw from the buildings' shadow side: if the map is
+    # working, the ground here is half dark and the darkness starts at a base line.
+    {"name": "shadow-proof", "pos": [40, 34, -44], "look": [-10, 0, 10], "fov": 62, "tod": "afternoon"},
     {"name": "shadow-ab", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon", "shadowAb": "off"},
     {"name": "user-view-b", "pos": [-96, 17.9, 18], "look": [-110, 6, 60], "fov": 68, "tod": "afternoon"},
     {"name": "mc-left-flank", "pos": [-78.5, 1.85, 96], "look": [-68, 8.5, 86], "fov": 68},
