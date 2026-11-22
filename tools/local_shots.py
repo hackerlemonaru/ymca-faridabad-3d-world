@@ -289,6 +289,12 @@ def main() -> None:
         hardware = os.environ.get("HARDWARE_GL", "auto")
         use_gpu = hardware == "1" or (hardware == "auto" and os.environ.get("CI_GPU") == "1")
         args = ["--no-sandbox", "--disable-dev-shm-usage", "--ignore-gpu-blocklist"]
+        # CPU_GL forces Chromium's software rasteriser with an explicit SwiftShader backend.
+        # On this Radeon, headless ANGLE/Vulkan runs out of device memory part way through a
+        # heavy frame (GL_OUT_OF_MEMORY, then CONTEXT_LOST, then a zero-width drawing
+        # buffer) and takes the capture with it; software GL ignores physical VRAM limits
+        # and is slow instead of fatal. CI_GPU=1 stays the default for speed.
+        gl_env = os.environ.get("GL", "")
         if use_gpu:
             # Real Chrome, and ANGLE pointed at Vulkan. This is the combination that
             # actually reaches the Radeon on this machine:
@@ -301,6 +307,10 @@ def main() -> None:
             launch_kw = {"channel": "chrome"} if os.name == "nt" else {}
             if os.environ.get("HEADLESS", "1") == "0":
                 launch_kw["headless"] = False
+        elif os.environ.get("CPU_GL") == "1":
+            args += ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+                     "--disable-gpu-sandbox"]
+            launch_kw = {"channel": "chrome"} if os.name == "nt" else {}
         else:
             # Plain --disable-gpu is the one software path that reliably creates a context
             # here. The explicit swiftshader flags fail with "Failed to create
