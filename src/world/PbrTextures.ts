@@ -429,10 +429,14 @@ function pivotRoughness(m: THREE.MeshStandardMaterial): void {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
       `float roughnessFactor = roughness;
-       {
-         float scanR = texture2D( roughnessMap, vRoughnessMapUv ).g;
-         roughnessFactor = clamp( roughness + ( scanR - 0.55 ) * 0.55, 0.08, 1.0 );
-       }`
+       #ifdef USE_ROUGHNESSMAP
+         // `vRoughnessMapUv` only EXISTS when USE_ROUGHNESSMAP is defined - it is declared
+         // by the same conditional block in three's shader. Referencing it unguarded fails
+         // to link every material that has no roughness map, which takes the whole GL
+         // context down with it.
+         vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );
+         roughnessFactor = clamp( roughness + ( texelRoughness.g - 0.55 ) * 0.55, 0.08, 1.0 );
+       #endif`
     );
   };
   // The pivot changes the fragment source, so it must not share a cache key with the
