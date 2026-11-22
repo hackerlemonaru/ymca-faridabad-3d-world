@@ -417,26 +417,23 @@ function pivotRoughness(m: THREE.MeshStandardMaterial): void {
   const prev = m.onBeforeCompile as ((shader: unknown) => void) | undefined;
   m.onBeforeCompile = (shader) => {
     if (prev) prev(shader);
-    /* NO `#ifdef USE_ROUGHNESSMAP` HERE.
+    /* THE GUARD MATTERS, AND THE COMMENT INSIDE THE GLSL DOES NOT SURVIVE A BACKTICK.
      *
-     * Three defines its own version of `roughnessmap_fragment` when the material has a
-     * roughness map and declares `vRoughnessMapUv` in that same chunk, so guarding our
-     * replacement with another `#ifdef USE_ROUGHNESSMAP` puts our `texture2D(...)` call
-     * OUTSIDE the scope where the varying is declared — VALIDATE_STATUS false, a program
-     * that fails to link, and (on this driver) the whole GL context lost. The block only
-     * exists because a roughness map is present; use it unguarded.
+     * The varying `vRoughnessMapUv` is declared by three only when USE_ROUGHNESSMAP is
+     * defined, so it has to be referenced inside the same `#ifdef`. Replacing three's chunk
+     * with an unguarded texture2D call fails to link every material that has no roughness
+     * map, comments out the rest of the shader, and (on this driver) takes the whole GL
+     * context with it — 33 "VALIDATE_STATUS false" errors and a lost context.
      */
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
-      `float roughnessFactor = roughness;
-       #ifdef USE_ROUGHNESSMAP
-         // `vRoughnessMapUv` only EXISTS when USE_ROUGHNESSMAP is defined - it is declared
-         // by the same conditional block in three's shader. Referencing it unguarded fails
-         // to link every material that has no roughness map, which takes the whole GL
-         // context down with it.
-         vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );
-         roughnessFactor = clamp( roughness + ( texelRoughness.g - 0.55 ) * 0.55, 0.08, 1.0 );
-       #endif`
+      [
+        'float roughnessFactor = roughness;',
+        '#ifdef USE_ROUGHNESSMAP',
+        '  vec4 texelRoughness = texture2D( roughnessMap, vRoughnessMapUv );',
+        '  roughnessFactor = clamp( roughness + ( texelRoughness.g - 0.55 ) * 0.55, 0.08, 1.0 );',
+        '#endif'
+      ].join('\n')
     );
   };
   // The pivot changes the fragment source, so it must not share a cache key with the
