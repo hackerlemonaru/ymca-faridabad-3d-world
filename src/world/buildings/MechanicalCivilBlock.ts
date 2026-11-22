@@ -821,8 +821,10 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     for (const yy of [plinthH + 0.10, plinthH + 2.55, plinthH + 5.00]) {
       box(steelDarkMat, stairX, yy, frontZ + frontDir * 0.30, bayW - 1.3, 0.06, 0.06);
     }
-    // a rendered head over the opening, and the wall continuing up to the slab
-    mass(renderUp, stairX, plinthH + entH - 0.22, wallZ, bayW - 0.05, 0.44, 0.16);
+    /* the wall over the opening head, from the head up to the next slab. The opening stops at
+     * 2 x floorH - 0.6 so the band above it is real storey height and does not read as a
+     * lintel floating in the middle of the entrance. */
+    mass(renderUp, stairX, plinthH + entH - 0.30, wallZ, bayW - 0.05, 0.60, 0.16);
 
     /* THE TURNING DOOR, at first-floor level, in the wall to the LEFT of the opening — this is
      * the way in from the external landing to the internal stair. Its cill sits exactly on
@@ -992,6 +994,80 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     dp.position.set(px, plinthH + bodyH / 2, frontZ + frontDir * 0.17);
     dp.castShadow = true;
     group.add(dp);
+  }
+
+  /* ------------------------------------------------------------- THE BACK OF THE BUILDING
+   *
+   * p2/f126-f170 walk the service side, and it is not a blank wall:
+   *
+   *   - A REAR ENTRANCE: a rendered step up to a service door in a white surround, with a
+   *     long lean-to steel canopy on four slim posts standing clear of the wall — the canopy
+   *     is the thing you notice first, a flat open frame over the door and the taps.
+   *   - Big terracotta brick panels on the returns between the windows, with a rendered
+   *     band between them, and a small high window in one of them.
+   *   - A roof rainwater pipe running down past the door, and a drain chamber at its foot.
+   *   - A low dark-brick boundary wall 20 m further back, beyond the service yard.
+   *
+   * None of that was modelled at all; the previous back elevation was the same bay rhythm as
+   * the front, which is why it read as "hallucinated". */
+  {
+    const backW = W;
+    const backZ = maxZ;                            // the back face is the north one
+    const bDir = 1;                                // outward
+    const servX = minX + backW * 0.62;             // the service door, east of centre
+
+    // ---- the lean-to canopy: four slim posts, an open frame on top
+    const canW = 5.4, canD = 2.2;
+    const canY = plinthH + 2.85;
+    for (const dx of [-canW / 2 + 0.25, canW / 2 - 0.25]) {
+      for (const dz of [0.35, canD - 0.25]) {
+        box(steelMat, servX + dx, canY / 2, backZ + bDir * dz, 0.07, canY, 0.07);
+      }
+    }
+    // the frame: perimeter angles plus three cross members, open in the middle
+    for (const dz of [0.35, canD - 0.25]) {
+      box(steelMat, servX, canY, backZ + bDir * dz, canW, 0.09, 0.07);
+    }
+    for (const dx of [-canW / 2 + 0.25, 0, canW / 2 - 0.25]) {
+      box(steelMat, servX + dx, canY, backZ + bDir * (canD / 2), 0.07, 0.09, canD - 0.3);
+    }
+    // a shallow GI sheet panel over part of it, because it is a canopy and not a pergola
+    box(new THREE.MeshStandardMaterial({ color: 0x9aa0a2, roughness: 0.55, metalness: 0.35 }),
+      servX, canY + 0.10, backZ + bDir * (canD * 0.62), canW - 0.2, 0.05, canD * 0.60);
+
+    // ---- the rear door, in a rendered surround, on two steps
+    mass(renderUp, servX, plinthH + 1.24, backZ + bDir * 0.10, 1.72, 2.48, 0.22);
+    mass(doorMat, servX, plinthH + 1.08, backZ + bDir * 0.20, 1.14, 2.14, 0.07);
+    for (let q = 0; q < 6; q++) {
+      box(steelDarkMat, servX - 0.45 + q * 0.18, plinthH + 1.08,
+        backZ + bDir * 0.25, 0.026, 2.08, 0.026);
+    }
+    for (const [dy, w] of [[0.10, 2.1], [0.26, 1.7]] as Array<[number, number]>) {
+      box(slabMat, servX, plinthH + dy, backZ + bDir * 0.55, w, 0.16, 0.9);
+    }
+
+    // ---- the big brick panels on the returns, and the rendered band between them
+    const panelW = step * 1.6;
+    for (const px of [minX + W * 0.18, minX + W * 0.40]) {
+      mass(brickA, px, plinthH + 3.10, backZ + bDir * 0.07, panelW, 2.10, 0.14);
+      mass(brickA, px, plinthH + 6.90, backZ + bDir * 0.07, panelW, 2.10, 0.14);
+      // a small high window punched into the upper panel, as in f160
+      mass(renderUp, px, plinthH + 7.20, backZ + bDir * 0.12, 0.96, 0.66, 0.10);
+      mass(darkMat, px, plinthH + 7.20, backZ + bDir * 0.17, 0.84, 0.54, 0.06);
+    }
+
+    // ---- the rainwater pipe, and the drain chamber at its foot
+    mass(steelDarkMat, servX + 2.1, plinthH + bodyH / 2, backZ + bDir * 0.20, 0.11, bodyH, 0.11);
+    mass(slabMat, servX + 2.1, plinthH + 0.16, backZ + bDir * 0.55, 0.85, 0.32, 0.85);
+
+    // ---- the low brick boundary wall beyond the yard, with a rendered coping
+    const yardZ = backZ + 13.5;
+    mass(brickB, cx, plinthH + 0.85, yardZ, W + 14, 1.70, 0.42);
+    box(renderUp, cx, plinthH + 1.76, yardZ, W + 14, 0.12, 0.50);
+    for (let px = minX - 7; px <= maxX + 7; px += 2.6) {
+      mass(brickB, px, plinthH + 1.05, yardZ, 0.55, 2.10, 0.55);
+      box(renderUp, px, plinthH + 2.16, yardZ, 0.63, 0.10, 0.63);
+    }
   }
 
   /* ------------------------------------------------------------ the internal stair
