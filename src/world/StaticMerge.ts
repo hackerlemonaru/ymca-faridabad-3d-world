@@ -51,25 +51,59 @@ const CLUSTER = 24;
 /** Diagnostics: `?perf=1` on the URL prints the numbers the merge pass produced. */
 export const perfStats: Partial<Stats> & { drawCalls?: number; triangles?: number } = {};
 
-function materialKey(m: THREE.Material): string {
+/**
+ * Family key: everything that CANNOT be baked into a vertex.
+ *
+ * Two brick materials that differ only in tint — which is most of them, because every
+ * building builds its own plaster and brick — are the same batch waiting to happen if the
+ * tint is moved into the vertex colour instead of living on the material. That is what this
+ * key allows: textures, roughness, metalness, transparency, emissive and side are part of the
+ * identity (they change the shader), the diffuse colour is not (it multiplies, so it can be
+ * baked per vertex and set to white on the shared material).
+ *
+ * Without this the merge could only ever join meshes that already shared a material object:
+ * 3,976 meshes produced 3,291 objects, i.e. almost nothing, which is exactly the draw-call
+ * count that was left costing 6,210 calls a frame.
+ */
+function familyKey(m: THREE.Material): string {
   const s = m as THREE.MeshStandardMaterial;
   const map = (t: THREE.Texture | null | undefined) => (t ? t.uuid : '-');
   return [
     m.type,
-    s.color ? s.color.getHexString() : '-',
-    s.roughness?.toFixed(3) ?? '-',
-    s.metalness?.toFixed(3) ?? '-',
+    // colour deliberately EXCLUDED — it is baked into vertex colours, see bakeTint()
+    s.roughness?.toFixed(2) ?? '-',
+    s.metalness?.toFixed(2) ?? '-',
     m.transparent ? 1 : 0,
-    m.opacity,
     m.side,
     m.depthWrite ? 1 : 0,
-    map(s.map), map(s.normalMap), map(s.roughnessMap), map(s.emissiveMap),
-    s.emissive ? s.emissive.getHexString() : '-',
-    s.userData?.pbrName ?? '-',
-    // NOTE: UV tiling is baked into each geometry, so two meshes can share a material only if
-    // their geometry carries its own repeat. That is already the case (worldUV).
+    map(s.map), map(s.normalMap), map(s.roughnessMap), map(s.metalnessMap),
+    map(s.emissiveMap), map(s.aoMap),
+    s.emissive ? `${s.emissive.getHexString()}:${s.emissiveIntensity?.toFixed(2)}` : '-',
+    // vertex colours already in use means the shader expects them; do not mix the two schemes
+    s.vertexColors ? 'vc' : '-'
   ].join('|');
 }
+
+/**
+ * Write a material's diffuse colour into a `color` attribute on the geometry.
+ *
+ * three multiplies vertex colour by material colour, so a shared white material plus a
+ * per-vertex tint is exactly the same shading as the original per-material colour — for
+ * textured and untextured materials alike. Values are copied as-is: `Color` is already in the
+ * renderer's working (linear) space, which is also what the vertex colour attribute is
+ * interpreted in.
+ */
+function bakeTint(g: THREE.BufferGeometry, colour: THREE.Color): void {
+  const n = g.attributes.position.count;
+  const arr = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    arr[i * 3] = colour.r;
+    arr[i * 3 + 1] = colour.g;
+    arr[i * 3 + 2] = colour.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+}
+
 
 /**
  * Merge every static, non-instanced mesh in `root` by material.
@@ -78,30 +112,37 @@ function materialKey(m: THREE.Material): string {
 export function mergeStaticWorld(root: THREE.Object3D): Stats {
   root.updateMatrixWorld(true);
 
-  // ---- 1. canonicalise materials so identical ones collapse to one object ----------------
-  const canonical = new Map<string, THREE.Material>();
-  const remap = new Map<THREE.Material, THREE.Material>();
+  // ---- 1. one shared material per FAMILY ------------------------------------------------
+  // The shared material is a clone of the family's first member with its colour set to white
+  // and vertex colours switched on; each piece carries its own tint in the geometry. The
+  // per-mesh material is left untouched on the mesh so the baking step below can read the
+  // original colour; the swap happens as each piece is merged.
+  const families = new Map<string, THREE.Material>();
+  const familyOf = new Map<THREE.Material, THREE.Material>();
   const meshCountBefore = { n: 0 };
+  const tint = new Map<THREE.Mesh, THREE.Color>();
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
     meshCountBefore.n++;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     if (mats.length !== 1) return;
-    const m = mats[0];
+    const m = mats[0] as THREE.MeshStandardMaterial;
     if (!m || (m as THREE.Material).userData?.noMerge) return;
-    const key = materialKey(m);
-    const hit = canonical.get(key);
-    if (hit) remap.set(m, hit);
-    else canonical.set(key, m);
+    if (mesh.userData.dynamic) return;
+    tint.set(mesh, (m.color ? m.color.clone() : new THREE.Color(1, 1, 1)));
+    const key = familyKey(m);
+    let fam = families.get(key);
+    if (!fam) {
+      fam = m.clone();
+      const f = fam as THREE.MeshStandardMaterial;
+      if (f.color) f.color.setRGB(1, 1, 1);
+      f.vertexColors = true;
+      families.set(key, fam);
+    }
+    familyOf.set(m, fam);
   });
-  remap.forEach((to, from) => {
-    root.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      if (mesh.material === from) mesh.material = to;
-    });
-  });
+  const canonical = families;
 
   // ---- 2. collect mergeable meshes per material AND spatial cluster ---------------------
   // The key is (material, cell). Cells are 24 m; a piece is filed by the centre of its world
@@ -120,9 +161,11 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
     // anything parented under a transform we do not understand is left alone
     const m = mesh.material as THREE.Material;
     if (!m || (m as THREE.Material).userData?.noMerge) return;
-    const list = groups.get(m);
+    // File by FAMILY, not by the individual material object.
+    const fam = familyOf.get(m) ?? m;
+    const list = groups.get(fam);
     if (list) list.push(mesh);
-    else groups.set(m, [mesh]);
+    else groups.set(fam, [mesh]);
   });
 
   let batches = 0;
@@ -172,6 +215,9 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
           const n = g.attributes.position.count;
           g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
         }
+        // Bake the diffuse tint so every piece can share one material. Done AFTER the world
+        // matrix is applied so nothing is scaled by a non-uniform transform as a colour.
+        bakeTint(g, tint.get(mesh) ?? new THREE.Color(1, 1, 1));
         geos.push(g);
       }
       let merged: THREE.BufferGeometry | null = null;
@@ -228,7 +274,7 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
   const line =
     `[perf] static merge: ${meshCountBefore.n} meshes -> ${after} ` +
     `(${mergedCount} merged into ${batches} batches of <=${CLUSTER}m cells, ` +
-    `${(triCountTotal / 1e6).toFixed(1)}M tris, ${canonical.size} canonical materials)`;
+    `${(triCountTotal / 1e6).toFixed(1)}M tris, ${canonical.size} material families)`;
   // eslint-disable-next-line no-console
   console.log(line);
   /* Persist it where a person and a headless reader can both see it: the capture harness reads
