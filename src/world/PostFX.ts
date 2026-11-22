@@ -104,6 +104,14 @@ export class PostFX {
 
     // ---- Ambient occlusion -------------------------------------------------
     this.ao = new N8AOPostPass(this.scene, this.camera, size.x, size.y);
+    /* N8AO's transparency-aware mode renders the SCENE A SECOND TIME per frame, into a
+     * separate target, so that glassy surfaces can receive occlusion. This world has no
+     * meaningful translucent geometry — the water tanks are opaque, the windows are opaque
+     * meshes with a dark reveal — so that second pass was drawing the whole campus to get
+     * nothing. Switching it off is a straight win with no visual change at all, which is the
+     * only kind of optimisation worth having here. */
+    (this.ao as unknown as { autoDetectTransparency: boolean }).autoDetectTransparency = false;
+    this.ao.configuration.transparencyAware = false;
     this.ao.configuration.aoRadius = 1.6;
     // N8AO multiplies its term into the colour, so at 2.4 the whole frame lost about a
     // stop: every sunny facade rendered mid-grey and the sunlit/shaded contrast that makes

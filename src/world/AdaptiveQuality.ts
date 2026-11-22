@@ -46,7 +46,16 @@ const ORDER: QualityTier[] = ['high', 'balanced', 'fast'];
  * 0.85 was the first version's low rung and it is why the game started rendering at 1,088x612
  * on a 1,280x720 viewport with the antialiasing switched off: measurably faster, visibly
  * worse. Anything below 1.0 is now unreachable from the automatic governor. */
-const DPR_CAP: Record<QualityTier, number> = { high: 1.5, balanced: 1.15, fast: 1 };
+/* THE PICTURE IS NOT UP FOR NEGOTIATION.
+ *
+ * The build before any of this performance work drew at `min(devicePixelRatio, 2)`. The first
+ * version of this governor capped 'high' at 1.5, which on a 2.0-DPR laptop panel is 75% of the
+ * old pixel count — measurably cheaper, and the difference is exactly the soft, slightly
+ * blurry look the user came back about. 'high' is now the ORIGINAL setting, unchanged.
+ *
+ * balanced exists for a machine that needs it and still renders at native-or-better; 'fast' is
+ * the only rung that drops below the device pixel ratio, and only ever when asked for. */
+const DPR_CAP: Record<QualityTier, number> = { high: 2, balanced: 1.5, fast: 1 };
 
 /** Shadow map edge, in texels. Re-allocating one is cheap and only happens on a tier change. */
 const SHADOW_SIZE: Record<QualityTier, number> = { high: 3072, balanced: 2048, fast: 1536 };
@@ -160,8 +169,8 @@ export class AdaptiveQuality {
     // NOTE: three clamps the pixel ratio to a minimum of 1 internally on some paths, so the
     // 'fast' rung also asks for a smaller drawing buffer explicitly rather than assuming a
     // ratio below 1 will take effect.
-    // Never below 1.0: a smaller drawing buffer upscaled by the browser is the single most
-    // visible way to lose sharpness, and this game is judged on how it looks.
+    // Exactly the pre-optimisation rule on the top tier: min(devicePixelRatio, 2). Balanced
+    // and fast are smaller, but neither goes below the native 1.0.
     const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]));
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);

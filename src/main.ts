@@ -98,6 +98,13 @@ async function bootstrap() {
   // What it is NOT good for: judging the final look, or measuring FPS. It is software.
   // ---------------------------------------------------------------
   const CAPTURE = new URLSearchParams(window.location.search).has('capture');
+  /* RENDERS MUST MATCH THE GAME.
+   *
+   * Capture mode forces pixelRatio 1 so software rasterisers survive it, which means every
+   * render I judged this work on was drawn at HALF the resolution of the game on a retina
+   * panel — the exact difference the user spotted and I did not. ?dpr=2 makes a capture draw
+   * at the resolution the real client uses, so what gets reviewed is what ships. */
+  const CAPTURE_DPR = Number(new URLSearchParams(window.location.search).get('dpr') || 0);
 
   // 1. WebGL2 Renderer, Scene & Camera
   // stencil: false is deliberate. three asks for a packed depth-stencil buffer by default,
@@ -107,7 +114,9 @@ async function bootstrap() {
   // stencilWrite/mask anywhere), so asking for it only loses the GPU for offline renders.
   const renderer = createRenderer();
   renderer.domElement.id = 'three-canvas';
-  renderer.setPixelRatio(CAPTURE ? 1 : Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(
+    CAPTURE ? (CAPTURE_DPR > 0 ? CAPTURE_DPR : 1) : Math.min(window.devicePixelRatio, 2)
+  );
   renderer.setSize(window.innerWidth, window.innerHeight);
   // PCFSoftShadowMap was REMOVED in three r186 for WebGPU; on WebGL it now maps to
   // PCFShadowMap automatically and warns every load. Ask for the one that exists.
