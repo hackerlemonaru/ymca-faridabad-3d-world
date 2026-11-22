@@ -1,6 +1,21 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+/**
+ * Edge of the spatial cluster, in metres.
+ *
+ * Merging by material alone gives ~1 draw call per material, which is the textbook answer and
+ * was exactly wrong here: the campus has a handful of materials, so the result was a few
+ * gigantic meshes spanning the whole site — one of them carrying 8.7 M triangles and drawn in
+ * full from anywhere on the map, because a bounding sphere that big is never culled. Merging
+ * removes draw calls; it does not remove geometry, and geometry was the cost.
+ *
+ * Filing every piece into a 24 m cell as well keeps most of the draw-call win and makes the
+ * batches small enough for the frustum test to reject most of them every frame. Around one
+ * screenful of world is where the two costs cross.
+ */
+const CLUSTER = 24;
+
 export interface OptimizeResult {
   before: number;
   after: number;
@@ -85,7 +100,13 @@ export function optimizeStaticScene(root: THREE.Object3D): OptimizeResult {
       return;
     }
 
-    const key = `${mat.uuid}`;
+    // Spatial cell from the piece's own centre in world space, so two identical materials
+    // 200 m apart do not end up in the same uncullable mesh.
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const centre = (geo.boundingBox as THREE.Box3).getCenter(new THREE.Vector3())
+      .applyMatrix4(mesh.matrixWorld);
+    const cell = `${Math.floor(centre.x / CLUSTER)},${Math.floor(centre.z / CLUSTER)}`;
+    const key = `${mat.uuid}|${cell}`;
     let bucket = buckets.get(key);
     if (!bucket) {
       bucket = {
