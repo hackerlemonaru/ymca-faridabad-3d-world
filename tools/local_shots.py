@@ -261,6 +261,18 @@ def main() -> None:
             timeout=ready_ms,
         )
         print("world ready", flush=True)
+        # SHOT_PROBE=1 answers "which surface is actually drawn there" - it raycasts down
+        # at a few named points and prints the winning object and material. Three rounds of
+        # changing the lawn material had no visible effect, and this is how that gets
+        # settled instead of guessed at.
+        if os.environ.get("SHOT_PROBE") == "1":
+            pts = [tuple(float(v) for v in t.split(",")) for t in
+                   os.environ.get("SHOT_PROBE_POINTS", "-96,18,-60,55,-40,30,-10,40").split(",")]
+            pts = [pts[i] for i in range(0, len(pts), 2)]
+            for x, z in pts:
+                hits = p.evaluate("([x, z]) => window.__ymcaWorld.probe(x, z)", [x, z])
+                print("PROBE", x, z, json.dumps(hits), flush=True)
+            return
         # MEASURE=1 answers "does it actually run fast now" on this machine. It runs the
         # page's own frame-timing probe, which reports the real per-frame cost plus the draw
         # calls and triangles the frame submitted. Printed, not judged: the number either is
