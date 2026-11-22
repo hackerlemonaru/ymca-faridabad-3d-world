@@ -652,9 +652,11 @@ async function bootstrap() {
       // question once already cost a round of "fixes" aimed at geometry nobody was drawing.
       renderer.info.autoReset = false;
       renderer.info.reset();
-      out.scene = await run('scene', () => renderer.render(scene, camera));
+      renderer.render(scene, camera); // ONE frame, so the counters are that frame's
       out.submittedTris = +(renderer.info.render.triangles / 1e6).toFixed(2);
       out.submittedCalls = renderer.info.render.calls;
+      renderer.info.reset();
+      out.scene = await run('scene', () => renderer.render(scene, camera));
       renderer.info.autoReset = true;
       if (postFx) out.post = await run('post', (d) => postFx.render(d));
       // BISECT the scene pass itself. 9k triangles at 49 draw calls cannot cost tens of
