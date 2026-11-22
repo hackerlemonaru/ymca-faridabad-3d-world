@@ -688,6 +688,31 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * is the building's spine, starting at ground level immediately inside the turning door and
    * rising through a real shaft (see `buildInternalStair` and the hollowed core above). */
 
+  /* ------------------------------------------------------------- THE TWO END WALLS
+   *
+   * p2/f132-f145 walk the west end and it is NOT a blank slab: it is white render with one
+   * big terracotta brick panel set in it, framed by a shallow white surround that stands
+   * proud of the wall, a white band under it, and — at the base — a rendered step and a dark
+   * grey wall hydrant with two levers. A plain white 0.5 m slab (which is what was there) is
+   * the single most obviously "unbuilt" thing you can see from the road. */
+  for (const [ex, outDir] of [
+    [minX, -1], [maxX, 1]
+  ] as Array<[number, number]>) {
+    const faceX = ex + outDir * 0.30;
+    /* the panel: 3.4 m wide in z, from 0.9 m above the plinth up to 5.2 m — it sits on the
+     * ground-floor and first-floor band, which is where the frames put it */
+    const panelZ = cz;
+    box(renderUp, faceX + outDir * 0.06, plinthH + 2.25, panelZ, 0.16, 4.60, 12.2);
+    box(brickA, faceX + outDir * 0.14, plinthH + 2.25, panelZ, 0.10, 4.10, 11.4);
+    // the white band under it, and the shadow line where the surround meets the wall
+    box(renderUp, faceX + outDir * 0.16, plinthH + 0.36, panelZ, 0.22, 0.42, 12.6);
+    // a rendered step along the base
+    box(plinthMat, faceX + outDir * 0.28, plinthH * 0.5, panelZ, 0.60, plinthH, 11.0);
+    // the wall hydrant: a small dark box with two levers, as in f030
+    box(steelDarkMat, faceX + outDir * 0.30, plinthH + 1.10, panelZ - 5.6, 0.22, 0.34, 0.26);
+    box(steelDarkMat, faceX + outDir * 0.34, plinthH + 1.16, panelZ - 5.6, 0.10, 0.10, 0.42);
+  }
+
   /* THE ENTRANCE BAY. It is centred on a pilaster line and takes two structural bays, because
    * that is how wide the landing and the flight are in the frames. */
   /* WIDTH, FROM THE FRAMES. The flight is 1.3 m of tread wide — exactly one of the twin runs
