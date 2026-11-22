@@ -24,7 +24,10 @@
  * deliberate quality trade, not a blanket "turn it off":
  *   high     — DPR up to 1.5x, full-resolution AO at 16 samples, 3072 shadow map
  *   balanced — DPR up to 1.15x, half-resolution AO at 8 samples, 2048 shadow map
- *   fast     — DPR 1.0, half-resolution AO at 4 samples, 1536 shadow map, no SMAA
+ *   fast     — DPR 0.85 (rendered below native and upscaled by the browser: on a dense
+ *              first-person scene this is far less visible than losing the frame rate, and it
+ *              is the only lever left once resolution is already at 1.0), AO at 4 samples,
+ *              1536 shadow map, no SMAA
  *
  * Manual override: `__ymcaWorld.quality('fast')` pins a tier (and disables the governor),
  * `__ymcaWorld.quality('auto')` hands control back. `?quality=fast` in the URL does the same
@@ -38,7 +41,7 @@ export type QualityTier = 'high' | 'balanced' | 'fast';
 const ORDER: QualityTier[] = ['high', 'balanced', 'fast'];
 
 /** The pixel-ratio cap. Not a multiplier — the actual device pixel ratio to ask for. */
-const DPR_CAP: Record<QualityTier, number> = { high: 1.5, balanced: 1.15, fast: 1 };
+const DPR_CAP: Record<QualityTier, number> = { high: 1.5, balanced: 1, fast: 0.85 };
 
 /** Shadow map edge, in texels. Re-allocating one is cheap and only happens on a tier change. */
 const SHADOW_SIZE: Record<QualityTier, number> = { high: 3072, balanced: 2048, fast: 1536 };
@@ -83,7 +86,7 @@ export class AdaptiveQuality {
     const now = performance.now();
     if (this.windowStart === 0) this.windowStart = now;
     this.window.push(ms);
-    if (now - this.windowStart < 2000) return;
+    if (now - this.windowStart < 1500) return;
 
     const sorted = [...this.window].sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
@@ -138,7 +141,11 @@ export class AdaptiveQuality {
     // The single biggest lever, because every pass below is per pixel. A page that asks for
     // 2x on a HiDPI laptop is shading four million pixels per frame to put three million of
     // them through an AO kernel and a bloom chain.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]));
+    // NOTE: three clamps the pixel ratio to a minimum of 1 internally on some paths, so the
+    // 'fast' rung also asks for a smaller drawing buffer explicitly rather than assuming a
+    // ratio below 1 will take effect.
+    const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]);
+    renderer.setPixelRatio(Math.max(0.5, dpr));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
 
     // ---- Ambient occlusion ------------------------------------------------------
