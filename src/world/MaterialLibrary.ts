@@ -269,7 +269,7 @@ export class MaterialLibrary {
       // Two more notches down and one toward olive-grey: even at 0x4e5b39 the lawn still
       // came out at roughly S0.6 V0.55 in the aerial, which is sports-turf green, not the
       // dull dusty H85 S0.44 V0.31 of the walkthrough stills.
-      color: 0x3c4f26,
+      color: 0x415527,
       roughness: 0.98,
       metalness: 0.0
     });
