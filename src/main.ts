@@ -657,7 +657,7 @@ async function bootstrap() {
       // be fast whatever the resolution or the shader: this attributes them, biggest first,
       // by mesh name and parent chain so the offender can be found and cut down.
       const tally = new Map<string, number>();
-      const counted: number[] = [];
+      const singles: { t: number; n: string; x: number; z: number }[] = [];
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh || !m.geometry) return;
@@ -666,18 +666,31 @@ async function bootstrap() {
         const im = o as THREE.InstancedMesh;
         const t = Math.round(n * (im.isInstancedMesh ? im.count : 1));
         if (!t) return;
-        counted.push(t);
-        // Name the offender by its own name and its ancestor's, which is what identifies a
-        // system (e.g. "veg-… < scene" or "merged-batch-… < root").
-        const key = `${m.name || m.type}|${m.parent?.name || m.parent?.type || '-'}`;
-        tally.set(key, (tally.get(key) ?? 0) + t);
+        // Attribute to the nearest named ancestor that is a direct child of the scene, i.e.
+        // to a SYSTEM (the optimiser's batches, the campus, the city ring), not to a mesh.
+        let node: THREE.Object3D | null = o;
+        let system = o.name || o.type;
+        while (node && node.parent && node.parent !== scene) {
+          node = node.parent;
+          if (node.name) system = node.name;
+        }
+        tally.set(system, (tally.get(system) ?? 0) + t);
+        if (!im.isInstancedMesh) {
+          const c = m.getWorldPosition(new THREE.Vector3());
+          singles.push({ t, n: `${m.name || m.type}@${system}`, x: Math.round(c.x), z: Math.round(c.z) });
+        }
       });
-      counted.sort((a, b) => b - a);
-      out.totalTris = +(counted.reduce((a, b) => a + b, 0) / 1e6).toFixed(1);
-      out.topTris = [...tally.entries()]
+      singles.sort((a, b) => b.t - a.t);
+      const tot = [...tally.values()].reduce((a, b) => a + b, 0);
+      out.totalTris = +(tot / 1e6).toFixed(1);
+      out.bySystem = [...tally.entries()]
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 12)
+        .slice(0, 10)
         .map(([k, v]) => `${(v / 1e6).toFixed(2)}M ${k}`)
+        .join(' · ');
+      out.biggest = singles
+        .slice(0, 8)
+        .map((s) => `${(s.t / 1000).toFixed(0)}k ${s.n} (${s.x},${s.z})`)
         .join(' · ');
 
       // How many programs does the camera pass actually switch between?
