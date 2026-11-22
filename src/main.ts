@@ -422,7 +422,12 @@ async function bootstrap() {
       if (dayEnvTex) {
         scene.background = dayEnvTex;
         scene.environment = dayEnvTex;
-        scene.environmentIntensity = 0.78;
+        // SHADOW CONTRAST. Every surface in this world is lit by sun + HDRI fill + a
+        // hemisphere light, and the fill was strong enough that a surface in shadow was
+        // barely darker than one in sun — the shadows were being drawn (verified by an
+        // on/off A/B: 9% of the frame changes) but could not be seen. Dropping the fill and
+        // raising the sun is what makes shade read as shade.
+        scene.environmentIntensity = 0.52;
       } else {
         scene.background = new THREE.Color(0x9ec5e8);
       }
@@ -435,9 +440,9 @@ async function bootstrap() {
        * every shadow, drags them across the ground toward the camera, and gives the warm
        * raking light the reference footage has at that hour. */
       sunLight.color.setHex(0xffeed2);
-      sunLight.intensity = 2.55;
+      sunLight.intensity = 3.15;
       sunLight.position.set(-208, 132, 152);
-      hemiLight.intensity = 0.42;
+      hemiLight.intensity = 0.16;
       renderer.toneMappingExposure = EXPOSURE;
       destruction.applyTimeOfDayLights(0.05);
       todEl.textContent = '☀ Afternoon';
