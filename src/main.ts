@@ -670,11 +670,43 @@ async function bootstrap() {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         return {
           d: +h.distance.toFixed(1),
+          cast: o.castShadow,
+          recv: o.receiveShadow,
+          inst: (o as unknown as THREE.InstancedMesh).count ?? 0,
           geo: o.geometry?.type,
           tris: o.geometry?.index ? o.geometry.index.count / 3 : o.geometry?.attributes.position.count / 3,
           mat: mats.map((m: any) => `${m?.name || m?.type}${m?.color ? '#' + m.color.getHexString() : ''}`).join(',')
         };
       });
+    },
+    // Is the sun's shadow map actually being drawn, and what does it think it is drawing?
+    shadowAudit: () => {
+      let casters = 0;
+      let instCasters = 0;
+      let canopies = 0;
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        if (m.castShadow) casters++;
+        if ((m as unknown as THREE.InstancedMesh).isInstancedMesh && m.castShadow) {
+          instCasters++;
+          if ((m.material as THREE.Material).name === '') canopies++;
+        }
+      });
+      return {
+        mapSize: sunLight.shadow.mapSize.toArray(),
+        mapAllocated: !!sunLight.shadow.map,
+        autoUpdate: renderer.shadowMap.autoUpdate,
+        type: renderer.shadowMap.type,
+        bias: sunLight.shadow.bias,
+        normalBias: sunLight.shadow.normalBias,
+        casters,
+        instCasters,
+        canopies,
+        sun: sunLight.position.toArray(),
+        target: sunLight.target.position.toArray(),
+        targetInScene: scene.getObjectById(sunLight.target.id) !== undefined
+      };
     },
     setTimeOfDay: (p: 'afternoon' | 'sunset' | 'night') => {
       applyTimePreset(p);
