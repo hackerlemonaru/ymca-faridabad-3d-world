@@ -700,3 +700,50 @@ z 102, so the service yard behind it is now 9 m deep instead of 1 m.
 Nothing new was needed: the bottleneck was never the renderer, it was reading the footage
 properly. Every fix above came from re-boarding all 225 frames and measuring from 1:1 crops,
 not from a heavier tool.
+
+## 2026-11-22 (fourth pass) — vision-model pass over the frames, and the six real faults
+
+The API key the user supplied was put to use instead of more eyeballing. `tools/vision_analyze.py`
+sends actual 1920x1080 frames to a multimodal model with a narrow question and returns the
+answer as text, so the measurements below are read off the pixels rather than guessed.
+
+**What the model saw, and what the model got wrong before:**
+
+1. **The stair is ON THE CENTRE PILASTER LINE.** I had it at 32 % of the bays for four passes
+   while the user kept saying "in the centre". `stairBayI` is now `floor(nBays / 2)`. Worse,
+   the entrance-bay *wall treatment* was matched on a separate hard-coded `0.32`, so when the
+   stair moved the centre bay had no wall at all and rendered as a black slot beside the new
+   stair. Both use `stairBayI` now.
+2. **The flight stands on a solid masonry mass, dark grey.** There is no void under it and the
+   side profile is a dark diagonal, not a white cheek. The mass is built as one stepped block
+   per riser, in the stair's own stone colour, with a dark check-wall along each side.
+3. **The entrance opening is GROUND FLOOR ONLY.** Above it the wall carries across, and the
+   turning door is cut through *that* wall on the flight's centre line — climb, cross the
+   landing, walk in. The previous two-storey hole with a small door floating in front of it was
+   the single worst thing about the entrance.
+4. **The landing is the width of one bay, not two and a bit**, supported by the masonry and the
+   frame; the two freestanding columns I invented were never there. The landing is now a slab
+   the same width as the flight + a little, with a thin steel rail round it.
+5. **The long front facade has TWO different entrances** (the vision pass caught this and it
+   matches the frames): the enclosed stair at the centre line, and the **main entrance** with a
+   deep concrete canopy and ramp handrails — the one carrying the "DEPARTMENT OF MECHANICAL
+   ENGINEERING" board. The board now sits on the wall over the ground-floor opening, behind the
+   flight.
+6. **The white walls were covered in a fur of grey streaks.** The render canvas drew 13–20 mm
+   drip trails across the whole tile, which at facade scale read as hair over every wall. Six
+   thin low-alpha trails per tile now, clean wall between them.
+
+**End walls** (p2/f132–f145): the end is a composition — a wide white pier at the corner, then a
+recessed bay in which *each floor has its own brick panel with a large window in it*, a white
+band between the panels, plain render at the top storey, and a single-course brick curb at
+grade. Rebuilt that way; the two ends are now identical, where before they differed.
+
+**The yard wall was in the road.** When the perimeter road moved 8 m south, the back building's
+own yard wall stayed at z 115.5 — the middle of the new carriageway, which is exactly what the
+user photographed. It now sits at z 109.6, 7.6 m behind the block, clear of the kerb.
+
+### Tooling note
+`tools/vision_analyze.py --frames <jpg...> --prompt "..."` — the key is at
+`~/.secrets.d/gemini.key`, chmod 600, outside the repo. Default model is a 2.5-pro; the
+`gemini-3-flash-preview` / `gemini-3-flash` models answer faster and were what produced the
+readings above. Use it before every geometry pass from now on.
