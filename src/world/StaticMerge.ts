@@ -166,7 +166,10 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
       mesh.receiveShadow = first.receiveShadow;
       mesh.matrixAutoUpdate = false;
       mesh.userData.mergedStatic = true;
-      first.parent!.add(mesh);
+      /* The vertices are baked in WORLD space, so the merged mesh must be parented to the
+       * root (which may itself be transformed) and never to `first.parent` — doing the latter
+       * applies the parent's transform a second time and throws the batch across the campus. */
+      root.add(mesh);
       for (const m2 of list) {
         m2.parent?.remove(m2);
         m2.geometry.dispose();
