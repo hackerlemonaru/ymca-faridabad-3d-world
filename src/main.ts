@@ -647,7 +647,15 @@ async function bootstrap() {
         }
       })();
       out.none = await run('none', null);
+      // Report what the camera pass ACTUALLY SUBMITS, not what the scene contains: the scene
+      // graph total counts hidden props and stuff behind the camera, and answering the wrong
+      // question once already cost a round of "fixes" aimed at geometry nobody was drawing.
+      renderer.info.autoReset = false;
+      renderer.info.reset();
       out.scene = await run('scene', () => renderer.render(scene, camera));
+      out.submittedTris = +(renderer.info.render.triangles / 1e6).toFixed(2);
+      out.submittedCalls = renderer.info.render.calls;
+      renderer.info.autoReset = true;
       if (postFx) out.post = await run('post', (d) => postFx.render(d));
       // BISECT the scene pass itself. 9k triangles at 49 draw calls cannot cost tens of
       // milliseconds on a real GPU, so if it does the cost is in a shader (fragment work or
