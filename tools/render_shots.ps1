@@ -58,7 +58,10 @@ $env:CI_GPU = "1"
 $env:HARDWARE_GL = if ($env:HARDWARE_GL) { $env:HARDWARE_GL } else { "1" }
 if ($Fast) { $env:FAST = "1" }
 $shots = Join-Path $ShotRoot "tools\local_shots.py"
-$args = @($shots, "--url", "http://127.0.0.1:$Port/?capture=1&dpr=2")
+# SHOT_DPR: the capture resolution. 2 matches a retina panel; 1 is for software
+# rasterisation, which is ~8x slower per pixel and cannot afford 2x.
+$Dpr = if ($env:SHOT_DPR) { $env:SHOT_DPR } else { "2" }
+$args = @($shots, "--url", "http://127.0.0.1:$Port/?capture=1&dpr=$Dpr")
 if ($Only) { $args += @("--only", $Only) }
 
 & $py @args 2>&1
