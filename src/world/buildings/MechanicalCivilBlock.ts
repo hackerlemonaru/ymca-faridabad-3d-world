@@ -942,18 +942,127 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     group.add(bin);
   }
 
-  /* ---- THE DEPARTMENT BOARD, on the wall above the ground-floor opening and behind the
-   * flight, which is where the frames have it (p2/f090: the blue enamel strip with the name
-   * in Hindi and English, sitting under the first-floor slab, above the glazed doors).
-   * Mounted at the wall face, so the flight passes in front of it rather than through it. */
+  /* ------------------------------------------------------- THE MAIN ENTRANCE
+   *
+   * FOUND BY PUTTING A RENDER AND A FRAME SIDE BY SIDE AND ASKING A VISION MODEL WHAT WAS
+   * MISSING. p2/f090 and p2/f100 show this clearly and no pass had built it: beside the
+   * enclosed stair there is a proper MAIN ENTRANCE —
+   *
+   *   - a heavy CONCRETE CANOPY with a shallow upward curve across its front edge, standing
+   *     well proud of the wall on a rendered pier at each end (the "eyebrow" that gives the
+   *     whole elevation its character and its scale);
+   *   - the department board across the canopy's fascia;
+   *   - glazed double doors set back under it, with dark frames and a low grille;
+   *   - a RAMP with steel handrails on both sides running down to the court on one side, and
+   *     steps on the other;
+   *   - a green bin beside the pier.
+   *
+   * It sits in the bay immediately EAST of the stair, which is where the frames put it.
+   */
   {
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(step - 0.5, 0.56, 0.06),
-      mats.makeSignBoardMaterial('यांत्रिक अभियांत्रिकी', 'DEPT. OF MECHANICAL ENGINEERING', '#12305e', '#f2efe4', '#5f7ba8')
-    );
-    board.position.set(stairX, plinthH + floorH - 0.62, frontZ + frontDir * 0.12);
-    board.castShadow = true;
-    group.add(board);
+    const mainBayI = stairBayI + 1;
+    const mainX = minX + step * (mainBayI + 0.5);
+    const canW = step * 1.9;                     // the canopy overhangs its bay both sides
+    const canD = 3.0;                            // how far it projects
+    const canY = plinthH + 3.05;                 // underside height
+    const nSeg = 12;
+
+    /* the canopy: a slab built in 12 slices, each rotated a fraction about z, so the front
+     * edge sweeps up at the ends the way the concrete does. Two courses thick, with a fascia
+     * band, because a thin plate is exactly what made the old porch read as a shed roof. */
+    const canopyMat = slabMat;
+    for (let i = 0; i < nSeg; i++) {
+      const t = (i + 0.5) / nSeg;               // 0..1 across the width
+      const x = mainX - canW / 2 + canW * t;
+      const lift = Math.pow(Math.abs(t - 0.5) * 2, 2.2) * 0.42;   // upward sweep at the ends
+      const g = unitBox(canopyMat).clone();
+      g.scale(canW / nSeg + 0.02, 0.30, canD);
+      for (let k = 0; k < 2; k++) {
+        const gg = g.clone();
+        b.add(gg, x, canY + 0.15 + lift + k * 0.0, frontZ + frontDir * (canD / 2));
+      }
+      // the fascia band under the front edge, which is what catches the light in the frames
+      const f = unitBox(canopyMat).clone();
+      f.scale(canW / nSeg + 0.02, 0.46, 0.22);
+      b.add(f, x, canY + 0.10 + lift - 0.10, frontZ + frontDir * (canD - 0.11));
+    }
+
+    // its two rendered piers, standing clear of the wall, with plinths
+    for (const sgn of [-1, 1]) {
+      const px = mainX + sgn * (canW / 2 - 0.30);
+      mass(renderUp, px, (canY + 0.3) / 2, frontZ + frontDir * (canD - 0.42), 0.58,
+        canY + 0.3, 0.58);
+      box(renderUp, px, canY - 0.10, frontZ + frontDir * (canD - 0.42), 0.76, 0.24, 0.76);
+      box(plinthMat, px, 0.16, frontZ + frontDir * (canD - 0.42), 0.72, 0.32, 0.72);
+    }
+
+    // ---- the doors, set back under the canopy: dark frames, glazing, a low grille
+    mass(renderLo, mainX, plinthH + 1.30, frontZ + frontDir * 0.05, canW - 1.2, 2.60, 0.14);
+    mass(darkMat, mainX, plinthH + 1.24, frontZ + frontDir * 0.16, canW - 2.2, 2.40, 0.07);
+    mass(glassMat, mainX, plinthH + 1.24, frontZ + frontDir * 0.21, canW - 2.4, 2.28, 0.04);
+    for (let q = 0; q <= 6; q++) {
+      box(steelDarkMat, mainX - (canW - 2.3) / 2 + ((canW - 2.3) * q) / 6,
+        plinthH + 1.24, frontZ + frontDir * 0.26, 0.045, 2.36, 0.045);
+    }
+    for (const yy of [plinthH + 0.10, plinthH + 1.24, plinthH + 2.40]) {
+      box(steelDarkMat, mainX, yy, frontZ + frontDir * 0.26, canW - 2.2, 0.06, 0.06);
+    }
+    // a threshold step
+    box(slabMat, mainX, plinthH + 0.06, frontZ + frontDir * 0.55, canW - 1.0, 0.14, 1.0);
+
+    /* ---- THE RAMP on the west side of the main entrance, with steel handrails, and three
+     * steps on the east side: the frames have both, and the handrail is what you notice. */
+    {
+      const rampW = 1.9, rampLen = 5.2;
+      const rampX = mainX - (canW / 2) - rampW / 2 - 0.2;
+      for (let q = 0; q < 9; q++) {
+        const t = q / 9;
+        const h = 0.42 * (1 - t) + 0.02;
+        box(slabMat, rampX, h / 2, frontZ + frontDir * (0.6 + rampLen * t + rampLen / 18),
+          rampW, h, rampLen / 9 + 0.02);
+      }
+      for (const sgn of [-1, 1]) {
+        const rx = rampX + sgn * (rampW / 2 + 0.06);
+        for (let q = 0; q <= 4; q++) {
+          const t = q / 4;
+          box(steelMat, rx, 0.42 * (1 - t) + 0.55, frontZ + frontDir * (0.6 + rampLen * t),
+            0.04, 1.0, 0.04);
+        }
+        const g = unitBox(steelMat).clone();
+        g.scale(0.04, 0.04, Math.hypot(rampLen, 0.42));
+        g.rotateX(-Math.atan2(0.42, rampLen) * frontDir);
+        b.add(g, rx, 0.42 / 2 + 0.95, frontZ + frontDir * (0.6 + rampLen / 2));
+      }
+    }
+    {
+      const stX = mainX + (canW / 2) + 0.55;
+      for (let q = 0; q < 3; q++) {
+        box(slabMat, stX, 0.07 + q * 0.14, frontZ + frontDir * (0.55 + q * 0.32),
+          1.7, 0.14, 0.34);
+      }
+    }
+
+    // ---- the department board across the canopy fascia
+    {
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.min(4.4, canW - 1.6), 0.52, 0.06),
+        mats.makeSignBoardMaterial('यांत्रिक अभियांत्रिकी विभाग', 'DEPARTMENT OF MECHANICAL ENGINEERING',
+          '#12305e', '#f2efe4', '#5f7ba8')
+      );
+      board.position.set(mainX, canY - 0.02, frontZ + frontDir * (canD + 0.02));
+      board.castShadow = true;
+      group.add(board);
+    }
+    // ---- and the bin by the east pier
+    {
+      const bin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.95, 0.72),
+        new THREE.MeshStandardMaterial({ color: 0x2f6b3a, roughness: 0.7 })
+      );
+      bin.position.set(mainX + canW / 2 + 1.5, 0.48, frontZ + frontDir * 1.6);
+      bin.castShadow = true;
+      group.add(bin);
+    }
   }
 
   /* --------------------------------------------------------------- the roof
