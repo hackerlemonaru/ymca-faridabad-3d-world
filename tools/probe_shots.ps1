@@ -2,7 +2,7 @@
 # Same shape as render_shots.ps1 (a process started over SSH dies with the session, and
 # "Cannot find module playwright" is what happens when node is run from a checkout whose
 # node_modules are not where the resolution starts). Run from inside the repo.
-param([string]$Root = "C:\Users\aryan\ymca-world", [int]$Port = 5173)
+param([string]$Root = "C:\Users\aryan\ymca-agent\ymca-world", [int]$Port = 5173)
 $ErrorActionPreference = "Continue"
 Set-Location $Root
 $log = Join-Path $Root "dev.log"
