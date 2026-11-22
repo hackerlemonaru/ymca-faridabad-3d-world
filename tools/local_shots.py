@@ -136,7 +136,7 @@ SHOTS = [
     {"name": "mc-inner-stair", "pos": [-52.0, 2.6, 76.0], "look": [-54.1, 8.0, 87], "fov": 68},
     {"name": "mc-roof", "pos": [-38, 40, 62], "look": [-53.6, 16, 92], "fov": 46},
     {"name": "mc-stair-up", "pos": [-41, 3.0, 73], "look": [-54.1, 7.4, 84], "fov": 40},
-    {"name": "mc-west-end", "pos": [-79, 3.0, 96], "look": [-68, 9, 96], "fov": 62},
+    {"name": "mc-west-end", "pos": [-82, 6.5, 84], "look": [-68, 9, 94], "fov": 58},
     {"name": "mc-back", "pos": [-42, 3.0, 113], "look": [-46, 8, 102], "fov": 66},
     {"name": "mc-aerial", "pos": [-12, 44, 58], "look": [-48, 6, 90], "fov": 62},
     {"name": "mc-from-shak", "pos": [-34, 10, 68], "look": [-46, 7, 86], "fov": 62},

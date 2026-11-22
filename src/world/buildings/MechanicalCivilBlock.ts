@@ -702,12 +702,12 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     /* the panel: 3.4 m wide in z, from 0.9 m above the plinth up to 5.2 m — it sits on the
      * ground-floor and first-floor band, which is where the frames put it */
     const panelZ = cz;
-    box(renderUp, faceX + outDir * 0.06, plinthH + 2.25, panelZ, 0.16, 4.60, 12.2);
-    box(brickA, faceX + outDir * 0.14, plinthH + 2.25, panelZ, 0.10, 4.10, 11.4);
+    box(renderUp, faceX + outDir * 0.06, plinthH + 2.95, panelZ, 0.16, 4.30, 8.6);
+    box(brickA, faceX + outDir * 0.14, plinthH + 2.95, panelZ, 0.10, 3.80, 7.8);
     // the white band under it, and the shadow line where the surround meets the wall
-    box(renderUp, faceX + outDir * 0.16, plinthH + 0.36, panelZ, 0.22, 0.42, 12.6);
+    box(renderUp, faceX + outDir * 0.16, plinthH + 0.42, panelZ, 0.22, 0.42, 9.0);
     // a rendered step along the base
-    box(plinthMat, faceX + outDir * 0.28, plinthH * 0.5, panelZ, 0.60, plinthH, 11.0);
+    box(plinthMat, faceX + outDir * 0.28, plinthH * 0.5, panelZ, 0.60, plinthH, 8.0);
     // the wall hydrant: a small dark box with two levers, as in f030
     box(steelDarkMat, faceX + outDir * 0.30, plinthH + 1.10, panelZ - 5.6, 0.22, 0.34, 0.26);
     box(steelDarkMat, faceX + outDir * 0.34, plinthH + 1.16, panelZ - 5.6, 0.10, 0.10, 0.42);
