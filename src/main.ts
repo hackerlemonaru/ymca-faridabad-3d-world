@@ -699,6 +699,29 @@ async function bootstrap() {
       });
     },
     // Is the sun's shadow map actually being drawn, and what does it think it is drawing?
+    /** Draw calls for one composer frame with the shadow pass live vs frozen. If the two
+     *  numbers match, the shadow map is not being drawn and no shadow can exist. */
+    shadowPassCost: () => {
+      const out: Record<string, number> = {};
+      const info = renderer.info;
+      const run = () => {
+        info.reset();
+        info.autoReset = false;
+        if (postFx && postFx.composer) postFx.composer.render();
+        else renderer.render(scene, camera);
+        const c = info.render.calls;
+        info.autoReset = true;
+        return c;
+      };
+      renderer.shadowMap.autoUpdate = true;
+      renderer.shadowMap.needsUpdate = true;
+      run();
+      out.withShadowPass = run();
+      renderer.shadowMap.autoUpdate = false;
+      info.reset();
+      out.frozen = run();
+      return out;
+    },
     shadowAudit: () => {
       let casters = 0;
       let instCasters = 0;
