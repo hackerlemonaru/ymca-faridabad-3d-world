@@ -73,6 +73,23 @@ PALETTE: dict[str, tuple[str, float, str]] = {
     "metal_red":          ("PaintedMetal005",    1.5, "fire reel, hydrant pipe, red steel"),
     "metal_rusted":       ("Metal041B",          1.5, "rusted steel, frames"),
     "granite":            ("Granite002A",        1.5, "honed granite, steps"),
+    # --- small detail: cladding, trim, kerbs, roof sheet ------------------------
+    # These exist because every surface in the world shared a 1.5-3 m tile, and at that
+    # scale a 6 cm window bar, a kerb nose or a corrugated roof sheet gets a few
+    # centimetres of one texture - a flat colour. Small scans mean the trim has its own
+    # aggregate, joints and rust the way the real thing does.
+    "paint_white":        ("PaintedPlaster001",  0.6, "smooth painted white trim, window bars"),
+    "paint_cream":        ("PaintedPlaster004",  0.7, "cream painted trim, sills and ledges"),
+    "concrete_small":     ("Concrete048",        0.5, "fine-pored concrete, kerbs and nosings"),
+    "asphalt_small":      ("Asphalt026C",        0.6, "coarse asphalt aggregate, close up"),
+    "gravel_small":       ("Gravel025",          0.8, "small gravel / grit"),
+    "pebbles":            ("Ground037",          0.7, "mixed pebble and grit, drainage"),
+    "corrugated_rust":    ("CorrugatedSteel005", 0.9, "corrugated sheet, weathered rust"),
+    "brick_small":        ("Bricks024",          0.35, "small-format brick, close up"),
+    "plaster_small":      ("Plaster004",         0.8, "fine plaster grain, close up"),
+    "leaf_litter":        ("Ground067",          1.0, "dry leaf litter under trees"),
+    "metal_galv":         ("Metal032",           0.7, "galvanised steel, railings and frames"),
+    "concrete_stain":     ("Concrete016",        1.2, "stained concrete, plinth and walls"),
 }
 
 
@@ -87,8 +104,9 @@ def curl(url: str, dest: Path | None = None) -> bytes | None:
     return r.stdout
 
 
-def resolve(asset_id: str) -> str:
+def resolve(asset_id: str, res: str | None = None) -> str:
     """Return the zip download URL for RES resolution of this asset."""
+    res = res or RES
     # the `id=` form is an exact lookup; `q=` is fuzzy and misses ids with digits
     url = f"{API}?type=Material&id={urllib.parse.quote(asset_id)}&include=downloadData"
     data = json.loads(curl(url) or b"{}")
@@ -97,7 +115,7 @@ def resolve(asset_id: str) -> str:
             continue
         zips = a["downloadFolders"]["default"]["downloadFiletypeCategories"]["zip"]["downloads"]
         for d in zips:
-            if d["attribute"] == f"{RES}-JPG":
+            if d["attribute"] == f"{res}-JPG":
                 return d["downloadLink"]
         # fall back to whatever resolution is offered
         return zips[0]["downloadLink"]
@@ -123,13 +141,21 @@ def save_webp(src_bytes: bytes, dest: Path, max_px: int = MAX_PX, quality: int =
     im.save(dest, "WEBP", quality=quality, method=6)
 
 
+# SMALL SCANS ARE FETCHED AT 1K. A 0.35 m brick tile does not need 2048 px (that would be
+# 5850 px/m and 4x the VRAM of every other map), and the whole point of this batch is that
+# it is detail, not wallpaper.
+SMALL = {"paint_white", "paint_cream", "concrete_small", "asphalt_small", "gravel_small",
+         "pebbles", "corrugated_rust", "brick_small", "plaster_small", "leaf_litter",
+         "metal_galv", "concrete_stain"}
+
+
 def build(name: str, asset_id: str, tile_m: float, note: str) -> dict | None:
     dest = OUT / name
     if (dest / "albedo.webp").exists() and (dest / "normal.webp").exists():
         print(f"  {name}: cached")
         return {"name": name, "asset": asset_id, "tile_m": tile_m, "note": note,
                 "cached": True}
-    url = resolve(asset_id)
+    url = resolve(asset_id, "1K" if name in SMALL else RES)
     tmp = Path("/tmp/tex") / f"{asset_id}.zip"
     tmp.parent.mkdir(parents=True, exist_ok=True)
     if not tmp.exists():
@@ -154,6 +180,12 @@ def build(name: str, asset_id: str, tile_m: float, note: str) -> dict | None:
             save_webp(zf.read(rough), dest / "rough.webp", max_px=1024, quality=85)
         elif arm:
             save_webp(zf.read(arm), dest / "rough.webp", max_px=1024, quality=85)
+    # The zip is ~30 MB and the working tmpfs is under 1 GB, so it goes as soon as it has
+    # been read. This is what made the first run die with ENOSPC half way through.
+    try:
+        tmp.unlink()
+    except OSError:
+        pass
     meta = {
         "name": name,
         "asset": asset_id,

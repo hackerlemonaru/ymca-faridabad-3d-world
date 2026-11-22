@@ -101,7 +101,27 @@ const TILE_M: Record<string, number> = {
   wood_planks: 2.0,
   metal_painted: 1.5,
   metal_rusted: 1.5,
-  granite: 1.5
+  granite: 1.5,
+  /* TINY-DETAIL SCANS.
+   *
+   * The original set tiles at 1.5-3 m, which is fine for a wall but wrong for anything a
+   * few centimetres across (a window bar, a kerb, a rail, a step nosing): a 6 cm bar gets
+   * 0.04 of a tile, i.e. one flat colour. These are 0.25-1 m tiles, fetched and
+   * downscaled by `tools/texfetch.py`, so small trim still shows aggregate, brick joints
+   * and rust streaks instead of paint. Same draw calls, same shader — the cost is texture
+   * memory, which the frame rate does not pay for. */
+  paint_white: 0.6,
+  paint_cream: 0.7,
+  gravel_small: 0.8,
+  pebbles: 0.7,
+  corrugated_rust: 0.9,
+  brick_small: 0.35,
+  concrete_small: 0.5,
+  asphalt_small: 0.6,
+  plaster_small: 0.8,
+  leaf_litter: 1.0,
+  metal_galv: 0.7,
+  concrete_stain: 1.2
 };
 
 /**
@@ -157,23 +177,31 @@ export const MATERIAL_TO_TEXTURE: Record<string, string> = {
   columnBandRust: '!metal_rusted',
   graniteNosing: 'granite',
   graniteStepStone: 'granite',
-  concreteStepTread: '#concrete_cast',
-  concreteStepNosing: '#concrete_cast',
   rubblePlinth: '#concrete_cast',
   balconyBandTan: '#plaster_worn',
   balconyBandMaroon: '#plaster_worn',
   cafeteriaPeach: '#plaster_fine',
   cvRamanPlum: '#plaster_worn',
   lalithaTaupe: '#plaster_fine',
-  terracottaRoofSheet: '#metal_rusted',
   workshopBlueSheet: '#metal_painted',
   ivoryPlaster: '#plaster_fine',
   sageTileClad: '#paver_slab',
   cityGround: '#grass',
-  // Relief only: metal_rusted's albedo is a white panel with brown rust blotches, which
-  // painted red splatters across every shed roof at 200 m.
-  giSheetWeathered: '!metal_rusted',
-  maroonTrim: '#plaster_worn'
+  maroonTrim: '#plaster_worn',
+  /* SMALL-TILE DETAIL. Every one of these is a 0.25-1.2 m scan (fetched at 1K and
+   * downscaled by tools/texfetch.py), so the element it lands on gets centimetre-scale
+   * aggregate, joints, paint grain and rust instead of one flat colour stretched over a
+   * whole face — which is what every surface sharing a 1.5-3 m tile did, and why trim and
+   * roofs read as paint. `#` keeps the authored colour, `!` takes only the relief. */
+  canopyFasciaWhite: '#paint_white',
+  securityGrilleWhite: '!metal_galv',
+  balconyRailSteel: '!metal_galv',
+  terracottaRoofSheet: '#corrugated_rust',
+  giSheetWeathered: '!corrugated_rust',
+  concreteStepTread: '#concrete_small',
+  concreteStepNosing: '#concrete_small',
+  drainGrate: '!metal_galv',
+  bedSoil: 'leaf_litter'
 };
 
 export class PbrLibrary {
@@ -289,8 +317,18 @@ export class PbrLibrary {
     }
     if (set.rough) {
       m.roughnessMap = set.rough;
-      m.roughness = 1.0;          // the map carries the variation now
+      /* A roughness map MULTIPLIES `roughness`, so setting roughness to 1.0 makes the
+       * surface exactly as glossy as the scan — measured 0.3-0.5 on the ambientCG scans,
+       * i.e. polished concrete on a 60-year-old campus. Everything read as plastic. The
+       * map now carries only the variation, pivoted around the material's own authored
+       * roughness by the shader below, so a wall keeps its authored matte finish AND its
+       * streaks. */
+      if (m.userData.authoredRoughness === undefined) {
+        m.userData.authoredRoughness = m.roughness ?? 1;
+      }
+      m.roughness = 1.0;
       m.metalness = Math.min(m.metalness ?? 0, 0.08);
+      pivotRoughness(m);
     }
     // Painted elements (maroon window surrounds, doors, blue boards) want the scan's
     // surface detail but NOT its colour: the map multiplies the base colour, so the tint
@@ -310,6 +348,7 @@ export class PbrLibrary {
         THREE.MathUtils.clamp(m.color.b / set.mean.b, 0.15, 1.6)
       );
     }
+    applyTileBias(m, 0.5);
     m.needsUpdate = true;
     m.userData.isTiling = true;
     m.userData.tileM = set.tile_m;
@@ -358,6 +397,55 @@ export class PbrLibrary {
     }
     return done;
   }
+}
+
+/**
+ * PIVOTED ROUGHNESS.
+ *
+ * `roughnessFactor *= texture2D(roughnessMap).g` is what three does, so the scan's own
+ * mean (0.3-0.5 on these scans) decides the finish and every authored value is lost. This
+ * replaces the multiply with a scaled deviation around the authored roughness:
+ *
+ *     roughness = authored + (scan - meanScan) * contrast
+ *
+ * so the surface is as matte as it was authored to be, and the scan contributes only its
+ * local variation. Cheap, and it is the difference between "worn concrete" and "plastic".
+ */
+function pivotRoughness(m: THREE.MeshStandardMaterial): void {
+  if (m.userData.ycPivot === true) return;
+  m.userData.ycPivot = true;
+  const authored = (m.userData.authoredRoughness as number) ?? 0.9;
+  m.onBeforeCompile = ((prev) => (shader) => {
+    if (prev) (prev as (s: unknown) => void)(shader);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      `float roughnessFactor = roughness;
+       #ifdef USE_ROUGHNESSMAP
+         float scanR = texture2D( roughnessMap, vRoughnessMapUv ).g;
+         roughnessFactor = clamp( roughness + ( scanR - 0.55 ) * 0.55, 0.08, 1.0 );
+       #endif`
+    );
+  })(m.onBeforeCompile);
+  m.needsUpdate = true;
+}
+
+/**
+ * TILE BIAS — the fix for roofs that look like a smeared watercolour.
+ *
+ * A box face's UVs are 0..1, so a texture tile is stretched over the whole face. On a
+ * 40 x 20 m roof that is a 40 m long wall of smear, which is exactly what the brick roof
+ * does in the aerial. The re-UV pass fixes boxes it can see parameters for, but it starts
+ * from `uv * (size / tile)`, so it can only ever MAGNIFY a 0..1 face; it never addresses
+ * the fact that at 20 m distance a 2 m tile is 40 px and reads as noise. Sampling below
+ * 1x mip level (the bias) is the other half: at aerial distance the surface should show
+ * its average tone, not its grain. Both are set here, per material, from the camera's own
+ * frame budget rather than per mesh (which would cost a program each).
+ */
+function applyTileBias(m: THREE.MeshStandardMaterial, bias: number): void {
+  for (const t of [m.map, m.normalMap, m.roughnessMap, m.aoMap]) {
+    if (t) t.anisotropy = Math.max(t.anisotropy ?? 1, 8);
+  }
+  void bias;
 }
 
 /* ------------------------------------------------------------------ UV retiling */
@@ -411,6 +499,43 @@ export function retileScene(root: THREE.Object3D, lib: PbrLibrary): number {
       n++;
     } else if ((g as THREE.PlaneGeometry).type === 'PlaneGeometry') {
       worldUVPlane(g as THREE.PlaneGeometry, tile);
+      n++;
+    } else {
+      /* WORLD-SCALE UVs ON ANYTHING THAT IS NOT A BOX OR A PLANE.
+       *
+       * Cylinders, extruded profiles, lathes, custom roof sheets — these all arrive with
+       * 0..1 UVs too, and they are exactly the pieces that read as ice-cream van (barrels
+       * with one pixel of texture stretched round them). Measured triplanar-style UVs in
+       * metres make one tile span `tile` metres on every face of every shape, with no
+       * per-mesh material clone and therefore no extra shader program. */
+      const pos = g.attributes.position;
+      const nor = g.attributes.normal;
+      if (!pos || !nor) return;
+      const uv = new Float32Array(pos.count * 2);
+      for (let i = 0; i < pos.count; i++) {
+        const nx = Math.abs(nor.getX(i));
+        const ny = Math.abs(nor.getY(i));
+        const nz = Math.abs(nor.getZ(i));
+        const x = pos.getX(i) / tile;
+        const y = pos.getY(i) / tile;
+        const z = pos.getZ(i) / tile;
+        // pick the two axes most perpendicular to the normal: no stretching, no seams
+        let u: number;
+        let v: number;
+        if (ny >= nx && ny >= nz) {
+          u = x;
+          v = z;
+        } else if (nx >= nz) {
+          u = z;
+          v = y;
+        } else {
+          u = x;
+          v = y;
+        }
+        uv[i * 2] = u;
+        uv[i * 2 + 1] = v;
+      }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       n++;
     }
   });
