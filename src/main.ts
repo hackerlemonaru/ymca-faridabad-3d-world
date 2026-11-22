@@ -731,6 +731,9 @@ async function bootstrap() {
     // Is the sun's shadow map actually being drawn, and what does it think it is drawing?
     /** Draw calls for one composer frame with the shadow pass live vs frozen. If the two
      *  numbers match, the shadow map is not being drawn and no shadow can exist. */
+    /** Right now, before anything else runs, is there an allocated shadow map? If the boot
+     *  frame missed it, every frame after it has no shadows however the flags are set. */
+    mapReady: () => !!sunLight.shadow.map,
     shadowPassCost: () => {
       const out: Record<string, number> = {};
       const info = renderer.info;
@@ -1176,6 +1179,19 @@ async function bootstrap() {
     // World through the post stack, then the weapon overlay on top of the result
     if (postFx) postFx.render(dt);
     else renderer.render(scene, camera);
+    /* THE BOOT FRAME IS THE ONLY GUARANTEED DRAW.
+     *
+     * The map was allocated on frame 1 and then never filled: `shadow.map` was null at the
+     * start of every frame after the governor's first tier change (which disposes and
+     * reallocates it), and three only re-allocates it during a frame where its own
+     * `needsUpdate` flag is set. Asking for one unconditional redraw AFTER the first real
+     * render — using the renderer's flag and the light's flag together — is what makes the
+     * map exist at all from frame 2 onward. */
+    if (shadowWarm > 0) {
+      renderer.shadowMap.needsUpdate = true;
+      sunLight.shadow.needsUpdate = true;
+      shadowWarm--;
+    }
     weapons.renderOverlay(renderer);
     // Feed the governor the frame we just actually spent, so the tier it picks is a
     // response to measured cost rather than to a guess about the hardware.
