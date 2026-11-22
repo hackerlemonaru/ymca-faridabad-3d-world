@@ -818,9 +818,8 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   mass(renderUp, stairX, landY - 0.20, landZ, landingW + 0.4, 0.40, landingD);
   /* the slab's outer edge: a proud moulding with a shadow groove under it, and a drip line, so
    * the platform reads as 400 mm of concrete rather than as a painted white band */
-  box(slabMat, stairX, landY - 0.40, frontZ + frontDir * (landingD + 0.06), landingW + 0.62, 0.16, 0.34);
-  box(slabMat, stairX, landY - 0.62, frontZ + frontDir * (landingD + 0.02), landingW + 0.50, 0.10, 0.26);
-  box(steelDarkMat, stairX, landY - 0.50, frontZ + frontDir * (landingD + 0.16), landingW + 0.50, 0.035, 0.06);
+  box(slabMat, stairX, landY - 0.42, frontZ + frontDir * (landingD + 0.04), landingW + 0.56, 0.18, 0.30);
+  box(steelDarkMat, stairX, landY - 0.54, frontZ + frontDir * (landingD + 0.12), landingW + 0.45, 0.03, 0.05);
   /* its two square columns, standing at the OUTER CORNERS of the slab — measured from the
    * slab edge, not from the wall — so the landing reads as a platform held up at its ends.
    * The flight passes between them. */
@@ -853,69 +852,51 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
       }
     }
   }
-  // ---- the TURNING DOOR: on the left flank of the landing, in the shadow under the slab.
-  // This is the way from the external flight into the building, at first-floor level.
-  {
-    const doorX = stairX - landingW / 2 + 1.15;
-    mass(renderUp, doorX, landY + 1.16, frontZ + frontDir * 0.16, 1.84, 2.42, 0.30);
-    mass(doorMat, doorX, landY + 1.05, frontZ + frontDir * 0.28, 1.26, 2.10, 0.07);
-    for (let q = 0; q < 7; q++) {
-      box(steelDarkMat, doorX - 0.52 + q * 0.175, landY + 1.05,
-        frontZ + frontDir * 0.33, 0.028, 2.06, 0.028);
-    }
-    box(renderUp, doorX, landY + 2.55, frontZ + frontDir * 0.18, 2.05, 0.14, 0.36);
-    // and the black board beside it that every entrance to this building has
-    box(new THREE.MeshStandardMaterial({ color: 0x14243c, roughness: 0.6 }),
-      stairX + landingW / 2 - 1.35, landY + 1.62, frontZ + frontDir * 0.14, 1.15, 0.52, 0.05);
-  }
-
-  /* ---- THE ENTRANCE BAY'S WALL, ground and first floor, built as ONE storey-high bay.
+  /* ---- THE ENTRANCE BAY'S WALL.
    *
-   * What the frames show (p2/f088 at the foot, p2/f090 across the forecourt, p1/f022 from the
-   * west) is a whole storey-high entrance bay: a tall dark glazed screen behind a heavy
-   * grille spanning the recess at ground level with the department board across its head,
-   * and ABOVE it, at first-floor level, the turning door standing open in the white wall
-   * with the landing slab carried across in front of it.
+   * The opening is GROUND FLOOR ONLY, with the wall carried across above it at first-floor
+   * level — and the turning door is cut through that first-floor wall, in the middle, so you
+   * climb the flight, cross the landing and walk straight into the building on the centre
+   * line. That is the whole point of a mid-facade stair.
    *
-   * Built as one wall of height floorH instead of a stack of per-floor bands. The per-floor
-   * path is what produced the white band across the middle of the entrance — a lintel that
-   * belongs to no storey. */
+   * The previous version made the opening two storeys tall. That is why the renders kept
+   * showing a black slot with a small door floating in it: the door was standing in front of
+   * a 5 m high hole, and everything behind it was the dark core.
+   */
   {
     const wallZ = frontZ + frontDir * 0.06;
-    const bayW = step;                              // one structural bay
-    const entH = floorH * 2;                        // two storeys of opening
-    // the rendered surround: piers either side, and the wall above the head
-    for (const sgn of [-1, 1]) {
-      mass(renderLo, stairX + sgn * (bayW / 2 - 0.30), plinthH + entH / 2, wallZ,
-        0.60, entH, 0.16);
+    const bayW = step;
+    const gfH = floorH - 0.55;                  // ground-floor opening height
+    // ---- ground floor: glazed screen in a recess, heavy grille across it
+    mass(renderLo, stairX, plinthH + gfH / 2, wallZ, bayW - 0.05, gfH, 0.14);
+    mass(darkMat, stairX, plinthH + gfH * 0.52, frontZ + frontDir * 0.20, bayW - 1.5, gfH * 0.86, 0.08);
+    mass(glassMat, stairX, plinthH + gfH * 0.52, frontZ + frontDir * 0.26, bayW - 1.7, gfH * 0.80, 0.04);
+    for (let q = 0; q <= 9; q++) {
+      box(steelDarkMat, stairX - (bayW - 1.6) / 2 + ((bayW - 1.6) * q) / 9,
+        plinthH + gfH * 0.52, frontZ + frontDir * 0.31, 0.045, gfH * 0.84, 0.045);
     }
-    // the glazed screen, set back, with its grille in front of it
-    mass(darkMat, stairX, plinthH + 2.55, frontZ + frontDir * 0.20, bayW - 1.2, 5.10, 0.10);
-    mass(glassMat, stairX, plinthH + 2.55, frontZ + frontDir * 0.26, bayW - 1.5, 4.90, 0.05);
-    // heavy grille: 11 verticals over the opening, plus head, sill and one mid rail
-    for (let q = 0; q <= 10; q++) {
-      box(steelDarkMat, stairX - (bayW - 1.4) / 2 + ((bayW - 1.4) * q) / 10,
-        plinthH + 2.55, frontZ + frontDir * 0.30, 0.05, 5.00, 0.05);
-    }
-    for (const yy of [plinthH + 0.10, plinthH + 2.55, plinthH + 5.00]) {
-      box(steelDarkMat, stairX, yy, frontZ + frontDir * 0.30, bayW - 1.3, 0.06, 0.06);
-    }
-    /* the wall over the opening head, from the head up to the next slab. The opening stops at
-     * 2 x floorH - 0.6 so the band above it is real storey height and does not read as a
-     * lintel floating in the middle of the entrance. */
-    mass(renderUp, stairX, plinthH + entH - 0.30, wallZ, bayW - 0.05, 0.60, 0.16);
+    box(steelDarkMat, stairX, plinthH + 1.10, frontZ + frontDir * 0.31, bayW - 1.5, 0.05, 0.05);
+    // the rendered spandrel over the opening, up to the first-floor slab
+    mass(renderUp, stairX, plinthH + gfH + 0.28, wallZ, bayW - 0.05, 0.56, 0.16);
 
-    /* THE TURNING DOOR, at first-floor level, in the wall to the LEFT of the opening — this is
-     * the way in from the external landing to the internal stair. Its cill sits exactly on
-     * the landing's floor level. */
-    const doorX = stairX - bayW / 2 + 0.92;
-    mass(renderUp, doorX, landY + 1.16, frontZ + frontDir * 0.16, 1.76, 2.38, 0.28);
-    mass(doorMat, doorX, landY + 1.05, frontZ + frontDir * 0.27, 1.20, 2.10, 0.07);
-    for (let q = 0; q < 7; q++) {
-      box(steelDarkMat, doorX - 0.48 + q * 0.16, landY + 1.05,
-        frontZ + frontDir * 0.32, 0.026, 2.04, 0.026);
+    /* ---- first floor: a proper wall across the bay, with the turning door in the middle.
+     * The door's cill sits exactly on the landing's floor level. */
+    const f1y = plinthH + floorH;
+    mass(renderUp, stairX, f1y + floorH / 2, wallZ, bayW - 0.05, floorH, 0.14);
+    mass(brickA, stairX, f1y + 0.52, frontZ + frontDir * 0.10, bayW - 0.05, 1.04, 0.12);
+    // the door, in a rendered reveal, centred on the flight
+    mass(renderUp, stairX, f1y + 1.20, frontZ + frontDir * 0.14, 1.86, 2.44, 0.26);
+    mass(doorMat, stairX, f1y + 1.08, frontZ + frontDir * 0.26, 1.24, 2.12, 0.07);
+    for (let q = 0; q < 9; q++) {
+      box(steelDarkMat, stairX - 0.52 + q * 0.13, f1y + 1.08,
+        frontZ + frontDir * 0.31, 0.024, 2.06, 0.024);
     }
-    box(renderUp, doorX, landY + 2.50, frontZ + frontDir * 0.18, 1.96, 0.13, 0.34);
+    box(steelDarkMat, stairX, f1y + 1.08, frontZ + frontDir * 0.31, 1.20, 0.035, 0.035);
+    box(renderUp, stairX, f1y + 2.50, frontZ + frontDir * 0.16, 2.06, 0.14, 0.34);
+    // a small high window either side of the door, so the storey is not a blank band
+    for (const sgn of [-1, 1]) {
+      box(glassMat, stairX + sgn * 1.02, f1y + 1.85, frontZ + frontDir * 0.16, 0.30, 0.85, 0.05);
+    }
   }
 
   // ---- steel handrails up both sides of the flight (thin bright tubes, two rails)
