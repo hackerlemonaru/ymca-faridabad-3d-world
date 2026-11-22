@@ -284,6 +284,10 @@ def main() -> None:
                 print("PROBE", x, z, json.dumps(hits), flush=True)
             p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
+            # Is the shadow map EVER drawn? Unfreeze it, render twice, and look again.
+            p.evaluate("() => { const w = window.__ymcaWorld; w.shadowFreeze(false); }")
+            p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})
+            print("SHADOWAUDIT-live", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
             for ndc in [(-0.35, -0.55), (0.0, -0.6), (0.3, -0.45), (-0.1, -0.2)]:
                 hits = p.evaluate("([a, b]) => window.__ymcaWorld.probeScreen(a, b)", list(ndc))
                 print("SCREEN", ndc, json.dumps(hits), flush=True)
