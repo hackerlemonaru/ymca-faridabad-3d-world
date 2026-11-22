@@ -184,7 +184,7 @@ export class VegetationLibrary {
     const clumps = species === 'palm' ? 9 : 8 + Math.floor(this.rand(seed * 1.7) * 4);
     const Z = new THREE.Vector3(0, 0, 1);
     const tint = new THREE.Color();
-    const cardsPerClump = species === 'palm' ? 12 : 22;
+    const cardsPerClump = species === 'palm' ? 14 : 24;
 
     for (let c = 0; c < clumps; c++) {
       // clump centre: random angle, radius biased to the outside, vertical spread wide
@@ -208,19 +208,36 @@ export class VegetationLibrary {
         // ficus its ragged underside
         if (dir.y < -0.35) dir.y *= 1.25;
 
-        const shell = 0.55 + 0.45 * this.rand(c * 13 + i * 2.9 + seed);
+        // Cards sit through the clump volume, not on a thin shell. On the shell they all
+        // presented edge-on to a camera looking down, which is why the crowns read as a
+        // handful of loose ribbons from the air instead of a mass of leaves.
+        const shell = 0.42 + 0.5 * this.rand(c * 13 + i * 2.9 + seed);
         const pos = new THREE.Vector3(
           ccx + dir.x * cR * profile.spread * shell,
           ccy + dir.y * cR * profile.height * 0.78 * shell,
           ccz + dir.z * cR * profile.spread * shell
         );
 
-        const q = new THREE.Quaternion().setFromUnitVectors(Z, dir.clone().normalize());
+        /* RANDOM CARD ORIENTATION, WEAKLY BIASED OUTWARD.
+         *
+         * A card whose normal is exactly the direction it was pushed along is only visible
+         * from straight outside — from any other angle it is an edge, i.e. a gap. Mixing the
+         * outward direction with a random one keeps a slight outward tendency while making
+         * every card face a different way, so the crown stays opaque from above, from the
+         * side and from below. */
+        const rnd = new THREE.Vector3(
+          this.rand(c * 41 + i * 9.7 + seed) - 0.5,
+          this.rand(c * 43 + i * 11.3 + seed) - 0.5,
+          this.rand(c * 47 + i * 13.9 + seed) - 0.5
+        );
+        const facing = dir.clone().normalize().multiplyScalar(0.55).add(rnd.multiplyScalar(0.9));
+        if (facing.lengthSq() < 1e-6) facing.set(0, 1, 0);
+        const q = new THREE.Quaternion().setFromUnitVectors(Z, facing.normalize());
         q.multiply(
           new THREE.Quaternion().setFromAxisAngle(Z, this.rand(c * 11 + i * 5.5 + seed) * Math.PI * 2)
         );
 
-        const size = 1.6 * (0.72 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
+        const size = 1.45 * (0.72 + 0.6 * this.rand(c * 19 + i * 4.1 + seed));
         const plane = new THREE.PlaneGeometry(1, 1, 1, 1);
         plane.applyMatrix4(
           new THREE.Matrix4().compose(
@@ -241,8 +258,10 @@ export class VegetationLibrary {
           1
         );
         const jitter = (this.rand(c * 23 + i * 6.3 + seed) - 0.5) * profile.variance * 3.4;
-        const lum = 0.55 + hFrac * 0.62 + jitter;
-        tint.setRGB(lum, lum * (1 + jitter * 0.55), lum * 0.93);
+        // Deeper shade under the crown and a warmer highlight on top: a canopy lit evenly
+        // from every side is the other half of the "painted green blob" look.
+        const lum = 0.44 + hFrac * 0.78 + jitter;
+        tint.setRGB(lum * 1.04, lum * (1 + jitter * 0.55), lum * 0.88);
         const colors = new Float32Array(4 * 3);
         for (let v = 0; v < 4; v++) {
           colors[v * 3] = tint.r;

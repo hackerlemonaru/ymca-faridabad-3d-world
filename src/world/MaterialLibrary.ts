@@ -256,11 +256,14 @@ export class MaterialLibrary {
        * came out far more saturated and lighter than either input. The albedo is therefore
        * pulled down and desaturated, and the anti-tiling pass carries a little more dust so
        * the surface breaks up at aerial distance instead of reading as one painted field. */
-      color: 0x4e5b39,
-      roughness: 0.97,
+      // Two more notches down and one toward olive-grey: even at 0x4e5b39 the lawn still
+      // came out at roughly S0.6 V0.55 in the aerial, which is sports-turf green, not the
+      // dull dusty H85 S0.44 V0.31 of the walkthrough stills.
+      color: 0x3f4a31,
+      roughness: 0.98,
       metalness: 0.0
     });
-    this.applyAntiTilingGroundShader(this.grassLawn, 0.42, 0.11, 0x6d6549, 0.55);
+    this.applyAntiTilingGroundShader(this.grassLawn, 0.52, 0.16, 0x6d6549, 0.62);
 
     // Watered Lush University Sports Ground Pitch (B01)
     const pitchDiff = this.loadTex('game-assets/textures_hdri/aerial_grass_rock_diff_1k.jpg', 1, 1, true);
