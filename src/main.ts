@@ -330,7 +330,10 @@ async function bootstrap() {
     { renderer, postFx, sun: sunLight },
     QPARAM === 'fast' || QPARAM === 'balanced' || QPARAM === 'high'
       ? (QPARAM as 'fast' | 'balanced' | 'high')
-      : 'high'
+      : 'high',
+    // A capture that asked for a specific DPR keeps it: the governor must not silently
+    // re-render a 2x review capture at 1x, which is how a blurry build passed review.
+    CAPTURE ? (CAPTURE_DPR > 0 ? CAPTURE_DPR : 1) : null
   );
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

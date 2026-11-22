@@ -84,8 +84,12 @@ export class AdaptiveQuality {
 
   private deps: Deps;
 
-  constructor(deps: Deps, start: QualityTier = 'high') {
+  /** When set, the pixel ratio is pinned to this instead of being derived from the tier. */
+  private fixedDpr: number | null = null;
+
+  constructor(deps: Deps, start: QualityTier = 'high', fixedDpr: number | null = null) {
     this.deps = deps;
+    this.fixedDpr = fixedDpr;
     this.apply(start);
   }
 
@@ -171,7 +175,7 @@ export class AdaptiveQuality {
     // ratio below 1 will take effect.
     // Exactly the pre-optimisation rule on the top tier: min(devicePixelRatio, 2). Balanced
     // and fast are smaller, but neither goes below the native 1.0.
-    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]));
+    const dpr = this.fixedDpr ?? Math.max(1, Math.min(window.devicePixelRatio || 1, DPR_CAP[tier]));
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
 
