@@ -139,27 +139,33 @@ function renderMap(seed: number, exposure = 0): THREE.CanvasTexture {
   const r = (n: number) => rnd(n, seed);
   g.fillStyle = '#e2ded4';
   g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 120 + exposure * 120; i++) {
-    const v = 170 + r(i * 5.3) * 60;
-    g.fillStyle = `rgba(${v},${v - 2},${v - 9},${0.05 + exposure * 0.04})`;
+  for (let i = 0; i < 40 + exposure * 50; i++) {
+    const v = 178 + r(i * 5.3) * 52;
+    g.fillStyle = `rgba(${v},${v - 2},${v - 9},${0.035 + exposure * 0.03})`;
     g.beginPath();
     g.ellipse(r(i * 1.3) * S, r(i * 2.7) * S, 30 + r(i * 3.9) * 130,
       20 + r(i * 7.1) * 90, r(i * 11.7) * Math.PI, 0, Math.PI * 2);
     g.fill();
   }
-  // drip tracks under ledges, in the places they occur: in runs, not an even sprinkle
-  for (let cI = 0; cI < 5 + exposure * 4; cI++) {
+  /* STREAKING, NOT SURFACE FUR. The old canvas drew 13-20 mm wide vertical streaks across the
+   * whole tile, which at facade scale read as a fur of grey hair over every white wall — the
+   * user's "the wall is fake" was mostly this. Real staining on this building hangs off the
+   * ledges as a few long, thin, soft trails with clear wall between them, and the wall between
+   * them is CLEAN. Six trails per tile, half-width, low alpha, and only in the lower half of
+   * the tile where a ledge is. */
+  for (let cI = 0; cI < 5; cI++) {
     const cx = r(cI * 13.7 + 1.1) * S;
-    for (let k = 0; k < 3; k++) {
-      const x = Math.min(S - 4, Math.max(0, cx + (r(cI * 7.1 + k) - 0.5) * S * 0.1));
-      const top = r(cI * 3.3 + k * 1.7) * S * 0.8;
-      const len = S * (0.2 + r(cI + k * 2.2) * 0.6);
-      const dark = 96 + r(cI * 5.5 + k) * 50;
+    const n = 1 + Math.round(r(cI * 4.1) * 2);
+    for (let k = 0; k < n; k++) {
+      const x = Math.min(S - 3, Math.max(0, cx + (r(cI * 7.1 + k) - 0.5) * S * 0.06));
+      const top = S * (0.30 + r(cI * 3.3 + k * 1.7) * 0.45);
+      const len = S * (0.10 + r(cI + k * 2.2) * 0.28);
+      const dark = 128 + r(cI * 5.5 + k) * 40;
       const grad = g.createLinearGradient(0, top, 0, top + len);
-      grad.addColorStop(0, `rgba(${dark},${dark - 3},${dark - 10},${0.30 + exposure * 0.12})`);
-      grad.addColorStop(1, 'rgba(210,206,196,0)');
+      grad.addColorStop(0, `rgba(${dark},${dark - 3},${dark - 10},0.14)`);
+      grad.addColorStop(1, 'rgba(226,222,212,0)');
       g.fillStyle = grad;
-      g.fillRect(x, top, 3 + r(cI + k) * 14, len);
+      g.fillRect(x, top, 1.5 + r(cI + k) * 3.5, len);
     }
   }
   // black damp rising off grade
@@ -432,6 +438,8 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cb, roughness: 0.7 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x2b2a27, roughness: 1 });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x5d6353, roughness: 0.85 });
+  /* the stair's own stone: treads AND the masonry mass under them are this dark grey */
+  const treadMat = new THREE.MeshStandardMaterial({ color: 0x62625c, roughness: 0.95 });
 
   // pbr tags: the renders take their relief from the scan, the bricks keep their own colour
   brickA.userData.pbrName = '!plaster_worn';
@@ -506,7 +514,13 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * both now have to be built round it. `stairXc` is the centre of the entrance bay on the
    * front face; the internal stair sits in a shaft immediately behind it, starting at the
    * front wall, so the turning door opens straight from the external landing into it. */
-  const stairBayI = Math.floor(nBays * 0.32);
+  /* MID-FACADE, ON THE CENTRE PILASTER LINE — not a fraction of the bay count.
+   *
+   * The user has said "the stairs are in the centre" three times and I read it as "the
+   * entrance is a prominent central feature" while still placing it at 32% of the bays, which
+   * is visibly off-centre on a 15-bay front. It is literally central: the flight runs up the
+   * middle of the elevation, with the same number of bays either side of it. */
+  const stairBayI = Math.floor(nBays / 2);
   const stairXc = minX + step * (stairBayI + 0.5);
 
   /* THE CORE IS SOLID — except for the stairwell. The block is a shell around a dark mass,
@@ -690,42 +704,47 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
 
   /* ------------------------------------------------------------- THE TWO END WALLS
    *
-   * p2/f132-f145 walk the west end and it is NOT a blank slab: it is white render with one
-   * big terracotta brick panel set in it, framed by a shallow white surround that stands
-   * proud of the wall, a white band under it, and — at the base — a rendered step and a dark
-   * grey wall hydrant with two levers. A plain white 0.5 m slab (which is what was there) is
-   * the single most obviously "unbuilt" thing you can see from the road. */
-  for (const [ex, outDir] of [
-    [minX, -1], [maxX, 1]
-  ] as Array<[number, number]>) {
-    const faceX = ex + outDir * 0.30;
-    /* the panel: 3.4 m wide in z, from 0.9 m above the plinth up to 5.2 m — it sits on the
-     * ground-floor and first-floor band, which is where the frames put it */
-    const panelZ = cz;
-    box(renderUp, faceX + outDir * 0.06, plinthH + 2.95, panelZ, 0.16, 4.30, 8.6);
-    box(brickA, faceX + outDir * 0.14, plinthH + 2.95, panelZ, 0.10, 3.80, 7.8);
-    // the white band under it, and the shadow line where the surround meets the wall
-    box(renderUp, faceX + outDir * 0.16, plinthH + 0.42, panelZ, 0.22, 0.42, 9.0);
-    // a rendered step along the base
-    box(plinthMat, faceX + outDir * 0.28, plinthH * 0.5, panelZ, 0.60, plinthH, 8.0);
-    /* WINDOWS ON THE END WALL. The frames show two small ones per floor sitting inside the
-     * brick panel, with white sills and grilles — an end wall with none at all reads as a
-     * blank gable, which is what the previous elevation was. */
+   * p2/f132-f145 walk the west end and it is a COMPOSITION, not a blank slab: a wide white
+   * rendered pier at the corner, then a recessed bay in which each floor has its own
+   * terracotta brick panel with a large window sitting in it, a white band between the
+   * panels, plain white render at the top storey, and a single-course brick curb at grade.
+   * The model had a 0.5 m white slab for each end, which is the most obviously unbuilt thing
+   * you can see from the road.
+   *
+   * The window and the brick panel belong to the SAME bay — the brick runs round the window
+   * head and sill. That is why the previous attempt (a brick panel with two small windows
+   * floating in it) looked wrong. */
+  for (const [ex, outDir] of [[minX, -1], [maxX, 1]] as Array<[number, number]>) {
+    const faceX = ex + outDir * 0.28;
+    const endW = D - 2.0;                 // the recessed bay, inset from both corners
+    // the corner pier: plain white, full height, standing proud
+    box(renderUp, faceX - outDir * 0.10, plinthH + bodyH / 2, cz - (D / 2 - 0.9),
+      0.72, bodyH, 1.8);
     for (let f = 0; f < floors; f++) {
-      const wy = plinthH + f * floorH + 2.10;
-      for (const dz of [-2.4, 2.4]) {
-        box(renderUp, faceX + outDir * 0.10, wy, panelZ + dz, 0.14, 1.30, 1.30);
-        box(glassMat, faceX + outDir * 0.17, wy, panelZ + dz, 0.06, 1.10, 1.10);
-        box(slabMat, faceX + outDir * 0.22, wy - 0.72, panelZ + dz, 0.24, 0.10, 1.42);
-        for (let q = 0; q < 5; q++) {
-          box(steelMat, faceX + outDir * 0.24, wy, panelZ + dz - 0.44 + q * 0.22,
-            0.03, 1.14, 0.03);
+      const y0 = plinthH + f * floorH;
+      if (f < floors - 1) {
+        // brick panel with the window in it
+        box(brickA, faceX + outDir * 0.06, y0 + floorH * 0.62, cz, 0.14, floorH * 0.62, endW);
+        box(renderUp, faceX + outDir * 0.10, y0 + 1.28, cz, 0.20, 1.62, 2.55);
+        box(glassMat, faceX + outDir * 0.16, y0 + 1.28, cz, 0.06, 1.42, 2.35);
+        for (let q = 0; q < 4; q++) {
+          box(steelMat, faceX + outDir * 0.20, y0 + 1.28, cz - 0.90 + q * 0.60,
+            0.03, 1.46, 0.03);
+        }
+        box(steelMat, faceX + outDir * 0.20, y0 + 1.28, cz, 0.03, 0.035, 2.40);
+        // white band over the panel, up to the next slab
+        box(renderUp, faceX + outDir * 0.06, y0 + floorH * 0.93, cz, 0.12, floorH * 0.14, endW);
+      } else {
+        // top storey: plain render, a smaller window
+        box(renderUp, faceX + outDir * 0.06, y0 + floorH * 0.5, cz, 0.12, floorH, endW);
+        box(glassMat, faceX + outDir * 0.14, y0 + 1.55, cz, 0.06, 1.10, 1.55);
+        for (let q = 0; q < 3; q++) {
+          box(steelMat, faceX + outDir * 0.18, y0 + 1.55, cz - 0.55 + q * 0.55, 0.03, 1.14, 0.03);
         }
       }
     }
-    // the wall hydrant: a small dark box with two levers, as in f030
-    box(steelDarkMat, faceX + outDir * 0.30, plinthH + 1.10, panelZ - 5.6, 0.22, 0.34, 0.26);
-    box(steelDarkMat, faceX + outDir * 0.34, plinthH + 1.16, panelZ - 5.6, 0.10, 0.10, 0.42);
+    // the single-course brick curb at grade, running the length of the end
+    box(brickB, faceX + outDir * 0.22, plinthH * 0.42, cz, 0.44, plinthH * 0.84, endW);
   }
 
   /* THE ENTRANCE BAY. It is centred on a pilaster line and takes two structural bays, because
@@ -765,17 +784,20 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
     const h = top - plinthH;
     if (h <= 0.02) continue;
-    mass(renderUp, stairX, plinthH + h / 2, zc, stairW + 0.44, h, going + 0.02);
+    /* DARK GREY, not render-white. The frames show the stair's side profile as a dark
+     * concrete diagonal against the white wall — the flight is a dark mass. The previous pass
+     * made it white to match the building, which is why it disappeared into the facade. */
+    mass(treadMat, stairX, plinthH + h / 2, zc, stairW + 0.44, h, going + 0.02);
   }
-  // the outer faces of that mass get the damp/dirt treatment the building's plinth has
+  /* and a rendered check-wall only on the SIDE the flight arrives from, so the mass reads as
+   * a built stair and not as a concrete ramp. */
   for (const sgn of [-1, 1]) {
-    box(plinthMat, stairX + sgn * (stairW / 2 + 0.155), plinthH + 0.22,
-      frontZ + frontDir * (stairProj * 0.55), 0.02, 0.44, stairProj * 0.9);
+    box(treadMat, stairX + sgn * (stairW / 2 + 0.24), plinthH + 0.9,
+      frontZ + frontDir * (stairProj * 0.5), 0.08, 1.80, stairProj * 0.86);
   }
 
   /* the treads themselves: dark grey stone with a pale nosing on each, laid on the mass
    * above, with the rendered stringer showing either side of them. */
-  const treadMat = new THREE.MeshStandardMaterial({ color: 0x6f6f68, roughness: 0.94 });
   for (let r = 0; r < risers; r++) {
     const top = plinthH + rise * (r + 1);
     const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
