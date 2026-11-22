@@ -237,7 +237,11 @@ function buildWindow(
   put(unitBox(m.slabBand), 0, h / 2 + 0.16, 0.15, [w + 0.6, 0.18, 0.30]);
   put(unitBox(m.slabBand), 0, h / 2 + 0.06, 0.14, [w + 0.5, 0.10, 0.26]);
 
-  // tubular grating: outer frame, then vertical bars, then a mid rail
+  /* The grille is a light open frame on brackets, NOT a mesh wall. Modelled as a full grid
+   * (18 bars each way at 0.18 m centres, which is what the previous pass effectively built)
+   * it rendered as a solid grey panel and every window on the building read as a barred cell
+   * — from a distance that is what turned the facade into a penal institution. The frames
+   * have about 14 verticals over the full width, one mid rail, and daylight through them. */
   const gw = w + 0.12;
   const gh = h + 0.12;
   for (const [u, dy, ww, hh] of [
@@ -248,14 +252,14 @@ function buildWindow(
   ] as Array<[number, number, number, number]>) {
     put(unitBox(m.steel), u, dy, 0.20, [ww, hh, 0.05]);
   }
-  const bars = Math.max(8, Math.round(w / 0.18));
+  const bars = Math.max(7, Math.round(w / 0.19));
   for (let i = 0; i < bars; i++) {
     const u = -gw / 2 + (gw * (i + 0.5)) / bars;
     put(unitBox(m.steel), u, 0, 0.20, [0.022, gh - 0.06, 0.022]);
   }
   // mid rail and two horizontals: the frames show a rail at sill-third and near the head
-  for (const dy of [h * 0.06, h * 0.40]) {
-    put(unitBox(m.steel), 0, dy, 0.205, [gw - 0.06, 0.03, 0.03]);
+  for (const dy of [h * 0.10]) {
+    put(unitBox(m.steel), 0, dy, 0.205, [gw - 0.06, 0.035, 0.035]);
   }
 }
 
@@ -495,8 +499,8 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * the slab, and the wall above it is WHITE. The previous proportions (sill 1.20, window
    * 1.30 high, brick above the head as well) turned the elevation into a grid of brick tiles
    * with windows punched in it, which is not what the building looks like. */
-  const winW = 2.40;
-  const winH = 1.70;
+  const winW = 2.45;
+  const winH = 1.62;
 
   /* THE STAIR'S POSITION. It has to be known before the core and the slabs are cast, because
    * both now have to be built round it. `stairXc` is the centre of the entrance bay on the
@@ -560,7 +564,7 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
    * Every band is drawn as: brick spandrel, window row, white slab band, pilaster. */
   for (let f = 0; f < floors; f++) {
     const y0 = plinthH + f * floorH;
-    const sillY = y0 + (f === 0 ? 1.00 : 0.98);
+    const sillY = y0 + (f === 0 ? 1.00 : 0.96);
     const winMid = sillY + winH / 2;
 
     // ---- slab band under this floor (the heavy white line between storeys)
@@ -623,12 +627,13 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
         const spandrelH = sillY - y0;
         const above = y0 + floorH - (sillY + winH);
         if (f === 0) {
-          /* GROUND FLOOR IS RENDERED, NOT BRICK. f012 and f037 both show it that way: a white
-           * wall with a single dark brick band under each sill, no brick above. Getting this
-           * the same as the upper floors made the whole block read as a brick box. */
-          mass(renderLo, bx, y0 + floorH / 2, frontZ + frontDir * 0.05, step - 0.05, floorH, 0.10);
-          mass(i % 3 === 1 ? brickB : brickA, bx, y0 + 0.62 / 2, frontZ + frontDir * 0.07,
-            step - 0.06, 0.62, 0.13);
+          /* GROUND FLOOR: rendered piers with a brick band under the sill and a rendered band
+           * over the head, exactly like the upper floors — f012 and f166 show the same
+           * three-part rhythm on every floor. The only difference at ground level is the
+           * deeper recess and the heavier grille. */
+          mass(renderLo, bx, y0 + floorH / 2, frontZ + frontDir * 0.04, step - 0.05, floorH, 0.09);
+          mass(i % 3 === 1 ? brickB : brickA, bx, y0 + spandrelH / 2, frontZ + frontDir * 0.08,
+            step - 0.06, spandrelH, 0.14);
         } else {
           // upper floors: ONE brick band from the slab up to the sill, and WHITE above the
           // window head. That single change is what stops the elevation reading as tiling.
@@ -705,31 +710,40 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
   const landingW = entW;                        // the landing spans the whole entrance bay
   const landingD = 2.4;                         // it projects 2.4 m clear of the wall
 
-  /* The flight is OPEN at the sides — p1/f030 and p2/f090 both look straight past it, between
-   * thin steel rails, to the trees behind. A 1.24 m rendered cheek on each side (which is what
-   * the previous pass built) hid the treads and made the whole entrance a white wedge. What it
-   * does have is a low upstand curb, 0.22 m, following the flight. */
-  for (const sgn of [-1, 1]) {
-    const cheekX = stairX + sgn * (stairW / 2 + 0.06);
-    for (let r = 0; r < risers; r += 1) {
-      const top = plinthH + rise * (r + 1);
-      const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
-      box(renderUp, cheekX, top - 0.05, zc, 0.12, 0.30, going + 0.02);
-    }
-  }
-  // ---- the flight: dark grey treads with a pale nosing on each, in a light trough
-  /* Dark grey, not black. Under the landing's shadow at 0x4a4a46 the whole flight rendered as
-   * a solid black wedge with no treads visible in it, which is the opposite of the frames —
-   * there the treads are clearly separate, with pale nosings catching the light. */
-  const treadMat = new THREE.MeshStandardMaterial({ color: 0x74746c, roughness: 0.94 });
-  mass(treadMat, stairX, plinthH + 0.03, frontZ + frontDir * (stairProj / 2),
-    stairW + 0.16, 0.06, stairProj);
+  /* THE FLIGHT STANDS ON SOLID MASONRY — this is the thing that was most wrong.
+   *
+   * It is not a steel-and-open-riser fire escape: it is a built stair, rendered on its
+   * outside face in the same white as the building, carried on a solid mass that runs from
+   * the forecourt up under the treads. There is no space under it, no legs, no shadow gap —
+   * in p1/f012, p1/f030 and p2/f090 the side of the stair is a continuous wall. The previous
+   * passes built an open trough on pillars and then, worse, a white cheek slab: both read as
+   * a fire escape bolted to the facade.
+   *
+   * Cast as a stringer of stepped blocks: each riser gets a block from the ground (or from
+   * the step below) up to its tread, so the profile follows the flight exactly and the mass
+   * is continuous. */
   for (let r = 0; r < risers; r++) {
     const top = plinthH + rise * (r + 1);
     const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
-    mass(treadMat, stairX, top - rise / 2, zc, stairW, rise, going + 0.02);
+    const h = top - plinthH;
+    if (h <= 0.02) continue;
+    mass(renderUp, stairX, plinthH + h / 2, zc, stairW + 0.30, h, going + 0.02);
+  }
+  // the outer faces of that mass get the damp/dirt treatment the building's plinth has
+  for (const sgn of [-1, 1]) {
+    box(plinthMat, stairX + sgn * (stairW / 2 + 0.155), plinthH + 0.22,
+      frontZ + frontDir * (stairProj * 0.55), 0.02, 0.44, stairProj * 0.9);
+  }
+
+  /* the treads themselves: dark grey stone with a pale nosing on each, laid on the mass
+   * above, with the rendered stringer showing either side of them. */
+  const treadMat = new THREE.MeshStandardMaterial({ color: 0x6f6f68, roughness: 0.94 });
+  for (let r = 0; r < risers; r++) {
+    const top = plinthH + rise * (r + 1);
+    const zc = frontZ + frontDir * (stairProj - going * (r + 0.5));
+    mass(treadMat, stairX, top - rise / 2 + 0.01, zc, stairW, rise * 0.85, going + 0.02);
     // pale nosing strip, which is what makes the flight read as separate treads in the frames
-    box(renderUp, stairX, top - 0.018, zc + frontDir * going * 0.42, stairW - 0.04, 0.036, 0.055);
+    box(renderUp, stairX, top - 0.012, zc + frontDir * going * 0.44, stairW - 0.02, 0.03, 0.06);
   }
 
   /* ---- THE FIRST-FLOOR LANDING.
