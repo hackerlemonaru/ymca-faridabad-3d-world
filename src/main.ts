@@ -213,6 +213,14 @@ async function bootstrap() {
    * contact shadow onto the ground. `normalBias` is in world units along the surface
    * normal, so it kills the acne without moving the shadow: tiny depth bias, real
    * normal bias, and a soft PCF kernel so the edge reads as penumbra rather than a step. */
+  /* SHADE HAS TO LOOK LIKE SHADE.
+   *
+   * A directional light's `shadow.intensity` is how much of the light a shadowed fragment
+   * loses: the default 1.0 makes shade pure unlit surface, which in a scene lit by sun + HDRI
+   * + hemisphere reads as a heavy black blob with no light in it at all — the "hanging dark
+   * shadow" look. Real outdoor shade keeps ~35% of the sun through skylight and bounced
+   * light, so the contact is visible without the patch going to mud. */
+  sunLight.shadow.intensity = 0.66;
   sunLight.shadow.bias = -0.00005;
   sunLight.shadow.normalBias = 0.14;
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
@@ -508,7 +516,8 @@ async function bootstrap() {
        * every shadow, drags them across the ground toward the camera, and gives the warm
        * raking light the reference footage has at that hour. */
       sunLight.color.setHex(0xffeed2);
-      sunLight.intensity = 3.15;
+      sunLight.intensity = 2.9;
+      sunLight.shadow.intensity = 0.66;
       sky.set({
         sunDir: sunDir.set(-150, 150, 120).normalize(),
         daylight: 1,
