@@ -335,18 +335,6 @@ def main() -> None:
             open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
             print("MAPREADY", p.evaluate("() => window.__ymcaWorld.mapReady()"), flush=True)
-            # AO OFF: the dark blobs sit under the trees and move with nothing, which is also
-            # what a badly-scaled ambient occlusion pass looks like. N8AO at intensity 1.35
-            # with a 1.6 m radius multiplies a whole canopy footprint by the occlusion of the
-            # foliage above it.
-            print("AOOFF", p.evaluate("() => window.__ymcaWorld.ao(false)"), flush=True)
-            print("DECALS", p.evaluate("() => window.__ymcaWorld.decals(false)"), flush=True)
-            shot_n = {"pos": [-84, 19, 30], "look": [-84, 6, 110], "fov": 68, "tod": "afternoon"}
-            p.evaluate(RENDER, shot_n)
-            r_nod = p.evaluate(RENDER, shot_n)
-            open(os.path.join(OUT, "scan-nodecals.png"), "wb").write(base64.b64decode(r_nod["png"].split(",", 1)[1]))
-            p.evaluate("() => window.__ymcaWorld.decals(true)")
-            print("NODECALS saved", flush=True)
             print("FOLIAGE", json.dumps(p.evaluate("() => window.__ymcaWorld.foliageAudit()")), flush=True)
             print("BUILDID", p.evaluate("() => document.getElementById('build-stamp')?.textContent || '?'"), flush=True)
             print("HASSKY", p.evaluate("() => !!window.scene?.getObjectByName?.('procedural-sky') || !!document.getElementById('three-canvas')"), flush=True)
