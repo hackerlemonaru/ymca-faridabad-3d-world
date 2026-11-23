@@ -348,7 +348,8 @@ def main() -> None:
                     continue
                 if sun:
                     p.evaluate("(s) => window.__ymcaWorld.setSun(s[0], s[1], s[2])", list(sun))
-                p.evaluate(RENDER, ab_cam)
+                # ONE render call, not two: each returns a full-resolution PNG, and a second
+                # discarded 4K readback is what took the context out of memory.
                 rr = p.evaluate(RENDER, ab_cam)
                 open(os.path.join(OUT, "sunab-" + tag + ".png"), "wb").write(
                     base64.b64decode(rr["png"].split(",", 1)[1]))
