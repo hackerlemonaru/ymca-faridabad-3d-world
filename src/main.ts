@@ -236,13 +236,27 @@ async function bootstrap() {
   scene.add(sunRig);
   scene.add(sunLight.target);
   sunRig.add(sunLight);
-  const followSun = () => {
-    const step = 0.2;
+  /* THE MAP MUST BE REDRAWN WHENEVER THE BOX MOVES.
+   *
+   * A frozen shadow map is only valid for the frustum it was rendered with. Sliding the
+   * shadow camera without redrawing leaves every lookup sampling a map of somewhere else,
+   * which puts shadows at an angle nothing in the frame could have cast — the "floating"
+   * look again, this time with the map working perfectly. So a move dirties the map, and a
+   * stationary camera costs nothing. 1 m steps keep it cheap while flying.
+   */
+  let sunRigX = Number.NaN;
+  let sunRigZ = Number.NaN;
+  const followSun = (): boolean => {
+    const step = 1;
     const x = Math.round(camera.position.x / step) * step;
     const z = Math.round(camera.position.z / step) * step;
+    if (x === sunRigX && z === sunRigZ) return false;
+    sunRigX = x;
+    sunRigZ = z;
     sunRig.position.set(x, 0, z);
     sunLight.target.position.set(x, 0, z);
     sunLight.target.updateMatrixWorld();
+    return true;
   };
 
 
@@ -1185,7 +1199,10 @@ async function bootstrap() {
     if (HOLD) return;
 
     player.update(dt);
-    followSun();
+    if (followSun()) {
+      renderer.shadowMap.needsUpdate = true;
+      sunLight.shadow.needsUpdate = true;
+    }
     props.update(dt);
     destruction.update(dt);
 
