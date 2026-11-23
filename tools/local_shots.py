@@ -198,6 +198,9 @@ RENDER = """(s) => {
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
   // Match the lighting of the frame being compared: the game's own afternoon preset.
   if (s.tod && w.setTimeOfDay) { w.setTimeOfDay(s.tod); if (w.thawShadows) { w.thawShadows(); w.thawShadows(); } }
+  // AFTER the preset, never before: applyTimePreset writes sunLight.position itself, so a
+  // sun moved before it is silently moved back and the A/B compares two identical frames.
+  if (s.sun && w.setSun) { w.setSun(s.sun[0], s.sun[1], s.sun[2]); if (w.thawShadows) w.thawShadows(); }
   cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
   cam.lookAt(s.look[0], s.look[1], s.look[2]);
   cam.updateMatrixWorld(true);
@@ -339,6 +342,7 @@ def main() -> None:
             # baked into the ground, a decal or an AO term, it does not. Same camera, same
             # tonemapping, two sun positions, one diff.
             ab_cam = {"pos": [-84, 19, 30], "look": [-84, 6, 30], "fov": 74, "tod": "afternoon"}
+            ab_cam = dict(ab_cam)
             # ONE FRAME PER RUN. Three 3600x2080 composer renders in a single page is over
             # this GPU's device memory (GL_OUT_OF_MEMORY, then a lost context and a
             # zero-width drawing buffer), so the A/B is driven by SHOT_AB instead.
@@ -354,7 +358,6 @@ def main() -> None:
                 open(os.path.join(OUT, "sunab-" + tag + ".png"), "wb").write(
                     base64.b64decode(rr["png"].split(",", 1)[1]))
                 print("SUNFAB", tag, flush=True)
-            p.evaluate("() => window.__ymcaWorld.setSun(-150, 150, 120)")
             shot0 = {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"}
             r0 = p.evaluate(RENDER, shot0)
             open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))
