@@ -334,6 +334,20 @@ def main() -> None:
             for x, z in pts:
                 hits = p.evaluate("([x, z]) => window.__ymcaWorld.probe(x, z)", [x, z])
                 print("PROBE", x, z, json.dumps(hits), flush=True)
+            # SUN-MOVED A/B. The user's complaint is dark ground blobs with no caster in
+            # frame. If a blob is a real cast shadow it moves when the sun moves; if it is
+            # baked into the ground, a decal or an AO term, it does not. Same camera, same
+            # tonemapping, two sun positions, one diff.
+            ab_cam = {"pos": [-84, 19, 30], "look": [-84, 6, 30], "fov": 74, "tod": "afternoon"}
+            for tag, sun in (("sunA", None), ("sunB", (-60, 240, 170)), ("sunC", (-210, 150, -40))):
+                if sun:
+                    p.evaluate("(s) => window.__ymcaWorld.setSun(s[0], s[1], s[2])", list(sun))
+                p.evaluate(RENDER, ab_cam)
+                rr = p.evaluate(RENDER, ab_cam)
+                open(os.path.join(OUT, "sunab-" + tag + ".png"), "wb").write(
+                    base64.b64decode(rr["png"].split(",", 1)[1]))
+                print("SUNFAB", tag, flush=True)
+            p.evaluate("() => window.__ymcaWorld.setSun(-150, 150, 120)")
             shot0 = {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"}
             r0 = p.evaluate(RENDER, shot0)
             open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))

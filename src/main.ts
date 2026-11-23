@@ -969,6 +969,17 @@ async function bootstrap() {
       applyTimePreset(p);
       renderer.toneMappingExposure = EXPOSURE;
     },
+    /* MOVE THE SUN BY HAND. The afternoon preset fixes the sun, so an A/B of "is this dark
+     * patch a cast shadow" has to come from changing the light itself: raise the sun and a
+     * real cast shadow shrinks toward its caster, while anything baked, decalled or
+     * AO-driven stays exactly where it was. Two frames, one diff, no guessing. */
+    setSun: (x: number, y: number, z: number) => {
+      sunLight.position.set(x, y, z);
+      sunRigX = Number.NaN;
+      sunRigZ = Number.NaN;
+      renderer.shadowMap.needsUpdate = true;
+      return sunLight.position.toArray();
+    },
     thawShadows: () => {
       thawShadows();
       renderer.shadowMap.needsUpdate = true;
