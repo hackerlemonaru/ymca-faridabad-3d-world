@@ -839,6 +839,23 @@ async function bootstrap() {
     /** Right now, before anything else runs, is there an allocated shadow map? If the boot
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
+    /** What does the shadow pass actually see of the forest? */
+    foliageAudit: () => {
+      const rows: string[] = [];
+      scene.traverse((o) => {
+        const m = o as unknown as THREE.InstancedMesh;
+        if (!m.isInstancedMesh) return;
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (!mat || !(mat as unknown as { alphaTest: number }).alphaTest) return;
+        rows.push(
+          `count=${m.count} cast=${m.castShadow} vis=${m.visible} cull=${m.frustumCulled}` +
+          ` alphaTest=${mat.alphaTest} side=${mat.side} map=${!!mat.map}` +
+          ` uv=${!!m.geometry.attributes.uv} depth=${!!m.customDepthMaterial}` +
+          ` parent=${(m.parent as THREE.Object3D)?.type} layers=${m.layers.mask}`
+        );
+      });
+      return rows.slice(0, 3).concat([`total=${rows.length}`]);
+    },
     /** Put a 30 m slab in the air above the lawn and see whether anything lands under it.
      *  If this casts and the trees do not, the map is fine and the foliage depth pass is
      *  the problem; if it casts nothing, the map itself is empty. */
