@@ -221,7 +221,7 @@ async function bootstrap() {
    * shadow" look. Real outdoor shade keeps ~35% of the sun through skylight and bounced
    * light, so the contact is visible without the patch going to mud. */
   sunLight.shadow.intensity = Number(
-    new URLSearchParams(location.search).get('shint') ?? 0.66,
+    new URLSearchParams(location.search).get('shint') ?? 0.72,
   );
   sunLight.shadow.bias = -0.00005;
   sunLight.shadow.normalBias = 0.14;
