@@ -70,7 +70,7 @@ export class PostFX {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
 
-  private ao: N8AOPostPass;
+  public ao: N8AOPostPass;
   private bloom: BloomEffect;
   private vignette: VignetteEffect;
   private hueSat: HueSaturationEffect;
