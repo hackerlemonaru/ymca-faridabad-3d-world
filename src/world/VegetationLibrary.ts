@@ -391,11 +391,8 @@ export class VegetationLibrary {
       const canopyGeo = this.getCanopy(species, variant);
       const trunkGeo = this.getTrunk(species, variant);
 
-      const canopy = new THREE.InstancedMesh(
-        canopyGeo,
-        this.getCardMaterial(species),
-        list.length
-      );
+      const cardMat = this.getCardMaterial(species);
+      const canopy = new THREE.InstancedMesh(canopyGeo, cardMat, list.length);
       /* IS THE LEAF CARD GETTING AN ALPHA-TESTED DEPTH PASS?
        *
        * `?nofoliageshadow=1` turns the canopy's castShadow off. Comparing that frame against
@@ -403,8 +400,32 @@ export class VegetationLibrary {
        * casting their full card envelope (alpha test lost in the depth pass) or something
        * else entirely. */
       canopy.castShadow = new URLSearchParams(location.search).get('nofoliageshadow') !== '1';
+      /* THE CANOPY NEEDS ITS OWN DEPTH MATERIAL, OR IT CASTS NOTHING.
+       *
+       * Zeroing `castShadow` on the canopies produced a frame whose ground was BYTE
+       * IDENTICAL to the normal one: the only pixels that changed were the sky and the
+       * trunks. So the canopies were submitted to the shadow pass and wrote no depth at
+       * all. The cause is alpha test: a depth pass cannot inherit `alphaTest` and the card
+       * texture reliably through three's shared depth material, and when it does not, every
+       * fragment is discarded. An explicit `MeshDepthMaterial` carrying the same map, the
+       * same alpha threshold and the same DoubleSide flag is the documented fix — and it is
+       * what turns a tree from a trunk with a small shadow into a canopy with dappled light
+       * underneath, which is most of what "a real campus" looks like from the air.
+       */
+      canopy.customDepthMaterial = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: cardMat.map,
+        alphaTest: 0.5,
+        side: THREE.DoubleSide
+      });
       canopy.receiveShadow = true;
       canopy.instanceColor = null;
+      /* An InstancedMesh's bounding volume is its BASE GEOMETRY's, which is one leaf card
+       * near the origin. Left as-is, three culls the entire forest out of any frustum that
+       * does not contain that one card — which is exactly what a 380 m shadow camera
+       * centred on the player does not. */
+      canopy.computeBoundingSphere();
+      canopy.frustumCulled = false;
 
       const trunk = new THREE.InstancedMesh(trunkGeo, this.mats.treeBarkPainted, list.length);
       trunk.castShadow = true;
