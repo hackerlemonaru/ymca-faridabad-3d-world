@@ -519,7 +519,6 @@ async function bootstrap() {
        * raking light the reference footage has at that hour. */
       sunLight.color.setHex(0xffeed2);
       sunLight.intensity = 2.9;
-      sunLight.shadow.intensity = 0.66;
       sky.set({
         sunDir: sunDir.set(-150, 150, 120).normalize(),
         daylight: 1,

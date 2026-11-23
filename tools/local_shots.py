@@ -156,6 +156,10 @@ SHOTS = [
     # if a shadow is detached from its caster (peter-panning) it is obvious here, at 1:1.
     # FULL SCAN: the user's exact viewpoint (X -84, Z 30, elev 19) in four headings, plus
     # two high overviews of the same quarter, so a "dark patch" can be located, then probed.
+    # WHO IS CASTING THAT BLOB? Straight down from 60 m over the lawn between the red block
+    # and the perimeter, wide enough that every tree and its shade are in the same frame.
+    {"name": "shade-top", "pos": [-82, 62, 36], "look": [-82, 0, 30], "fov": 62, "tod": "afternoon"},
+    {"name": "shade-oblique", "pos": [-52, 16, 62], "look": [-86, 0, 26], "fov": 62, "tod": "afternoon"},
     {"name": "scan-84-up", "pos": [-84, 19, 30], "look": [-84, 26, 31], "fov": 74, "tod": "afternoon"},
     {"name": "scan-84-down", "pos": [-84, 19, 30], "look": [-84, 10, 28], "fov": 74, "tod": "afternoon"},
     {"name": "scan-84-ne", "pos": [-84, 19, 30], "look": [-30, 8, 84], "fov": 68, "tod": "afternoon"},
