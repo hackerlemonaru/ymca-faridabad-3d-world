@@ -847,41 +847,17 @@ async function bootstrap() {
     /** Right now, before anything else runs, is there an allocated shadow map? If the boot
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
-    /** What does the shadow pass actually see of the forest? */
-    foliageAudit: () => {
-      const rows: string[] = [];
+    /** Toggle the ground decal layer (patch / crack / oil / dust meshes). */
+    decals: (on: boolean) => {
+      let n = 0;
       scene.traverse((o) => {
-        const m = o as unknown as THREE.InstancedMesh;
-        if (!m.isInstancedMesh) return;
-        const mat = m.material as THREE.MeshStandardMaterial;
-        if (!mat || !(mat as unknown as { alphaTest: number }).alphaTest) return;
-        rows.push(
-          `count=${m.count} cast=${m.castShadow} vis=${m.visible} cull=${m.frustumCulled}` +
-          ` alphaTest=${mat.alphaTest} side=${mat.side} map=${!!mat.map}` +
-          ` uv=${!!m.geometry.attributes.uv} depth=${!!m.customDepthMaterial}` +
-          ` parent=${(m.parent as THREE.Object3D)?.type} layers=${m.layers.mask}`
-        );
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.material === mats.groundDecalMaterial) {
+          m.visible = on;
+          n++;
+        }
       });
-      return rows.slice(0, 3).concat([`total=${rows.length}`]);
-    },
-    /** Put a 30 m slab in the air above the lawn and see whether anything lands under it.
-     *  If this casts and the trees do not, the map is fine and the foliage depth pass is
-     *  the problem; if it casts nothing, the map itself is empty. */
-    testCaster: (on: boolean) => {
-      const existing = scene.getObjectByName('__testCaster');
-      if (existing) scene.remove(existing);
-      if (!on) { thawShadows(); return 'removed'; }
-      const box = new THREE.Mesh(
-        new THREE.BoxGeometry(30, 4, 30),
-        new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.9 })
-      );
-      box.position.set(-70, 12, 58);
-      box.castShadow = true;
-      box.receiveShadow = true;
-      box.name = '__testCaster';
-      scene.add(box);
-      thawShadows();
-      return 'placed';
+      return n;
     },
     shadowPassCost: () => {
       const out: Record<string, number> = {};
