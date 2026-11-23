@@ -156,6 +156,10 @@ SHOTS = [
     # if a shadow is detached from its caster (peter-panning) it is obvious here, at 1:1.
     # FULL SCAN: the user's exact viewpoint (X -84, Z 30, elev 19) in four headings, plus
     # two high overviews of the same quarter, so a "dark patch" can be located, then probed.
+    {"name": "scan-84-up", "pos": [-84, 19, 30], "look": [-84, 26, 31], "fov": 74, "tod": "afternoon"},
+    {"name": "scan-84-down", "pos": [-84, 19, 30], "look": [-84, 10, 28], "fov": 74, "tod": "afternoon"},
+    {"name": "scan-84-ne", "pos": [-84, 19, 30], "look": [-30, 8, 84], "fov": 68, "tod": "afternoon"},
+    {"name": "scan-84-nw", "pos": [-84, 19, 30], "look": [-140, 8, 84], "fov": 68, "tod": "afternoon"},
     {"name": "scan-84-n", "pos": [-84, 19, 30], "look": [-84, 6, 110], "fov": 68, "tod": "afternoon"},
     {"name": "scan-84-e", "pos": [-84, 19, 30], "look": [-10, 6, 30], "fov": 68, "tod": "afternoon"},
     {"name": "scan-84-s", "pos": [-84, 19, 30], "look": [-84, 6, -50], "fov": 68, "tod": "afternoon"},

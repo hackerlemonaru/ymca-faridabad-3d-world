@@ -220,7 +220,9 @@ async function bootstrap() {
    * + hemisphere reads as a heavy black blob with no light in it at all — the "hanging dark
    * shadow" look. Real outdoor shade keeps ~35% of the sun through skylight and bounced
    * light, so the contact is visible without the patch going to mud. */
-  sunLight.shadow.intensity = 0.66;
+  sunLight.shadow.intensity = Number(
+    new URLSearchParams(location.search).get('shint') ?? 0.66,
+  );
   sunLight.shadow.bias = -0.00005;
   sunLight.shadow.normalBias = 0.14;
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
