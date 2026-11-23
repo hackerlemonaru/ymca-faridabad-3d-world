@@ -339,7 +339,13 @@ def main() -> None:
             # baked into the ground, a decal or an AO term, it does not. Same camera, same
             # tonemapping, two sun positions, one diff.
             ab_cam = {"pos": [-84, 19, 30], "look": [-84, 6, 30], "fov": 74, "tod": "afternoon"}
+            # ONE FRAME PER RUN. Three 3600x2080 composer renders in a single page is over
+            # this GPU's device memory (GL_OUT_OF_MEMORY, then a lost context and a
+            # zero-width drawing buffer), so the A/B is driven by SHOT_AB instead.
+            wanted = os.environ.get("SHOT_AB", "")
             for tag, sun in (("sunA", None), ("sunB", (-60, 240, 170)), ("sunC", (-210, 150, -40))):
+                if wanted and tag != wanted:
+                    continue
                 if sun:
                     p.evaluate("(s) => window.__ymcaWorld.setSun(s[0], s[1], s[2])", list(sun))
                 p.evaluate(RENDER, ab_cam)

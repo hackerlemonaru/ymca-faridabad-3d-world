@@ -975,6 +975,13 @@ async function bootstrap() {
      * AO-driven stays exactly where it was. Two frames, one diff, no guessing. */
     setSun: (x: number, y: number, z: number) => {
       sunLight.position.set(x, y, z);
+      /* The sky is a shader, and the sun DISC and the horizon glow in it are drawn from the
+       * same vector as the light. Moving only the light leaves a bright disc in the sky
+       * where the sun no longer is, which silently poisons any A/B that reads the frame —
+       * so the vector moves together and the sky's own uniform is updated with it. */
+      const d = new THREE.Vector3(x, y, z).normalize();
+      sunDir.copy(d);
+      sky.set({ sunDir: d });
       sunRigX = Number.NaN;
       sunRigZ = Number.NaN;
       renderer.shadowMap.needsUpdate = true;
