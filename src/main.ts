@@ -222,7 +222,29 @@ async function bootstrap() {
   // one-line change rather than a rediscovery.
   sunLight.shadow.radius = 4;
   sunLight.shadow.blurSamples = 8;
-  scene.add(sunLight);
+  /* THE SHADOW CAMERA STAYS OVER THE PLAYER.
+   *
+   * A directional light's shadow is an orthographic box around the LIGHT'S TARGET, and that
+   * target was the world origin — so the 380 m box covered the campus centre and nothing
+   * else, and 200 m out (the hostels, the sports ground, the wire) there was no shadow map
+   * coverage at all: flat, evenly lit ground under every tree. The light and its target are
+   * now parented to a group that follows the camera in fixed steps, so the box is always
+   * centred on what is actually being looked at. Stepping by whole shadow texels (0.2 m)
+   * keeps the texel grid still relative to the world, which is what stops shadow edges
+   * crawling as you fly. */
+  const sunRig = new THREE.Group();
+  scene.add(sunRig);
+  scene.add(sunLight.target);
+  sunRig.add(sunLight);
+  const followSun = () => {
+    const step = 0.2;
+    const x = Math.round(camera.position.x / step) * step;
+    const z = Math.round(camera.position.z / step) * step;
+    sunRig.position.set(x, 0, z);
+    sunLight.target.position.set(x, 0, z);
+    sunLight.target.updateMatrixWorld();
+  };
+
 
   // 2. Initialize Anti-Tiled PBR Materials & HDRI Sky
   setProgress(16, 'Initializing anti-tiled PBR grass, pavers, dark mullioned windows & brick...');
@@ -417,6 +439,28 @@ async function bootstrap() {
   const presets: TimePreset[] = ['afternoon', 'sunset', 'night'];
   let presetIdx = 0;
 
+  /* ---------------------------------------------------------------- shadow freeze
+   * The sun never moves and the entire static world is merged and baked, so its shadow map is
+   * IDENTICAL every frame — and it was being redrawn at the device pixel ratio of the shadow
+   * camera every frame anyway. That is a second full pass over the scene: measured at 16 ms of
+   * a 76 ms frame before the batching work, and once the frame is down to ~20 ms this is the
+   * single largest remaining constant cost.
+   *
+   * So the map is drawn ONCE and then frozen. It is thawed when anything under the shadow
+   * could have changed: a visible object moved, debris exists, the sun changed, or a prop was
+   * spawned. A key press now costs one extra shadow pass, which nobody can perceive; the
+   * steady state costs none. */
+  let shadowsDirty = true;
+  let shadowFreeze = true;
+  /** Frames left to draw the shadow map unconditionally after a change. */
+  let shadowWarm = 4;
+  const thawShadows = (): void => {
+    shadowsDirty = true;
+    shadowWarm = 4;
+  };
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+
   const applyTimePreset = (preset: TimePreset) => {
     if (preset === 'afternoon') {
       if (dayEnvTex) {
@@ -477,6 +521,7 @@ async function bootstrap() {
     }
   };
   applyTimePreset('afternoon');
+  thawShadows();
 
   // Wire UI Buttons & Keyboard Shortcuts
   const btnFly = document.getElementById('btn-fly')!;
@@ -486,9 +531,17 @@ async function bootstrap() {
   };
   btnFly.addEventListener('click', () => player.toggleFlyMode());
 
+  /* CHANGING THE TIME OF DAY MUST REDRAW THE SHADOW MAP.
+   *
+   * The map is frozen after boot, and moving the sun does not unfreeze it — so pressing T
+   * (or clicking the button) gave you new lighting on top of the shadow map of the OLD sun.
+   * Every shadow then sat somewhere its caster was not, at an angle nothing in the frame
+   * could have produced. To the eye that is literally "shadows floating in the sky".
+   * `thawShadows` marks it dirty for a few frames, which is enough to redraw it. */
   const cycleTod = () => {
     presetIdx = (presetIdx + 1) % presets.length;
     applyTimePreset(presets[presetIdx]);
+    thawShadows();
   };
   document.getElementById('btn-tod')!.addEventListener('click', cycleTod);
 
@@ -1118,28 +1171,6 @@ async function bootstrap() {
     document.head.appendChild(style);
   }
 
-  /* ---------------------------------------------------------------- shadow freeze
-   * The sun never moves and the entire static world is merged and baked, so its shadow map is
-   * IDENTICAL every frame — and it was being redrawn at the device pixel ratio of the shadow
-   * camera every frame anyway. That is a second full pass over the scene: measured at 16 ms of
-   * a 76 ms frame before the batching work, and once the frame is down to ~20 ms this is the
-   * single largest remaining constant cost.
-   *
-   * So the map is drawn ONCE and then frozen. It is thawed when anything under the shadow
-   * could have changed: a visible object moved, debris exists, the sun changed, or a prop was
-   * spawned. A key press now costs one extra shadow pass, which nobody can perceive; the
-   * steady state costs none. */
-  let shadowsDirty = true;
-  let shadowFreeze = true;
-  /** Frames left to draw the shadow map unconditionally after a change. */
-  let shadowWarm = 4;
-  const thawShadows = (): void => {
-    shadowsDirty = true;
-    shadowWarm = 4;
-  };
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
-
   const clock = new THREE.Clock();
   let hudAccum = 0;
 
@@ -1154,6 +1185,7 @@ async function bootstrap() {
     if (HOLD) return;
 
     player.update(dt);
+    followSun();
     props.update(dt);
     destruction.update(dt);
 
