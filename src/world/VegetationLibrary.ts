@@ -423,6 +423,16 @@ export class VegetationLibrary {
         alphaTest: 0.5,
         side: THREE.DoubleSide
       });
+      /* WHY THE SHADE STILL READ AS A BLOB, AND WHY THE FIX IS NOT HERE.
+       *
+       * The canopy depth map is a leaf cut-out at 9 cm per texel, so the shadow it prints has
+       * a hard, ragged silhouette: solid dark, no penumbra. Real crown shade is a soft mass
+       * several metres wide at the edges, and that difference — plus the sun's shadow
+       * strength — is what makes the patch read as shade instead of as a stain. Softness is
+       * set once on the light (`shadow.radius`/`blurSamples` under VSM) and strength once on
+       * `shadow.intensity`; adding per-material defines here just forked the depth shader and
+       * broke program linking. Nothing per-material is needed.
+       */
       canopy.receiveShadow = true;
       canopy.instanceColor = null;
       /* An InstancedMesh's bounding volume is its BASE GEOMETRY's, which is one leaf card
