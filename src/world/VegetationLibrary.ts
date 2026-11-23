@@ -396,7 +396,13 @@ export class VegetationLibrary {
         this.getCardMaterial(species),
         list.length
       );
-      canopy.castShadow = true;
+      /* IS THE LEAF CARD GETTING AN ALPHA-TESTED DEPTH PASS?
+       *
+       * `?nofoliageshadow=1` turns the canopy's castShadow off. Comparing that frame against
+       * the normal one says whether the large soft blobs on the ground are the canopies
+       * casting their full card envelope (alpha test lost in the depth pass) or something
+       * else entirely. */
+      canopy.castShadow = new URLSearchParams(location.search).get('nofoliageshadow') !== '1';
       canopy.receiveShadow = true;
       canopy.instanceColor = null;
 
