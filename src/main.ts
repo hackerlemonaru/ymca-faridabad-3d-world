@@ -214,7 +214,7 @@ async function bootstrap() {
    * normal, so it kills the acne without moving the shadow: tiny depth bias, real
    * normal bias, and a soft PCF kernel so the edge reads as penumbra rather than a step. */
   sunLight.shadow.bias = -0.00005;
-  sunLight.shadow.normalBias = 0.28;
+  sunLight.shadow.normalBias = 0.14;
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
   // banding on a 4096 map; radius is in texels, so this is a ~35 cm half-penumbra at 9 cm
   // per texel, which is what an afternoon sun through trees actually looks like.
@@ -510,7 +510,7 @@ async function bootstrap() {
       sunLight.color.setHex(0xffeed2);
       sunLight.intensity = 3.15;
       sky.set({
-        sunDir: sunDir.set(-208, 132, 152).normalize(),
+        sunDir: sunDir.set(-150, 150, 120).normalize(),
         daylight: 1,
         cloudCover: 0.52,
         cloudScale: 3.0,
@@ -519,7 +519,15 @@ async function bootstrap() {
         sunColor: new THREE.Color(0xffe6bd)
       });
       scene.background = null;
-      sunLight.position.set(-208, 132, 152);
+      /* 38 DEGREES, NOT 27.
+       *
+       * I lowered the sun to 27 to lengthen shadows, and that is exactly what produced the
+       * latest complaint: a 12 m crown at 27 degrees throws its shadow 22 m sideways, so the
+       * shade lands in the middle of an empty lawn with its tree nowhere near it — a large
+       * soft blob with no caster in sight, i.e. "floating". At 38 degrees the throw is ~13 m
+       * and a canopy's shade reads as sitting under and just beside its own tree, which is
+       * what dappled campus shade actually looks like. Long is not the same as real. */
+      sunLight.position.set(-150, 150, 120);
       hemiLight.intensity = 0.16;
       renderer.toneMappingExposure = EXPOSURE;
       destruction.applyTimeOfDayLights(0.05);
