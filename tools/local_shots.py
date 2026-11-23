@@ -342,7 +342,6 @@ def main() -> None:
             # baked into the ground, a decal or an AO term, it does not. Same camera, same
             # tonemapping, two sun positions, one diff.
             ab_cam = {"pos": [-84, 19, 30], "look": [-84, 6, 30], "fov": 74, "tod": "afternoon"}
-            ab_cam = dict(ab_cam)
             # ONE FRAME PER RUN. Three 3600x2080 composer renders in a single page is over
             # this GPU's device memory (GL_OUT_OF_MEMORY, then a lost context and a
             # zero-width drawing buffer), so the A/B is driven by SHOT_AB instead.
@@ -350,11 +349,15 @@ def main() -> None:
             for tag, sun in (("sunA", None), ("sunB", (-60, 240, 170)), ("sunC", (-210, 150, -40))):
                 if wanted and tag != wanted:
                     continue
+                shot_ab = dict(ab_cam)
                 if sun:
-                    p.evaluate("(s) => window.__ymcaWorld.setSun(s[0], s[1], s[2])", list(sun))
+                    shot_ab["sun"] = list(sun)
                 # ONE render call, not two: each returns a full-resolution PNG, and a second
                 # discarded 4K readback is what took the context out of memory.
-                rr = p.evaluate(RENDER, ab_cam)
+                rr = p.evaluate(RENDER, shot_ab)
+                print("SUNAUDIT", tag, json.dumps(p.evaluate(
+                    "() => { const a = window.__ymcaWorld.shadowAudit(); return {sun: a.sun, auto: a.autoUpdate}; }")),
+                    flush=True)
                 open(os.path.join(OUT, "sunab-" + tag + ".png"), "wb").write(
                     base64.b64decode(rr["png"].split(",", 1)[1]))
                 print("SUNFAB", tag, flush=True)
