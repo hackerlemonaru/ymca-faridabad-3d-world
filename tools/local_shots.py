@@ -154,6 +154,14 @@ SHOTS = [
     {"name": "user-view2-w", "pos": [-44, 22.3, 44], "look": [-100, 4, 44], "fov": 68, "tod": "afternoon"},
     # SHADOW CONTACT CHECK. Ground level and low aerial over the lawn under the tree row:
     # if a shadow is detached from its caster (peter-panning) it is obvious here, at 1:1.
+    # FULL SCAN: the user's exact viewpoint (X -84, Z 30, elev 19) in four headings, plus
+    # two high overviews of the same quarter, so a "dark patch" can be located, then probed.
+    {"name": "scan-84-n", "pos": [-84, 19, 30], "look": [-84, 6, 110], "fov": 68, "tod": "afternoon"},
+    {"name": "scan-84-e", "pos": [-84, 19, 30], "look": [-10, 6, 30], "fov": 68, "tod": "afternoon"},
+    {"name": "scan-84-s", "pos": [-84, 19, 30], "look": [-84, 6, -50], "fov": 68, "tod": "afternoon"},
+    {"name": "scan-84-w", "pos": [-84, 19, 30], "look": [-160, 6, 30], "fov": 68, "tod": "afternoon"},
+    {"name": "scan-top-a", "pos": [-90, 130, 60], "look": [-90, 0, 30], "fov": 70, "tod": "afternoon"},
+    {"name": "scan-top-b", "pos": [-40, 130, 90], "look": [-40, 0, 40], "fov": 70, "tod": "afternoon"},
     {"name": "shadow-ground", "pos": [-70, 1.7, 70], "look": [-58, 3.0, 52], "fov": 62, "tod": "afternoon"},
     {"name": "shadow-lawn", "pos": [-72, 12, 66], "look": [-58, 0, 50], "fov": 62, "tod": "afternoon"},
     {"name": "user-view", "pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"},
