@@ -896,6 +896,10 @@ export class MaterialLibrary {
   private applyGroundRealism(): void {
     const { texture, material } = makeDecalAtlas();
     void texture;
+    // Tagged so the layer can be found again after the static merge folds hundreds of decal
+    // meshes into one batch (mesh identity is lost, material identity is not).
+    material.userData.decal = true;
+    material.name = 'groundDecalAtlas';
     this.groundDecalMaterial = material;
     this.groundDecals = new GroundDecalSystem(material, 0x20261031);
 

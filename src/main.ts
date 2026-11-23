@@ -850,9 +850,19 @@ async function bootstrap() {
     /** Toggle the ground decal layer (patch / crack / oil / dust meshes). */
     decals: (on: boolean) => {
       let n = 0;
+      // A DECAL IS A MESH AT y ~ 0.02 WHOSE MATERIAL IS THE DECAL ATLAS. Several hundred of
+      // them are merged by the static merge into one batch, so matching on the material is
+      // the only way to find them again; `renderOrder` is not preserved through a merge.
       scene.traverse((o) => {
         const m = o as THREE.Mesh;
-        if (m.isMesh && m.material === mats.groundDecalMaterial) {
+        if (!m.isMesh) return;
+        const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+        if (!mat) return;
+        const isDecal =
+          mat === mats.groundDecalMaterial ||
+          (mat as THREE.MeshStandardMaterial).userData?.decal === true ||
+          (m.userData as { decal?: boolean }).decal === true;
+        if (isDecal) {
           m.visible = on;
           n++;
         }
