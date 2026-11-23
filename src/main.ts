@@ -848,6 +848,12 @@ async function bootstrap() {
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
     /** Toggle the ground decal layer (patch / crack / oil / dust meshes). */
+    /** Ambient occlusion on/off. The big soft dark patches under the tree line are either
+     *  real shadows, ground decals, or AO smeared over a canopy footprint. */
+    ao: (on: boolean) => {
+      postFx.ao.enabled = on;
+      return postFx.ao.enabled;
+    },
     decals: (on: boolean) => {
       let n = 0;
       // A DECAL IS A MESH AT y ~ 0.02 WHOSE MATERIAL IS THE DECAL ATLAS. Several hundred of
