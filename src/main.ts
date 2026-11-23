@@ -851,8 +851,11 @@ async function bootstrap() {
     /** Ambient occlusion on/off. The big soft dark patches under the tree line are either
      *  real shadows, ground decals, or AO smeared over a canopy footprint. */
     ao: (on: boolean) => {
-      postFx.ao.enabled = on;
-      return postFx.ao.enabled;
+      // INTENSITY, NOT `enabled`. The composer chain requires every pass to stay in it —
+      // disabling the AO pass mid-chain leaves the composer compositing an empty buffer and
+      // the frame comes out pure black (learned the hard way twice in this project).
+      postFx.ao.configuration.intensity = on ? 1.35 : 0.0;
+      return postFx.ao.configuration.intensity;
     },
     decals: (on: boolean) => {
       let n = 0;
