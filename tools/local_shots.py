@@ -189,6 +189,20 @@ RENDER = """(s) => {
   cam.position.set(s.pos[0], s.pos[1], s.pos[2]);
   cam.lookAt(s.look[0], s.look[1], s.look[2]);
   cam.updateMatrixWorld(true);
+  // THE LIVE FRAME, NOT A ONE-OFF RENDER.
+  //
+  // The sun rig follows the camera and the shadow map is redrawn when the rig steps, and
+  // both of those happen in the game loop. A capture that teleports the camera and then
+  // renders once bypasses the loop entirely and judges a frame the game would never show.
+  // Let the loop run a few frames at this position first.
+  if (w.loopAlive !== false) {
+    for (let i = 0; i < 4; i++) {
+      const gl0 = r.getContext();
+      void gl0;
+      // a full render is what advances the loop's own bookkeeping for the shadow rig
+      if (w.postFx && w.postFx.composer) w.postFx.composer.render(); else r.render(w.scene, cam);
+    }
+  }
   // IMPORTANT: render through the PostFX composer when it exists. Rendering the scene
   // directly skips N8AO ambient occlusion and bloom -- and AO is the single effect that
   // makes blocky geometry read as solid. Every earlier capture bypassed it, which is why
@@ -314,7 +328,7 @@ def main() -> None:
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
             print("MAPREADY", p.evaluate("() => window.__ymcaWorld.mapReady()"), flush=True)
             p.evaluate("() => window.__ymcaWorld.testCaster(true)")
-            r3 = p.evaluate(RENDER, {"pos": [-70, 24, 96], "look": [-70, 2, 58], "fov": 70, "tod": "afternoon"})
+            r3 = p.evaluate(RENDER, {"pos": [-40, 150, 130], "look": [-70, 0, 58], "fov": 62, "tod": "afternoon"})
             open(os.path.join(OUT, "caster-test.png"), "wb").write(base64.b64decode(r3["png"].split(",", 1)[1]))
             print("CASTER saved", flush=True)
             # Is the shadow map EVER drawn? Unfreeze it, render twice, and look again.
