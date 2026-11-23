@@ -412,9 +412,14 @@ export class VegetationLibrary {
        * what turns a tree from a trunk with a small shadow into a canopy with dappled light
        * underneath, which is most of what "a real campus" looks like from the air.
        */
+      /* `alphaMap`, NOT `map`. MeshDepthMaterial's alpha test reads `alphaMap` — its `map`
+       * slot is not what the depth shader samples for coverage, so putting the leaf texture
+       * there leaves `alphaTest` with nothing to test and the pass either discards every
+       * fragment or writes the whole quad. This is the documented way to make foliage cast
+       * a cut-out shadow. */
       canopy.customDepthMaterial = new THREE.MeshDepthMaterial({
         depthPacking: THREE.RGBADepthPacking,
-        map: cardMat.map,
+        alphaMap: cardMat.map,
         alphaTest: 0.5,
         side: THREE.DoubleSide
       });
