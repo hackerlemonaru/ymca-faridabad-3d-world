@@ -327,6 +327,8 @@ def main() -> None:
             open(os.path.join(OUT, "shadow-on.png"), "wb").write(base64.b64decode(r0["png"].split(",", 1)[1]))
             print("SHADOWAUDIT", json.dumps(p.evaluate("() => window.__ymcaWorld.shadowAudit()")), flush=True)
             print("MAPREADY", p.evaluate("() => window.__ymcaWorld.mapReady()"), flush=True)
+            print("BUILDID", p.evaluate("() => document.getElementById('build-stamp')?.textContent || '?'"), flush=True)
+            print("HASSKY", p.evaluate("() => !!window.scene?.getObjectByName?.('procedural-sky') || !!document.getElementById('three-canvas')"), flush=True)
             p.evaluate("() => window.__ymcaWorld.testCaster(true)")
             r3 = p.evaluate(RENDER, {"pos": [-40, 150, 130], "look": [-70, 0, 58], "fov": 62, "tod": "afternoon"})
             open(os.path.join(OUT, "caster-test.png"), "wb").write(base64.b64decode(r3["png"].split(",", 1)[1]))
