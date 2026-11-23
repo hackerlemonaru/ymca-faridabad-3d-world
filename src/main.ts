@@ -13,6 +13,7 @@ import { allBlocks } from './world/BlockRegistry';
 import { CampusBuilder } from './world/CampusBuilder';
 import { mergeStaticWorld, attachPerfOverlay } from './world/StaticMerge';
 import { enableWorldShadows } from './world/ShadowCoverage';
+import { SkyDome } from './world/SkyDome';
 import { PlayerSandboxController } from './player/PlayerSandboxController';
 import { WeaponSystem } from './systems/WeaponSystem';
 import { PostFX, type QualityTier } from './world/PostFX';
@@ -267,6 +268,17 @@ async function bootstrap() {
   mats.init();
   mats.labelAll();
 
+  /* A GENERATED SKY, LIT BY THE SAME SUN AS THE SCENE.
+   *
+   * The HDRI is still what lights the surfaces (image-based lighting needs a real
+   * environment), but the sky you LOOK at is now drawn from the sun's own direction, with a
+   * drifting cloud deck whose sunward side is warm and whose shaded side is grey. A frozen
+   * photograph of someone else's sky was the last thing in the frame that could not react to
+   * the lighting at all. */
+  const sky = new SkyDome();
+  scene.add(sky.mesh);
+  const sunDir = new THREE.Vector3();
+
   const rgbeLoader = new RGBELoader();
   let dayEnvTex: THREE.DataTexture | null = null;
   let sunsetEnvTex: THREE.DataTexture | null = null;
@@ -280,7 +292,8 @@ async function bootstrap() {
     sunHdr.mapping = THREE.EquirectangularReflectionMapping;
     dayEnvTex = dayHdr;
     sunsetEnvTex = sunHdr;
-    scene.background = dayEnvTex;
+    // The HDRI is the ENVIRONMENT (it lights the surfaces); the sky you see is the dome.
+    scene.background = null;
     scene.environment = dayEnvTex;
     scene.environmentIntensity = 0.35;
   } catch {
@@ -478,7 +491,6 @@ async function bootstrap() {
   const applyTimePreset = (preset: TimePreset) => {
     if (preset === 'afternoon') {
       if (dayEnvTex) {
-        scene.background = dayEnvTex;
         scene.environment = dayEnvTex;
         // SHADOW CONTRAST. Every surface in this world is lit by sun + HDRI fill + a
         // hemisphere light, and the fill was strong enough that a surface in shadow was
@@ -486,8 +498,6 @@ async function bootstrap() {
         // on/off A/B: 9% of the frame changes) but could not be seen. Dropping the fill and
         // raising the sun is what makes shade read as shade.
         scene.environmentIntensity = 0.52;
-      } else {
-        scene.background = new THREE.Color(0x9ec5e8);
       }
       scene.fog = new THREE.FogExp2(0xc6d4e2, 0.00105);
       /* A LOWER AFTERNOON SUN, because shadow LENGTH is what makes a scene read as real.
@@ -499,6 +509,16 @@ async function bootstrap() {
        * raking light the reference footage has at that hour. */
       sunLight.color.setHex(0xffeed2);
       sunLight.intensity = 3.15;
+      sky.set({
+        sunDir: sunDir.set(-208, 132, 152).normalize(),
+        daylight: 1,
+        cloudCover: 0.52,
+        cloudScale: 3.0,
+        horizon: new THREE.Color(0xd3dde6),
+        zenith: new THREE.Color(0x5f95cd),
+        sunColor: new THREE.Color(0xffe6bd)
+      });
+      scene.background = null;
       sunLight.position.set(-208, 132, 152);
       hemiLight.intensity = 0.16;
       renderer.toneMappingExposure = EXPOSURE;
@@ -506,7 +526,16 @@ async function bootstrap() {
       todEl.textContent = '☀ Afternoon';
     } else if (preset === 'sunset') {
       if (sunsetEnvTex) {
-        scene.background = sunsetEnvTex;
+        sky.set({
+        sunDir: sunDir.set(-260, 46, 190).normalize(),
+        daylight: 0.55,
+        cloudCover: 0.62,
+        cloudScale: 3.4,
+        horizon: new THREE.Color(0xe9a875),
+        zenith: new THREE.Color(0x4a5f96),
+        sunColor: new THREE.Color(0xffb066)
+      });
+      scene.background = null;
         scene.environment = sunsetEnvTex;
         scene.environmentIntensity = 0.48;
       } else {
@@ -521,7 +550,16 @@ async function bootstrap() {
       destruction.applyTimeOfDayLights(0.55);
       todEl.textContent = '🌇 Golden Sunset';
     } else {
-      scene.background = new THREE.Color(0x070b14);
+      sky.set({
+        sunDir: sunDir.set(80, 140, -90).normalize(),
+        daylight: 0.08,
+        cloudCover: 0.4,
+        cloudScale: 3.2,
+        horizon: new THREE.Color(0x1b2436),
+        zenith: new THREE.Color(0x05070f),
+        sunColor: new THREE.Color(0x8fa7d6)
+      });
+      scene.background = null;
       scene.environment = sunsetEnvTex || dayEnvTex;
       scene.environmentIntensity = 0.16;
       scene.fog = new THREE.FogExp2(0x090e1a, 0.00145);
@@ -1199,6 +1237,8 @@ async function bootstrap() {
     if (HOLD) return;
 
     player.update(dt);
+    sky.follow(camera);
+    sky.update(performance.now());
     if (followSun()) {
       renderer.shadowMap.needsUpdate = true;
       sunLight.shadow.needsUpdate = true;
