@@ -330,10 +330,18 @@ def main() -> None:
             print("FOLIAGE", json.dumps(p.evaluate("() => window.__ymcaWorld.foliageAudit()")), flush=True)
             print("BUILDID", p.evaluate("() => document.getElementById('build-stamp')?.textContent || '?'"), flush=True)
             print("HASSKY", p.evaluate("() => !!window.scene?.getObjectByName?.('procedural-sky') || !!document.getElementById('three-canvas')"), flush=True)
-            p.evaluate("() => window.__ymcaWorld.testCaster(true)")
-            r3 = p.evaluate(RENDER, {"pos": [-40, 150, 130], "look": [-70, 0, 58], "fov": 62, "tod": "afternoon"})
-            open(os.path.join(OUT, "caster-test.png"), "wb").write(base64.b64decode(r3["png"].split(",", 1)[1]))
-            print("CASTER saved", flush=True)
+            # DOES THIS GROUND RECEIVE A SHADOW AT ALL? A slab over it, on and off, in the
+            # same page: any difference is a real cast shadow.
+            shot_ground = {"pos": [-70, 70, 108], "look": [-70, 0, 58], "fov": 68, "tod": "afternoon"}
+            p.evaluate("(on) => window.__ymcaWorld.testCaster(on)", False)
+            p.evaluate(RENDER, shot_ground)
+            r_off = p.evaluate(RENDER, shot_ground)
+            open(os.path.join(OUT, "caster-off.png"), "wb").write(base64.b64decode(r_off["png"].split(",", 1)[1]))
+            p.evaluate("(on) => window.__ymcaWorld.testCaster(on)", True)
+            p.evaluate(RENDER, shot_ground)
+            r_on = p.evaluate(RENDER, shot_ground)
+            open(os.path.join(OUT, "caster-on.png"), "wb").write(base64.b64decode(r_on["png"].split(",", 1)[1]))
+            print("CASTER saved on+off", flush=True)
             # Is the shadow map EVER drawn? Unfreeze it, render twice, and look again.
             p.evaluate("() => { const w = window.__ymcaWorld; w.shadowFreeze(false); }")
             p.evaluate(RENDER, {"pos": [-96, 17.9, 18], "look": [-60, 4, 55], "fov": 68, "tod": "afternoon"})

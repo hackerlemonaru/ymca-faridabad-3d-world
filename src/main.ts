@@ -867,7 +867,7 @@ async function bootstrap() {
         new THREE.BoxGeometry(30, 4, 30),
         new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.9 })
       );
-      box.position.set(-70, 26, 60);
+      box.position.set(-70, 12, 58);
       box.castShadow = true;
       box.receiveShadow = true;
       box.name = '__testCaster';
