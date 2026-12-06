@@ -409,6 +409,11 @@ async function bootstrap() {
   setProgress(93, 'Merging static geometry (this is what fixes the frame rate)...');
   try {
     mergeStaticWorld(scene);
+    /* The merge replaces every material with a per-family clone, so the night registries are
+     * re-pointed at the clones that are actually drawing the world. Without this, only the
+     * handful of surfaces whose material happened to be unique lit up after dark. */
+    mats.adoptMergedMaterials(scene);
+    if (new URLSearchParams(window.location.search).get('tod') === 'night') mats.setNightGlow(1);
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error('[perf] static merge failed, continuing with unmerged world', err);

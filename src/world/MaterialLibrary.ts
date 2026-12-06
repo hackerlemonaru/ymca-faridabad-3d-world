@@ -1125,6 +1125,61 @@ export class MaterialLibrary {
    * instead of a few fittings blowing out. Nothing is added to the light list, so the frame
    * cost is a uniform update per material and nothing else.
    */
+  /**
+   * Adopt the merged world's material clones.
+   *
+   * The static merge draws each family of surfaces with a cloned material, so a registry that
+   * holds the originals goes stale the moment it runs — see the note in StaticMerge. Every
+   * clone carries `userData.familyOf` naming the material it came from, and this maps any
+   * registered material onto its clone so the night glow (and anything else registry-based)
+   * keeps working on the geometry that is actually in the scene.
+   */
+  public adoptMergedMaterials(root: THREE.Object3D): void {
+    const byName = new Map<string, THREE.MeshStandardMaterial>();
+    for (const value of Object.values(this)) {
+      const m = value as unknown as THREE.MeshStandardMaterial;
+      if (m && typeof m === 'object' && (m as unknown as { isMaterial?: boolean }).isMaterial && m.name) {
+        byName.set(m.name, m);
+      }
+    }
+    const seen = new Set<THREE.Material>();
+    let adopted = 0;
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const raw of list) {
+        const m = raw as THREE.MeshStandardMaterial;
+        if (!m || seen.has(m)) continue;
+        seen.add(m);
+        const srcName = (m.userData as { familyOf?: string } | undefined)?.familyOf;
+        if (!srcName) continue;
+        const src = byName.get(srcName);
+        if (!src || src === m) continue;
+        if (this.windowMaterials.includes(src) && !this.windowMaterials.includes(m)) {
+          this.windowMaterials.push(m);
+          this.openingWeight.set(m, this.openingWeight.get(src) ?? 1);
+          adopted++;
+        }
+        const road = this.roadMaterials.find((r) => r.mat === src);
+        if (road && !this.roadMaterials.some((r) => r.mat === m)) {
+          this.roadMaterials.push({ mat: m, base: road.base });
+          adopted++;
+        }
+        const lamp = this.streetLampMaterials.find((r) => r.mat === src);
+        if (lamp && !this.streetLampMaterials.some((r) => r.mat === m)) {
+          this.streetLampMaterials.push({ mat: m, base: lamp.base });
+          adopted++;
+        }
+      }
+    });
+    // The clones need their glow applied immediately if night is already running.
+    if (this.nightGlow > 0) this.setNightGlow(this.nightGlow);
+    if (adopted > 0 && typeof console !== 'undefined') {
+      console.info(`[night] adopted ${adopted} merged material families`);
+    }
+  }
+
   public setNightGlow(t: number): void {
     const k = THREE.MathUtils.clamp(t, 0, 1);
     this.nightGlow = k;

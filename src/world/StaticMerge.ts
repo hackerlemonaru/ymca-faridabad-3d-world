@@ -155,6 +155,16 @@ export function mergeStaticWorld(root: THREE.Object3D): Stats {
       fam = m.clone();
       const f = fam as THREE.MeshStandardMaterial;
       if (f.color) f.color.setRGB(1, 1, 1);
+      /* THE CLONE HAS TO CARRY ITS PARENT'S IDENTITY.
+       *
+       * This pass clones one material per family, and every merged batch draws with the clone
+       * — so anything that was registered against the ORIGINAL object (the night glow's window
+       * and road lists, most importantly) stops applying the moment this runs. That is exactly
+       * why only some buildings lit up at night: their faces were being drawn by a clone
+       * nobody had told about the glow. A tag in userData survives the clone and lets the
+       * night system find them again. */
+      f.userData = { ...(m.userData || {}), familyOf: m.name };
+      fam.userData.pbrName = m.userData?.pbrName;
       f.vertexColors = true;
       families.set(key, fam);
     }
