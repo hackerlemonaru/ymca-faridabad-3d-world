@@ -939,6 +939,25 @@ async function bootstrap() {
     /** Right now, before anything else runs, is there an allocated shadow map? If the boot
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
+    /** Every material currently emitting, with its name and whether it has a glow map. This is
+     *  how a "which of these white patches is a lit window" question gets an answer instead of
+     *  a guess from the frame. */
+    emissiveAudit: () => {
+      const out: string[] = [];
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const list = Array.isArray(m.material) ? m.material : [m.material];
+        list.forEach((mm) => {
+          const s2 = mm as THREE.MeshStandardMaterial;
+          if (!s2 || !s2.emissive) return;
+          if ((s2.emissiveIntensity ?? 0) <= 0.02) return;
+          const key = `${s2.name || '(anon)'} i=${(s2.emissiveIntensity ?? 0).toFixed(2)} col=${s2.emissive.getHexString()} map=${s2.emissiveMap ? 'yes' : 'NO'}`;
+          if (!out.includes(key)) out.push(key);
+        });
+      });
+      return out;
+    },
     /* DOES THE SHADOW MAP ACTUALLY CONTAIN ANYTHING?
      *
      * Every "the shadow is missing" round so far has been argued from the colour frame, where
