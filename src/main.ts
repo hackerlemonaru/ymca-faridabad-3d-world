@@ -921,6 +921,27 @@ async function bootstrap() {
     /** Right now, before anything else runs, is there an allocated shadow map? If the boot
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
+    /* WHICH GROUND SURFACES RECEIVE SHADE. A lawn that casts, or a ground plane that does not
+     * receive, is invisible in a still but explains an entire class of "the shadow is missing"
+     * reports — so it is one call, not an afternoon of reading builders. */
+    groundAudit: () => {
+      const out: Record<string, { n: number; recv: number; cast: number; y: number }> = {};
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const list = Array.isArray(m.material) ? m.material : [m.material];
+        list.forEach((mm) => {
+          if (!mm) return;
+          const key = mm.name || '(anon)';
+          const e = (out[key] = out[key] || { n: 0, recv: 0, cast: 0, y: Infinity });
+          e.n++; if (m.receiveShadow) e.recv++; if (m.castShadow) e.cast++;
+          e.y = Math.min(e.y, m.position.y);
+        });
+      });
+      return Object.keys(out)
+        .filter((k) => out[k].y < 0.25)
+        .map((k) => `${k} n=${out[k].n} recv=${out[k].recv} cast=${out[k].cast} y=${out[k].y.toFixed(2)}`);
+    },
     /** Toggle the ground decal layer (patch / crack / oil / dust meshes). */
     /** Ambient occlusion on/off. The big soft dark patches under the tree line are either
      *  real shadows, ground decals, or AO smeared over a canopy footprint. */
