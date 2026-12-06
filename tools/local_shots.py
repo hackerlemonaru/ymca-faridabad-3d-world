@@ -160,6 +160,13 @@ SHOTS = [
     # and the perimeter, wide enough that every tree and its shade are in the same frame.
     {"name": "shade-top", "pos": [-82, 62, 36], "look": [-82, 0, 30], "fov": 62, "tod": "afternoon"},
     {"name": "shade-oblique", "pos": [-52, 16, 62], "look": [-86, 0, 26], "fov": 62, "tod": "afternoon"},
+    # THE USER'S LATEST POSITION: X -119, Z -13, elev 23.7, afternoon. Their frame has a tan
+    # block filling the right half with hard window-surround shadows on the wall; these four
+    # headings are how that exact wall gets identified instead of guessed at.
+    {"name": "u119-n", "pos": [-119, 23.7, -13], "look": [-119, 4, 60], "fov": 70, "tod": "afternoon"},
+    {"name": "u119-e", "pos": [-119, 23.7, -13], "look": [-40, 4, -13], "fov": 70, "tod": "afternoon"},
+    {"name": "u119-w", "pos": [-119, 23.7, -13], "look": [-180, 4, -13], "fov": 70, "tod": "afternoon"},
+    {"name": "u119-sw", "pos": [-119, 23.7, -13], "look": [-165, 6, -50], "fov": 70, "tod": "afternoon"},
     {"name": "scan-84-up", "pos": [-84, 19, 30], "look": [-84, 26, 31], "fov": 74, "tod": "afternoon"},
     {"name": "scan-84-down", "pos": [-84, 19, 30], "look": [-84, 10, 28], "fov": 74, "tod": "afternoon"},
     {"name": "scan-84-ne", "pos": [-84, 19, 30], "look": [-30, 8, 84], "fov": 68, "tod": "afternoon"},
