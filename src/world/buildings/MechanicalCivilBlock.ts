@@ -602,6 +602,11 @@ export function buildMechanicalCivilBlock(opts: MechCivilOpts): {
     color: 0xa9b2ac, roughness: 0.62, metalness: 0.10
   });
   const frameMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cb, roughness: 0.7 });
+  /* THIS BLOCK'S GLAZING JOINS THE NIGHT GLOW.
+   * Each building grew its own glass material, so registering only the four shared ones left
+   * whole facades dark at night — the "not every building glows" report. A block's own glass
+   * registers itself the moment it is built. */
+  opts.mats.registerOpeningMaterial(glassMat, 0.95);
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x2b2a27, roughness: 1 });
   const doorMat = new THREE.MeshStandardMaterial({ color: 0x5d6353, roughness: 0.85 });
   /* the stair's own stone: treads AND the masonry mass under them are this dark grey */

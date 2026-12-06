@@ -463,6 +463,8 @@ export function buildVishwakarmaBhawan(opts: VishwakarmaOpts): { group: THREE.Gr
   const glassMat = new THREE.MeshStandardMaterial({
     map: glassMap(), color: 0x646a70, roughness: 0.7, metalness: 0.12
   });
+  // Every building's own glazing registers itself for the night glow; see MechanicalCivilBlock.
+  opts.mats.registerOpeningMaterial(glassMat, 0.95);
   const grilleMat = new THREE.MeshStandardMaterial({
     map: grilleMap(), transparent: true, alphaTest: 0.35, roughness: 0.6, metalness: 0.4,
     side: THREE.DoubleSide

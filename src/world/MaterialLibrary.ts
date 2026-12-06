@@ -1182,8 +1182,8 @@ export class MaterialLibrary {
       }
       // Asphalt is a wide, rough, low-gain surface: it takes a lot of light to read as lit,
       // and it must never compete with the windows for the eye.
-      mat.emissive.setRGB(0.42, 0.31, 0.22);
-      mat.emissiveIntensity = k <= 0.001 ? 0 : 0.62 * k;
+      mat.emissive.setRGB(0.46, 0.34, 0.24);
+      mat.emissiveIntensity = k <= 0.001 ? 0 : 0.9 * k;
     }
   }
 
@@ -1207,12 +1207,18 @@ export class MaterialLibrary {
     ctx.fillRect(0, 0, 128, 128);
     // The wash: brightest along the edges (where the buildings and the lamps are) and dimmer
     // down the crown of the carriageway, which is what a lamp-lit street actually looks like.
-    const g = ctx.createLinearGradient(0, 0, 128, 0);
-    g.addColorStop(0.0, 'rgba(255, 214, 160, 0.95)');
-    g.addColorStop(0.30, 'rgba(255, 198, 140, 0.42)');
-    g.addColorStop(0.5, 'rgba(250, 190, 135, 0.30)');
-    g.addColorStop(0.70, 'rgba(255, 198, 140, 0.42)');
-    g.addColorStop(1.0, 'rgba(255, 214, 160, 0.95)');
+    /* A LAMP-LIT STREET IS BRIGHTEST IN THE MIDDLE DISTANCE.
+     * A constant emissive makes every carriageway on the map equally loud, so the city ring
+     * out past the wall competes with the campus and the night reads as a lit-up diagram. The
+     * gradient along the texture's own V axis is the falloff: near the viewer the asphalt is
+     * at grazing angle and dark, further out it takes the light, and past the boundary it is
+     * just another dark street. `uScaleM` on the material sets how often it repeats. */
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0.0, 'rgba(255, 206, 150, 0.34)');
+    g.addColorStop(0.42, 'rgba(255, 214, 160, 0.78)');
+    g.addColorStop(0.5, 'rgba(255, 220, 168, 0.92)');
+    g.addColorStop(0.58, 'rgba(255, 214, 160, 0.78)');
+    g.addColorStop(1.0, 'rgba(255, 206, 150, 0.34)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
     // Grain: aggregate in the asphalt catching the light unevenly.
