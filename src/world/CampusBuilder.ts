@@ -19,6 +19,8 @@ import { buildMechCivilCourt } from './buildings/MechCivilCourt';
 
 export class CampusBuilder {
   private kit: BuildingKit;
+  /** One emissive material shared by every avenue lamp head: even brightness, one batch. */
+  private sharedLampMaterial?: THREE.MeshStandardMaterial;
   private props: PropLibrary;
   private roads: RoadNetwork;
   private veg: VegetationLibrary;
@@ -203,13 +205,28 @@ export class CampusBuilder {
     arm.position.set(x, 6.1, z + armDirZ * 0.5);
     parent.add(arm);
 
-    const bulbMat = new THREE.MeshStandardMaterial({
-      color: 0xfffbeb,
-      emissive: 0xfde68a,
-      emissiveIntensity: 0.35,
-      roughness: 0.2
-    });
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.55), bulbMat);
+    /* THE LAMP HEAD IS ONE MATERIAL, SHARED BY EVERY LAMP.
+     *
+     * A per-lamp material meant every lamp could drift in brightness (and each one added a
+     * material, a draw family and a bloom candidate). One shared, unlit-by-the-sun emissive
+     * material that the night pass turns up by a single number keeps the whole avenue exactly
+     * even, and it is also the only way the lamps stay cheap: the static merge can collapse
+     * them all into one batch.
+     *
+     * The lamp is deliberately NOT the brightest thing at night any more. What you should see
+     * is a campus of lit windows with lamps just visible in the street; a lamp that blooms
+     * like a headlight is the "physical looking light" the design rejects.
+     */
+    if (!this.sharedLampMaterial) {
+      this.sharedLampMaterial = new THREE.MeshStandardMaterial({
+        color: 0xfff6dc,
+        emissive: 0xffdc9a,
+        emissiveIntensity: 0.35,
+        roughness: 0.32
+      });
+      this.kit.mats.registerStreetLampMaterial(this.sharedLampMaterial);
+    }
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.55), this.sharedLampMaterial);
     head.position.set(x, 6.02, z + armDirZ * 1.0);
     parent.add(head);
     this.kit.destruction.registerLight(head, 'Campus Streetlamp');
@@ -668,14 +685,21 @@ export class CampusBuilder {
       head.rotation.x = 0.42;
       root.add(head);
       for (let i = -1; i <= 1; i++) {
+        // SAME SHARED HEAD AS THE AVENUE LAMPS. These used to build three fresh emissive
+        // materials per mast, which is how four floodlights ended up out-shining a whole
+        // facade at night while the buildings behind them stayed black.
+        if (!this.sharedLampMaterial) {
+          this.sharedLampMaterial = new THREE.MeshStandardMaterial({
+            color: 0xfff6dc,
+            emissive: 0xffdc9a,
+            emissiveIntensity: 0.35,
+            roughness: 0.32
+          });
+          this.kit.mats.registerStreetLampMaterial(this.sharedLampMaterial);
+        }
         const lamp = new THREE.Mesh(
           new THREE.BoxGeometry(0.44, 0.36, 0.1),
-          new THREE.MeshStandardMaterial({
-            color: 0xdfe7ee,
-            emissive: 0xfff3cf,
-            emissiveIntensity: 0.35,
-            roughness: 0.3
-          })
+          this.sharedLampMaterial
         );
         lamp.position.set(fx + headDir.x * 1.28 + i * 0.55 * -headDir.z, 13.32, fz + headDir.z * 1.28 + i * 0.55 * headDir.x);
         root.add(lamp);

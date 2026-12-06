@@ -163,6 +163,12 @@ SHOTS = [
     # THE USER'S LATEST POSITION: X -119, Z -13, elev 23.7, afternoon. Their frame has a tan
     # block filling the right half with hard window-surround shadows on the wall; these four
     # headings are how that exact wall gets identified instead of guessed at.
+    # ---- NIGHT. The user asked for a beautiful night sky and every building glowing
+    # equally, with no spotlight-looking fittings. These are the frames that judge it.
+    {"name": "night-aerial", "pos": [-90, 60, 70], "look": [-90, 6, -10], "fov": 72, "tod": "night"},
+    {"name": "night-street", "pos": [-119, 4, -13], "look": [-140, 10, 40], "fov": 70, "tod": "night"},
+    {"name": "night-sky", "pos": [-90, 20, 20], "look": [-90, 70, 60], "fov": 80, "tod": "night"},
+    {"name": "day-street119", "pos": [-119, 23.7, -13], "look": [-150, 6, -30], "fov": 70, "tod": "afternoon"},
     {"name": "u119-n", "pos": [-119, 23.7, -13], "look": [-119, 4, 60], "fov": 70, "tod": "afternoon"},
     {"name": "u119-e", "pos": [-119, 23.7, -13], "look": [-40, 4, -13], "fov": 70, "tod": "afternoon"},
     {"name": "u119-w", "pos": [-119, 23.7, -13], "look": [-180, 4, -13], "fov": 70, "tod": "afternoon"},

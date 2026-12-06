@@ -158,6 +158,26 @@ export class MaterialLibrary {
    *  semi-transparent pale blue made every window look like a lit shopfront. */
   public glazingDarkRecess!: THREE.MeshStandardMaterial;
 
+  /* ---- NIGHT: ONE FLAT WINDOW GLOW FOR THE WHOLE CAMPUS ---------------------------
+   *
+   * At night every window on every block has to read as lit, and lit the SAME. Doing that
+   * per material is what made the night look "physical": a handful of fittings bloomed like
+   * streetlamps while every facade stayed black, so the lights themselves were the brightest
+   * objects on screen rather than the buildings.
+   *
+   * So night is ONE shared emissive window texture, swapped into every window material, and
+   * one uniform material for the glowing tube fittings. `setNightGlow` drives both, so a
+   * single number moves the whole campus between day and night.
+   */
+  public windowGlowTexture: THREE.Texture | null = null;
+  public windowGlowRoadTexture: THREE.Texture | null = null;
+  private windowMaterials: THREE.MeshStandardMaterial[] = [];
+  private streetLampMaterials: Array<{ mat: THREE.MeshStandardMaterial; base: number }> = [];
+  /** 0 = full day, 1 = full night. Read by the frame loop to cross-fade. */
+  public nightGlow = 0;
+  /** Cache of each window material's daytime emissive, so night can be undone exactly. */
+  private windowDayEmissive = new Map<THREE.MeshStandardMaterial, { c: THREE.Color; i: number }>();
+
   /** Ground decal atlas + scatterer — the thing that kills the "painted" read. */
   public groundDecalMaterial!: THREE.MeshStandardMaterial;
   public groundDecals!: GroundDecalSystem;
@@ -1001,6 +1021,159 @@ export class MaterialLibrary {
       false
     );
     return m;
+  }
+
+  /**
+   * A LIT WINDOW, AS A TEXTURE RATHER THAN A LIGHT.
+   *
+   * Every window in the campus is a box with this material on it, so one texture that shows
+   * warm interior light — a ceiling glow falling to a darker floor, a curtain edge, a mullion
+   * silhouette — turns every single window on at once, at every distance, for the cost of a
+   * texture bind. That is the only way "every building glowing equally" is achievable; real
+   * light sources per window would be hundreds of them and would still leave the facades
+   * black between them.
+   *
+   * It is emissive, so it ignores the sun and the shadow map: a lit room reads the same on a
+   * north wall as on a south one, which is exactly the "shining equally" the night look needs.
+   */
+  private makeWindowGlowTexture(seedRoad = false): THREE.Texture {
+    const S = 256;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const ctx = c.getContext('2d')!;
+
+    // Warm interior, brightest at the ceiling, falling off toward the sill.
+    const grad = ctx.createLinearGradient(0, 0, 0, S);
+    grad.addColorStop(0.0, '#ffe9b8');
+    grad.addColorStop(0.28, '#ffd489');
+    grad.addColorStop(0.62, '#f2ac57');
+    grad.addColorStop(1.0, '#8a5a26');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, S, S);
+
+    // Rooms differ: a couple of darker panes and a curtain edge break the uniformity without
+    // ever going dark enough to read as an unlit window.
+    ctx.fillStyle = 'rgba(90, 60, 20, 0.28)';
+    ctx.fillRect(0, S * 0.55, S * 0.34, S * 0.45);
+    ctx.fillStyle = 'rgba(255, 240, 205, 0.35)';
+    ctx.fillRect(S * 0.66, 0, S * 0.16, S);
+    // curtain / blind hint
+    ctx.strokeStyle = 'rgba(120, 80, 30, 0.22)';
+    ctx.lineWidth = 3;
+    for (let y = 18; y < S * 0.6; y += 14) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(S, y);
+      ctx.stroke();
+    }
+
+    /* THE MULLIONS AND THE GRILLE STAY DARK.
+     *
+     * They are structure, not glass: leaving them bright is what makes a night facade read as
+     * a printed sheet of glowing rectangles rather than as windows. Drawing them in near-black
+     * also lines the glow up with the bars the daytime texture already has there, so the
+     * window does not visually "change shape" when night falls.
+     */
+    ctx.strokeStyle = 'rgba(28, 22, 16, 0.92)';
+    for (let x = 32; x < S; x += 32) {
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, 6);
+      ctx.lineTo(x, S - 6);
+      ctx.stroke();
+    }
+    ctx.lineWidth = 12;
+    ctx.strokeRect(6, 6, S - 12, S - 12);
+    ctx.lineWidth = 8;
+    for (const x of [S * 0.34, S * 0.67]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 6);
+      ctx.lineTo(x, S - 6);
+      ctx.stroke();
+    }
+
+    if (seedRoad) {
+      // Ground-floor shopfronts / lit entrances: warmer and brighter, so the street reads as
+      // lit from below the buildings rather than only from above.
+      const g2 = ctx.createLinearGradient(0, 0, 0, S);
+      g2.addColorStop(0, '#fff6d8');
+      g2.addColorStop(1, '#ffcf88');
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, S, S);
+      ctx.globalAlpha = 1;
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = this.maxAniso;
+    return tex;
+  }
+
+  /**
+   * Turn the campus lights on / off. `t` is 0 (day) … 1 (night).
+   *
+   * One call, one number: every registered window becomes emissive by the same amount and
+   * every tube fitting fades in by the same amount, so the whole campus brightens uniformly
+   * instead of a few fittings blowing out. Nothing is added to the light list, so the frame
+   * cost is a uniform update per material and nothing else.
+   */
+  public setNightGlow(t: number): void {
+    const k = THREE.MathUtils.clamp(t, 0, 1);
+    this.nightGlow = k;
+    if (!this.windowGlowTexture) {
+      this.windowGlowTexture = this.makeWindowGlowTexture(false);
+      this.windowGlowRoadTexture = this.makeWindowGlowTexture(true);
+    }
+    for (const mat of this.windowMaterials) {
+      if (!this.windowDayEmissive.has(mat)) {
+        this.windowDayEmissive.set(mat, {
+          c: (mat.emissive ?? new THREE.Color(0x000000)).clone(),
+          i: mat.emissiveIntensity ?? 1
+        });
+      }
+      const day = this.windowDayEmissive.get(mat)!;
+      if (k <= 0.001) {
+        if (mat.emissiveMap && mat.emissiveMap === this.windowGlowTexture) mat.emissiveMap = null;
+        if (mat.emissive && day.c.getHex() !== 0) {
+          mat.emissive.copy(day.c);
+          mat.emissiveIntensity = day.i;
+        } else if (mat.emissive) {
+          mat.emissive.setRGB(0, 0, 0);
+          mat.emissiveIntensity = 0;
+        }
+        mat.needsUpdate = true;
+        continue;
+      }
+      if (!mat.emissive) mat.emissive = new THREE.Color(0xffffff);
+      if (!mat.emissiveMap) {
+        mat.emissiveMap = this.windowGlowTexture;
+        mat.emissive.setRGB(1, 1, 1);
+        mat.needsUpdate = true;
+      }
+      // Interior light is warm and always the same brightness per unit of night, which is
+      // what "shining equally" means: no window is brighter because of where it stands.
+      mat.emissiveIntensity = 1.55 * k;
+    }
+    for (const rec of this.streetLampMaterials) {
+      rec.mat.emissiveIntensity = rec.base * (1 + 3.4 * k);
+    }
+  }
+
+  /** Register a material as a "window" so `setNightGlow` owns its emissive. Idempotent. */
+  public registerWindowMaterial(mat: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial): void {
+    const m = mat as unknown as THREE.MeshStandardMaterial;
+    if (this.windowMaterials.includes(m)) return;
+    this.windowMaterials.push(m);
+  }
+
+  /** Register an always-on fitting (lamp head, LED strip) so night can brighten it. */
+  public registerStreetLampMaterial(mat: THREE.MeshStandardMaterial): void {
+    if (this.streetLampMaterials.some((r) => r.mat === mat)) return;
+    this.streetLampMaterials.push({ mat, base: mat.emissiveIntensity ?? 1 });
   }
 
   private makeMullionedWindowMaterial(): THREE.MeshStandardMaterial {

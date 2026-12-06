@@ -179,8 +179,19 @@ async function bootstrap() {
   sunLight.position.set(-125, 178, 112);
   sunLight.castShadow = !SHADOWS_OFF;
   sunLight.shadow.mapSize.set(4096, 4096);
-  sunLight.shadow.camera.near = 10;
-  sunLight.shadow.camera.far = 900;
+  /* A NEAR PLANE OF 10 m WAS EATING THE WALL SHADOWS.
+   *
+   * The light sits ~210 m from the campus, so a near plane 10 m in front of it clips nothing
+   * the eye cares about — until the shadow camera is moved over the player. Then the box's
+   * near plane can fall between a wall and the ground at its foot, the wall leaves the depth
+   * map, and its shadow STARTS a few metres out into the open: a grey stain on clean paving
+   * with no caster in frame. That is the artefact the user photographed twice.
+   *
+   * 1 m of near plane and 520 m of far plane keep every caster in the box for any position
+   * the rig can take, and depth precision is not a concern at this scale (the whole campus
+   * spans 25 m of depth in the shadow camera's own space). */
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 520;
   /* TIGHTER, BECAUSE TEXELS ARE METRES.
    *
    * 860 m across at 4096 px is 21 cm per shadow texel: wider than a palm trunk, wider than
@@ -224,7 +235,13 @@ async function bootstrap() {
     new URLSearchParams(location.search).get('shint') ?? 0.72,
   );
   sunLight.shadow.bias = -0.00005;
-  sunLight.shadow.normalBias = 0.14;
+  /* A NORMAL BIAS OF 0.14 m IS 1.5 SHADOW TEXELS — THAT IS A GAP UNDER A WALL.
+   *
+   * Normal bias pushes the sampled point along the surface normal to avoid acne, but on a
+   * VERTICAL wall it pushes the lookup sideways, which detaches the shade from the wall's own
+   * base. 0.06 m is under one texel at 9 cm/texel: enough to kill acne, not enough to open a
+   * gap you can see. */
+  sunLight.shadow.normalBias = 0.06;
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
   // banding on a 4096 map; radius is in texels, so this is a ~35 cm half-penumbra at 9 cm
   // per texel, which is what an afternoon sun through trees actually looks like.
@@ -277,6 +294,17 @@ async function bootstrap() {
   const mats = new MaterialLibrary(renderer);
   mats.init();
   mats.labelAll();
+  /* THE WINDOWS THAT GLOW AT NIGHT.
+   *
+   * Registered once, here, rather than discovered by traversing a merged world later: the
+   * static merge collapses thousands of window boxes into a few batch materials, and there is
+   * no reliable way to ask a merged batch "which of your faces were windows". These four are
+   * the window materials by construction, so this list cannot drift.
+   */
+  mats.registerWindowMaterial(mats.mullionedWindowDark);
+  mats.registerWindowMaterial(mats.glazingDarkRecess);
+  mats.registerWindowMaterial(mats.glassWindow);
+  mats.registerWindowMaterial(mats.glassCurtainBlue);
 
   /* A GENERATED SKY, LIT BY THE SAME SUN AS THE SCENE.
    *
@@ -538,7 +566,10 @@ async function bootstrap() {
        * and a canopy's shade reads as sitting under and just beside its own tree, which is
        * what dappled campus shade actually looks like. Long is not the same as real. */
       sunLight.position.set(-150, 150, 120);
+      hemiLight.color.setHex(0xe0f2fe);
+      hemiLight.groundColor.setHex(0x7c6a58);
       hemiLight.intensity = 0.16;
+      mats.setNightGlow(0);
       renderer.toneMappingExposure = EXPOSURE;
       destruction.applyTimeOfDayLights(0.05);
       todEl.textContent = '☀ Afternoon';
@@ -563,7 +594,10 @@ async function bootstrap() {
       sunLight.color.setHex(0xff9e5e);
       sunLight.intensity = 1.65;
       sunLight.position.set(-220, 48, 60);
+      hemiLight.color.setHex(0xffd9b8);
+      hemiLight.groundColor.setHex(0x6b5544);
       hemiLight.intensity = 0.5;
+      mats.setNightGlow(0.22);
       renderer.toneMappingExposure = 1.0;
       destruction.applyTimeOfDayLights(0.55);
       todEl.textContent = '🌇 Golden Sunset';
@@ -579,13 +613,31 @@ async function bootstrap() {
       });
       scene.background = null;
       scene.environment = sunsetEnvTex || dayEnvTex;
-      scene.environmentIntensity = 0.16;
-      scene.fog = new THREE.FogExp2(0x090e1a, 0.00145);
-      sunLight.color.setHex(0x6488b8);
-      sunLight.intensity = 0.35;
+      /* NIGHT IS LIT AS A WHOLE PLACE, NOT BY A FEW FITTINGS.
+       *
+       * The old night was one weak blue directional light, 0.16 of environment and a handful
+       * of emissive lamp heads — so the darkest thing in the frame was every building, and
+       * the only bright things were the fittings themselves. That is backwards: at night a
+       * campus is a skyline of lit windows over streets washed by them, and the lamps are
+       * barely visible. So:
+       *   - a bit more environment, so surfaces keep their colour instead of crushing to
+       *     blue-black (0.16 -> 0.42, still far below day);
+       *   - a real hemisphere term, so up-facing ground and down-facing soffits differ, which
+       *     is what stops a night frame looking like a flat blue photograph;
+       *   - the window glow below, which is where all the visible brightness comes from.
+       */
+      scene.environmentIntensity = 0.42;
+      scene.fog = new THREE.FogExp2(0x0d1626, 0.00115);
+      sunLight.color.setHex(0x8fb4e8);
+      sunLight.intensity = 0.5;
       sunLight.position.set(80, 140, -90);
-      hemiLight.intensity = 0.3;
-      renderer.toneMappingExposure = 1.15;
+      hemiLight.color.setHex(0x2a3d5c);
+      hemiLight.groundColor.setHex(0x141a24);
+      hemiLight.intensity = 0.55;
+      renderer.toneMappingExposure = 1.05;
+      // Every window on every block glows by the same amount, and the tube fittings fade up
+      // with them instead of dominating the frame.
+      mats.setNightGlow(1);
       destruction.applyTimeOfDayLights(1.0);
       todEl.textContent = '🌙 Night Lights';
     }

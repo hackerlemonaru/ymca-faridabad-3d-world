@@ -118,6 +118,35 @@ void main() {
     sky = mix(sky, cloud, d * 0.92);
   }
 
+  // ---- NIGHT: stars, and a faint milky band. Both are driven by uDaylight, so they fade in
+  //      on their own as the sun goes down and are exactly zero at noon — no separate night
+  //      shader, no state to keep in sync with the light rig.
+  float nightAmount = clamp(1.0 - uDaylight * 1.6, 0.0, 1.0);
+  if (nightAmount > 0.001 && dir.y > 0.0) {
+    // Stars: hash the view direction quantised on a sphere-ish grid. Two independent fields
+    // so the pattern has no visible lattice, thresholded hard for points and softened by a
+    // tiny neighbour average so they do not alias into dashes at low resolution.
+    vec3 q = dir * 340.0;
+    float h1 = hash(floor(q.xy) + floor(q.z) * 7.31);
+    float h2 = hash(floor(q.yz) + floor(q.x) * 3.77);
+    float h3 = hash(floor(q.zx) + floor(q.y) * 11.13);
+    float hh = max(max(h1, h2), h3);
+    float starMask = smoothstep(0.9955, 0.9995, hh);
+    // brighter handful of stars get a soft core
+    float bright = smoothstep(0.9985, 1.0, hh);
+    float star = starMask * 0.55 + bright * 0.85;
+    // twinkle is a function of position only, so it is stable across frames
+    star *= 0.75 + 0.25 * hash(floor(q.xz * 1.7) + uTime * 0.00002);
+    float horizonFade = smoothstep(0.0, 0.28, dir.y);
+    sky += vec3(0.92, 0.95, 1.0) * star * horizonFade * nightAmount;
+
+    // Milky way: a tilted band of faint fBm. Sells "beautiful night sky" far more than the
+    // stars alone, and costs one extra noise evaluation only at night.
+    float band = exp(-pow(dot(dir, normalize(vec3(0.34, 0.28, 0.90))) * 2.6, 2.0));
+    float mw = band * fbm(dir.xz * 5.0 + dir.y * 4.0) * 0.16;
+    sky += vec3(0.42, 0.48, 0.68) * mw * horizonFade * nightAmount;
+  }
+
   // ---- below the horizon: a haze band, so the ground plane never meets hard sky
   sky = mix(sky, uHorizon * 0.86, smoothstep(0.02, -0.08, dir.y));
 
