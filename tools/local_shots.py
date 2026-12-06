@@ -11,6 +11,7 @@ import base64
 import json
 import os
 import sys
+import time
 
 from playwright.sync_api import sync_playwright
 
@@ -443,6 +444,12 @@ def main() -> None:
                     p.evaluate(pre)
                 m = p.evaluate("async () => await window.__ymcaWorld.measure(140)")
                 print("MEASURE", label, json.dumps(m), flush=True)
+        # QUERY=1 puts every frame through the same URL query the user is running, so an A/B
+        # of a renderer change is two runs with two queries and nothing else different.
+        qq = os.environ.get("SHOT_QUERY_ON", "")
+        if qq:
+            p.goto(URL.split("?")[0] + "?" + qq, wait_until="load")
+            time.sleep(float(os.environ.get("SHOT_SETTLE", "1.2")))
         for idx, shot in enumerate(SHOTS):
             if only and only not in shot["name"]:
                 continue
