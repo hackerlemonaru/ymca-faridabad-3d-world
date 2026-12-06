@@ -446,6 +446,21 @@ def main() -> None:
                 print("MEASURE", label, json.dumps(m), flush=True)
         # QUERY=1 puts every frame through the same URL query the user is running, so an A/B
         # of a renderer change is two runs with two queries and nothing else different.
+        # SUNMOVE=1..4 drives the SAME frame through four sun elevations and writes each. A
+        # cast shadow slides with the sun; a baked darkening, a decal or an AO term does not.
+        # This is the cheapest way to tell "that dark patch is shade" from "that dark patch is
+        # paint" without guessing from a single still.
+        sunmove = os.environ.get("SUNMOVE", "")
+        if sunmove:
+            spots = {"1": (-150, 150, 120), "2": (-60, 260, 190), "3": (40, 300, 150), "4": (150, 120, 40)}
+            for tag in sunmove.split(","):
+                p.evaluate("(v) => window.__ymcaWorld.setSun(v[0], v[1], v[2])", list(spots[tag]))
+                p.evaluate(RENDER, {"pos": [-90, 17.9, 2.1], "look": [-90, 15.0, -18], "fov": 78, "tod": "afternoon"})
+                r = p.evaluate(RENDER, {"pos": [-90, 17.9, 2.1], "look": [-90, 15.0, -18], "fov": 78, "tod": "afternoon"})
+                open(os.path.join(OUT, "sunmove-%s.png" % tag), "wb").write(
+                    base64.b64decode(r["png"].split(",", 1)[1]))
+                print("wrote sunmove-%s" % tag, flush=True)
+            return
         qq = os.environ.get("SHOT_QUERY_ON", "")
         if qq:
             p.goto(URL.split("?")[0] + "?" + qq, wait_until="load")
