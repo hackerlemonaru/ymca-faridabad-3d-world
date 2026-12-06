@@ -430,7 +430,7 @@ export class VegetationLibrary {
       canopy.customDepthMaterial = new THREE.MeshDepthMaterial({
         depthPacking: THREE.RGBADepthPacking,
         alphaMap: cardMat.map,
-        alphaTest: Number(new URLSearchParams(location.search).get('leafdepth') ?? 0.78),
+        alphaTest: Number(new URLSearchParams(location.search).get('leafdepth') ?? 0.62),
         side: THREE.DoubleSide
       });
       /* WHY THE SHADE STILL READ AS A BLOB, AND WHY THE FIX IS NOT HERE.
