@@ -171,6 +171,10 @@ export class MaterialLibrary {
    */
   public windowGlowTexture: THREE.Texture | null = null;
   public windowGlowRoadTexture: THREE.Texture | null = null;
+  /** The carriageway's own night emissive: the same light that leaves the windows lands on the
+   *  asphalt, so the roads read as glowing rather than as black gaps between lit buildings. */
+  public roadGlowTexture: THREE.Texture | null = null;
+  private roadMaterials: Array<{ mat: THREE.MeshStandardMaterial; base: number }> = [];
   private windowMaterials: THREE.MeshStandardMaterial[] = [];
   private streetLampMaterials: Array<{ mat: THREE.MeshStandardMaterial; base: number }> = [];
   /** 0 = full day, 1 = full night. Read by the frame loop to cross-fade. */
@@ -1156,12 +1160,100 @@ export class MaterialLibrary {
       }
       // Interior light is warm and always the same brightness per unit of night, which is
       // what "shining equally" means: no window is brighter because of where it stands.
-      mat.emissiveIntensity = 1.55 * k;
+      mat.emissiveIntensity = 1.55 * k * (this.openingWeight.get(mat) ?? 1);
     }
+    /* THE FITTINGS GO OUT, DELIBERATELY.
+     *
+     * The user's instruction is "no physically-looking lights": no fitting may be the thing
+     * you see. Street lamps, mast heads and LED strips therefore DIM at night rather than
+     * brightening — the illumination they would have provided is already in the windows and
+     * in the road wash below, so the hardware itself can disappear into the dark.
+     */
     for (const rec of this.streetLampMaterials) {
-      rec.mat.emissiveIntensity = rec.base * (1 + 3.4 * k);
+      rec.mat.emissiveIntensity = rec.base * (1 - 0.82 * k);
+    }
+    if (!this.roadGlowTexture) this.roadGlowTexture = this.makeRoadGlowTexture();
+    for (const rec of this.roadMaterials) {
+      const mat = rec.mat;
+      if (!mat.emissive) mat.emissive = new THREE.Color(0xffffff);
+      if (!mat.emissiveMap) {
+        mat.emissiveMap = this.roadGlowTexture;
+        mat.needsUpdate = true;
+      }
+      // Asphalt is a wide, rough, low-gain surface: it takes a lot of light to read as lit,
+      // and it must never compete with the windows for the eye.
+      mat.emissive.setRGB(0.42, 0.31, 0.22);
+      mat.emissiveIntensity = k <= 0.001 ? 0 : 0.62 * k;
     }
   }
+
+  /**
+   * THE ROAD AT NIGHT, FROM THE WINDOWS.
+   *
+   * The user's note is exact: the buildings glow and the roads do not, so the campus reads as
+   * lit facades floating on a black sheet. The light that leaves those windows has to land
+   * somewhere. It cannot be a point light (banned, and 200 of them would not run), so it is
+   * painted into the road's own emissive: a grazing-angle wash from the kerb inward, a warm
+   * tone that matches the windows, and a little grain so it is not a flat gradient. The
+   * texture is stretched along the road by the material's uv scale and multiplied by
+   * `setNightGlow`, so day and sunset are byte-identical to before.
+   */
+  private makeRoadGlowTexture(): THREE.Texture {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, 128, 128);
+    // The wash: brightest along the edges (where the buildings and the lamps are) and dimmer
+    // down the crown of the carriageway, which is what a lamp-lit street actually looks like.
+    const g = ctx.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0.0, 'rgba(255, 214, 160, 0.95)');
+    g.addColorStop(0.30, 'rgba(255, 198, 140, 0.42)');
+    g.addColorStop(0.5, 'rgba(250, 190, 135, 0.30)');
+    g.addColorStop(0.70, 'rgba(255, 198, 140, 0.42)');
+    g.addColorStop(1.0, 'rgba(255, 214, 160, 0.95)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    // Grain: aggregate in the asphalt catching the light unevenly.
+    for (let i = 0; i < 2600; i++) {
+      const x = Math.random() * 128;
+      const y = Math.random() * 128;
+      const a = 0.03 + Math.random() * 0.10;
+      ctx.fillStyle = `rgba(${210 + Math.random() * 40 | 0}, ${180 + Math.random() * 40 | 0}, ${140 + Math.random() * 50 | 0}, ${a.toFixed(3)})`;
+      ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  /** Register a road/paving material so night can give it its own emissive wash. */
+  public registerRoadMaterial(mat: THREE.MeshStandardMaterial, base = mat.emissiveIntensity ?? 1): void {
+    if (this.roadMaterials.some((r) => r.mat === mat)) return;
+    this.roadMaterials.push({ mat, base });
+  }
+
+  /* EVERY OPENING GLOWS, NOT JUST THE FOUR THAT HAPPENED TO BE NAMED.
+   *
+   * The first night pass registered the four obvious window materials, and the user's answer
+   * was "every building glowing uniformly". A facade is not only glazing: the deep reveals
+   * behind the panes, the shopfront recesses, the curtain-wall sheets and the transom strips
+   * all read as dark rectangles in daylight and all read as LIGHT at night. Registering them
+   * together, each with the same texture and the same intensity, is what makes the campus
+   * light up as one place instead of a scatter of lit panes on dark blocks.
+   */
+  public registerOpeningMaterial(mat: THREE.MeshStandardMaterial | undefined, weight = 1): void {
+    if (!mat) return;
+    const m = mat as unknown as THREE.MeshStandardMaterial;
+    if (this.windowMaterials.includes(m)) return;
+    this.windowMaterials.push(m);
+    this.openingWeight.set(m, weight);
+  }
+  /** Per-material multiplier on the glow, so reveals can be dimmer than the panes. */
+  private openingWeight = new Map<THREE.MeshStandardMaterial, number>();
 
   /** Register a material as a "window" so `setNightGlow` owns its emissive. Idempotent. */
   public registerWindowMaterial(mat: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial): void {

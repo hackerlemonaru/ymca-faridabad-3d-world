@@ -317,10 +317,24 @@ async function bootstrap() {
    * no reliable way to ask a merged batch "which of your faces were windows". These four are
    * the window materials by construction, so this list cannot drift.
    */
-  mats.registerWindowMaterial(mats.mullionedWindowDark);
-  mats.registerWindowMaterial(mats.glazingDarkRecess);
-  mats.registerWindowMaterial(mats.glassWindow);
-  mats.registerWindowMaterial(mats.glassCurtainBlue);
+  /* EVERY OPENING ON EVERY BLOCK, one shared texture, one intensity. `weight` is how much
+   * brighter than the surface behind it the piece is: the pane itself is 1, the recess behind
+   * it and the transom strips are dimmer because they are seen at an angle and partly
+   * occluded, and the deep shopfront reveal is dimmer again. */
+  mats.registerOpeningMaterial(mats.mullionedWindowDark, 1.0);
+  mats.registerOpeningMaterial(mats.glazingDarkRecess, 0.55);
+  mats.registerOpeningMaterial(mats.glassWindow, 1.0);
+  mats.registerOpeningMaterial(mats.glassCurtainBlue, 0.92);
+  mats.registerOpeningMaterial(mats.glazingBlueTint, 0.9);
+  mats.registerOpeningMaterial(mats.darkBrownTrim, 0.16);
+  mats.registerOpeningMaterial(mats.windowSurround, 0.10);
+  /* THE ROADS. Every carriageway, apron and lane gets the same wash, so the campus glows as a
+   * street pattern at night rather than as a row of lit boxes over black ground. */
+  mats.registerRoadMaterial(mats.roadAsphalt);
+  mats.registerRoadMaterial(mats.concreteRoadSlab);
+  mats.registerRoadMaterial(mats.zigZagPaver);
+  mats.registerRoadMaterial(mats.paverBrickRed);
+  mats.registerRoadMaterial(mats.lalChowkGrid);
 
   /* A GENERATED SKY, LIT BY THE SAME SUN AS THE SCENE.
    *
@@ -642,7 +656,7 @@ async function bootstrap() {
        *     is what stops a night frame looking like a flat blue photograph;
        *   - the window glow below, which is where all the visible brightness comes from.
        */
-      scene.environmentIntensity = 0.42;
+      scene.environmentIntensity = 0.5;
       scene.fog = new THREE.FogExp2(0x0d1626, 0.00115);
       sunLight.color.setHex(0x8fb4e8);
       sunLight.intensity = 0.5;
