@@ -1020,6 +1020,13 @@ async function bootstrap() {
       applyTimePreset(p);
       renderer.toneMappingExposure = EXPOSURE;
     },
+    /* Night is the one preset that has to be judged on feel rather than measured, so the two
+     * numbers that decide it are adjustable at runtime: how bright the windows are, and how
+     * much of the city glow the sky carries. */
+    night: (t: number) => {
+      mats.setNightGlow(t);
+      return mats.nightGlow;
+    },
     /* MOVE THE SUN BY HAND. The afternoon preset fixes the sun, so an A/B of "is this dark
      * patch a cast shadow" has to come from changing the light itself: raise the sun and a
      * real cast shadow shrinks toward its caster, while anything baked, decalled or

@@ -115,36 +115,58 @@ void main() {
     vec3 cloudLit = mix(vec3(0.60, 0.63, 0.70), vec3(1.0, 0.97, 0.92), lit) * mix(0.35, 1.06, uDaylight);
     vec3 cloudDark = mix(vec3(0.34, 0.37, 0.45), vec3(0.62, 0.63, 0.66), uDaylight);
     vec3 cloud = mix(cloudDark, cloudLit, smoothstep(0.15, 0.85, n * 1.4 - 0.2));
-    sky = mix(sky, cloud, d * 0.92);
+    /* NIGHT CLOUDS ARE SILHOUETTES, NOT GREY LUMPS.
+     *
+     * At night the deck is much darker than the sky behind it near the horizon and slightly
+     * brighter than it overhead, where the city glow has not reached. Getting this wrong is
+     * what makes a night sky look like a daytime sky with the brightness turned down.
+     */
+    vec3 nightCloud = mix(vec3(0.030, 0.034, 0.050), vec3(0.085, 0.088, 0.115),
+                          smoothstep(0.15, 0.85, n * 1.4 - 0.2));
+    cloud = mix(cloud, nightCloud, clamp(1.0 - uDaylight * 1.6, 0.0, 1.0));
+    sky = mix(sky, cloud, d * mix(0.92, 0.82, clamp(1.0 - uDaylight * 1.6, 0.0, 1.0)));
   }
 
-  // ---- NIGHT: stars, and a faint milky band. Both are driven by uDaylight, so they fade in
-  //      on their own as the sun goes down and are exactly zero at noon — no separate night
-  //      shader, no state to keep in sync with the light rig.
+  /* ---- NIGHT ------------------------------------------------------------------------
+   *
+   * Three things make a night sky read as a night sky rather than as a dark blue ceiling, in
+   * order of how much each one contributes: a light-pollution glow low on the horizon, a
+   * milky-way band, and a sparse field of stars on top. The first version of this had plenty
+   * of stars and nothing else, which reads like snow — density without structure.
+   */
   float nightAmount = clamp(1.0 - uDaylight * 1.6, 0.0, 1.0);
-  if (nightAmount > 0.001 && dir.y > 0.0) {
-    // Stars: hash the view direction quantised on a sphere-ish grid. Two independent fields
-    // so the pattern has no visible lattice, thresholded hard for points and softened by a
-    // tiny neighbour average so they do not alias into dashes at low resolution.
-    vec3 q = dir * 340.0;
-    float h1 = hash(floor(q.xy) + floor(q.z) * 7.31);
-    float h2 = hash(floor(q.yz) + floor(q.x) * 3.77);
-    float h3 = hash(floor(q.zx) + floor(q.y) * 11.13);
-    float hh = max(max(h1, h2), h3);
-    float starMask = smoothstep(0.9955, 0.9995, hh);
-    // brighter handful of stars get a soft core
-    float bright = smoothstep(0.9985, 1.0, hh);
-    float star = starMask * 0.55 + bright * 0.85;
-    // twinkle is a function of position only, so it is stable across frames
-    star *= 0.75 + 0.25 * hash(floor(q.xz * 1.7) + uTime * 0.00002);
-    float horizonFade = smoothstep(0.0, 0.28, dir.y);
-    sky += vec3(0.92, 0.95, 1.0) * star * horizonFade * nightAmount;
+  if (nightAmount > 0.001) {
+    // Light pollution: the campus and the city around it throw a warm glow up into the haze,
+    // brightest just above the horizon and gone by 25 degrees up. This is the single biggest
+    // cue that the sky belongs to a lit place and not to the middle of a desert.
+    float low = exp(-max(dir.y, 0.0) * 7.0);
+    sky += vec3(0.26, 0.17, 0.10) * low * nightAmount * 0.55;
 
-    // Milky way: a tilted band of faint fBm. Sells "beautiful night sky" far more than the
-    // stars alone, and costs one extra noise evaluation only at night.
-    float band = exp(-pow(dot(dir, normalize(vec3(0.34, 0.28, 0.90))) * 2.6, 2.0));
-    float mw = band * fbm(dir.xz * 5.0 + dir.y * 4.0) * 0.16;
-    sky += vec3(0.42, 0.48, 0.68) * mw * horizonFade * nightAmount;
+    if (dir.y > 0.0) {
+      float horizonFade = smoothstep(0.0, 0.22, dir.y);
+
+      // ---- stars. Sparse and varied: a hard threshold picks a few hundred points out of the
+      // grid, and the bright minority get a small soft core so they are not all 1 px dots.
+      vec3 q = dir * 285.0;
+      float hh = max(max(hash(floor(q.xy) + floor(q.z) * 7.31),
+                         hash(floor(q.yz) + floor(q.x) * 3.77)),
+                     hash(floor(q.zx) + floor(q.y) * 11.13));
+      float star = smoothstep(0.99885, 0.99975, hh);
+      float core = smoothstep(0.99990, 1.0, hh);
+      star += core * 1.6;
+      // colour temperature: a fraction of the stars are warm, the rest are blue-white
+      float warm = step(0.72, hash(floor(q.zx * 3.1) + 4.4));
+      vec3 starCol = mix(vec3(0.80, 0.87, 1.0), vec3(1.0, 0.84, 0.66), warm);
+      sky += starCol * star * horizonFade * nightAmount * 1.25;
+
+      // ---- milky way: a tilted band of dust, warped so it has structure instead of being a
+      // painted stripe. Two octaves only — at this brightness more detail is invisible.
+      float band = exp(-pow(dot(dir, normalize(vec3(0.42, 0.30, 0.86))) * 3.1, 2.0));
+      float dust = fbm(dir.xz * 7.0 + dir.y * 5.5);
+      float dark = smoothstep(0.55, 0.95, fbm(dir.xz * 3.4 - dir.y * 2.2));
+      sky += vec3(0.30, 0.35, 0.52) * band * (0.35 + dust) * (1.0 - dark * 0.7)
+             * horizonFade * nightAmount * 0.55;
+    }
   }
 
   // ---- below the horizon: a haze band, so the ground plane never meets hard sky
