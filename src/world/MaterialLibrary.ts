@@ -1152,7 +1152,14 @@ export class MaterialLibrary {
         const m = raw as THREE.MeshStandardMaterial;
         if (!m || seen.has(m)) continue;
         seen.add(m);
-        const srcName = (m.userData as { familyOf?: string } | undefined)?.familyOf;
+        /* TWO WAYS A MATERIAL LOSES ITS REGISTRY ENTRY.
+         *
+         * The static merge clones one material per family (tagged `familyOf`); several builders
+         * also clone their own finishes before use, and those clones keep only the NAME. Miss
+         * either path and that surface silently does not glow — which is how a block can end up
+         * with two thirds of its windows lit and the rest dark. Both are caught here. */
+        const srcName =
+          (m.userData as { familyOf?: string } | undefined)?.familyOf || m.name || '';
         if (!srcName) continue;
         const src = byName.get(srcName);
         if (!src || src === m) continue;
