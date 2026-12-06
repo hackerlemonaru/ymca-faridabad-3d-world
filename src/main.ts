@@ -671,7 +671,15 @@ async function bootstrap() {
        *     is what stops a night frame looking like a flat blue photograph;
        *   - the window glow below, which is where all the visible brightness comes from.
        */
-      scene.environmentIntensity = 0.5;
+      /* IBL AT NIGHT IS THE DUSK HDRI, HEAVILY ATTENUATED — this is 0.5 of a real dusk sky.
+       *
+       * That is bright enough to fully light a pale eight-storey block, which is why one
+       * building in the aerial read as floodlit while every dark-brick one stayed black. A
+       * night sky contributes maybe a tenth of dusk, so the environment is dropped to a fifth
+       * of its previous night value and the difference is made up by the windows and the wall
+       * wash, which are the things that actually glow.
+       */
+      scene.environmentIntensity = 0.16;
       scene.fog = new THREE.FogExp2(0x0d1626, 0.00115);
       sunLight.color.setHex(0x8fb4e8);
       sunLight.intensity = 0.5;
