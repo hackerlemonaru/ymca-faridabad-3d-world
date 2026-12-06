@@ -463,6 +463,13 @@ def main() -> None:
         # EVAL_ON runs one expression in the page and prints the result. For questions that
         # are about renderer STATE (is the shadow map allocated, is it auto-updating, how many
         # casters) rather than about pixels, this is a second of work instead of a render pass.
+        # PRE_ON runs page expressions (semicolon-separated) before any capture, so an A/B can
+        # be "same frame, one subsystem off" instead of a URL soup.
+        pre = os.environ.get("PRE_ON", "")
+        if pre:
+            for one in pre.split(";"):
+                if one.strip():
+                    print("PRE", one.strip(), "->", p.evaluate("() => { try { return String(%s); } catch (e) { return 'ERR ' + e.message; } }" % one), flush=True)
         ev = os.environ.get("EVAL_ON", "")
         if ev:
             import json as _json
