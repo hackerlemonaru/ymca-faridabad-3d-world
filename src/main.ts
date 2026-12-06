@@ -338,13 +338,17 @@ async function bootstrap() {
   mats.registerWallGlowMaterial(mats.whitePlaster, 0.12);
   mats.registerWallGlowMaterial(mats.redBrick, 0.10);
   mats.registerWallGlowMaterial(mats.windowSurround, 0.10);
-  /* THE ROADS. Every carriageway, apron and lane gets the same wash, so the campus glows as a
-   * street pattern at night rather than as a row of lit boxes over black ground. */
+  /* THE ROADS — THE CARRIAGEWAYS ONLY.
+   *
+   * Bricks and pavers were in this list for one build and it was wrong in a way a still can
+   * show immediately: a broad paver disc (Lal Chowk) is one material on one plane, so the whole
+   * circle lit up as a single warm pool with a hard edge — a floodlight, which is the one thing
+   * the brief rules out. Asphalt and the concrete road slabs are linear, they are what the
+   * buildings' light actually falls on, and they carry a grain that stops the wash reading as
+   * a gradient. Pavers and brick stay dark, which is also correct: they are in the shadow of
+   * whatever is beside them. */
   mats.registerRoadMaterial(mats.roadAsphalt);
   mats.registerRoadMaterial(mats.concreteRoadSlab);
-  mats.registerRoadMaterial(mats.zigZagPaver);
-  mats.registerRoadMaterial(mats.paverBrickRed);
-  mats.registerRoadMaterial(mats.lalChowkGrid);
 
   /* A GENERATED SKY, LIT BY THE SAME SUN AS THE SCENE.
    *

@@ -1270,8 +1270,8 @@ export class MaterialLibrary {
       }
       // Asphalt is a wide, rough, low-gain surface: it takes a lot of light to read as lit,
       // and it must never compete with the windows for the eye.
-      mat.emissive.setRGB(0.46, 0.34, 0.24);
-      mat.emissiveIntensity = k <= 0.001 ? 0 : 0.9 * k;
+      mat.emissive.setRGB(0.36, 0.31, 0.26);
+      mat.emissiveIntensity = k <= 0.001 ? 0 : 0.55 * k;
     }
   }
 
@@ -1302,11 +1302,13 @@ export class MaterialLibrary {
      * at grazing angle and dark, further out it takes the light, and past the boundary it is
      * just another dark street. `uScaleM` on the material sets how often it repeats. */
     const g = ctx.createLinearGradient(0, 0, 0, 128);
-    g.addColorStop(0.0, 'rgba(255, 206, 150, 0.34)');
-    g.addColorStop(0.42, 'rgba(255, 214, 160, 0.78)');
-    g.addColorStop(0.5, 'rgba(255, 220, 168, 0.92)');
-    g.addColorStop(0.58, 'rgba(255, 214, 160, 0.78)');
-    g.addColorStop(1.0, 'rgba(255, 206, 150, 0.34)');
+    // MID-BRIGHT, LOW CONTRAST, WARM-NEUTRAL. A saturated amber gradient across a road is what
+    // reads as a beam; asphalt under mixed sodium and LED light is a dull greyish ochre.
+    g.addColorStop(0.0, 'rgba(196, 178, 158, 0.30)');
+    g.addColorStop(0.42, 'rgba(210, 192, 170, 0.62)');
+    g.addColorStop(0.5, 'rgba(216, 198, 176, 0.70)');
+    g.addColorStop(0.58, 'rgba(210, 192, 170, 0.62)');
+    g.addColorStop(1.0, 'rgba(196, 178, 158, 0.30)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
     // Grain: aggregate in the asphalt catching the light unevenly.
