@@ -446,6 +446,19 @@ def main() -> None:
                 print("MEASURE", label, json.dumps(m), flush=True)
         # QUERY=1 puts every frame through the same URL query the user is running, so an A/B
         # of a renderer change is two runs with two queries and nothing else different.
+        # AERIAL=pos;look;fov takes an ad-hoc frame from the environment. Every question so far
+        # has needed a different camera, and editing the shot table for each one is churn.
+        aer = os.environ.get("AERIAL", "")
+        if aer:
+            pos, look, fov = aer.split(";")
+            shot = {"pos": [float(v) for v in pos.split(",")],
+                    "look": [float(v) for v in look.split(",")], "fov": float(fov)}
+            r = p.evaluate(RENDER, shot)
+            name = os.environ.get("AERIAL_NAME", "aerial")
+            open(os.path.join(OUT, name + ".png"), "wb").write(
+                base64.b64decode(r["png"].split(",", 1)[1]))
+            print("wrote", name, flush=True)
+            return
         # SUNMOVE=1..4 drives the SAME frame through four sun elevations and writes each. A
         # cast shadow slides with the sun; a baked darkening, a decal or an AO term does not.
         # This is the cheapest way to tell "that dark patch is shade" from "that dark patch is
