@@ -925,6 +925,33 @@ async function bootstrap() {
     /** Right now, before anything else runs, is there an allocated shadow map? If the boot
      *  frame missed it, every frame after it has no shadows however the flags are set. */
     mapReady: () => !!sunLight.shadow.map,
+    /* DOES THE SHADOW MAP ACTUALLY CONTAIN ANYTHING?
+     *
+     * Every "the shadow is missing" round so far has been argued from the colour frame, where
+     * a floodlight mast with no visible shade and a shadow map that never drew look identical.
+     * This reads the depth map's own pixels back and reports how much of it is nearer than the
+     * far plane — a number that is 0 only when the pass genuinely wrote nothing.
+     */
+    shadowMapStats: () => {
+      const rt = sunLight.shadow.map as unknown as THREE.WebGLRenderTarget | null;
+      if (!rt) return { allocated: false };
+      const prev = renderer.getRenderTarget();
+      const W = rt.width, H = rt.height;
+      const buf = new Uint8Array(W * H * 4);
+      const prevType = renderer.shadowMap.type;
+      renderer.setRenderTarget(rt);
+      // Depth packed as RGBA (RGBADepthPacking) is in the COLOUR attachment, so read that.
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, buf);
+      renderer.setRenderTarget(prev);
+      void prevType;
+      let nonWhite = 0, sum = 0;
+      for (let i = 0; i < buf.length; i += 4) {
+        // Any packed depth has a red channel below 255; an untouched target is 255/255/255.
+        if (buf[i] < 250) nonWhite++;
+        sum += buf[i];
+      }
+      return { allocated: true, W, H, nonWhitePct: +(100 * nonWhite / (W * H)).toFixed(2), meanR: +(sum / (W * H)).toFixed(1) };
+    },
     /* WHICH GROUND SURFACES RECEIVE SHADE. A lawn that casts, or a ground plane that does not
      * receive, is invisible in a still but explains an entire class of "the shadow is missing"
      * reports — so it is one call, not an afternoon of reading builders. */
