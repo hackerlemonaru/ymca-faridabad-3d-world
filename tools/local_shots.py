@@ -460,6 +460,14 @@ def main() -> None:
                     base64.b64decode(r["png"].split(",", 1)[1]))
                 print("wrote sunmove-%s" % tag, flush=True)
             return
+        # EVAL_ON runs one expression in the page and prints the result. For questions that
+        # are about renderer STATE (is the shadow map allocated, is it auto-updating, how many
+        # casters) rather than about pixels, this is a second of work instead of a render pass.
+        ev = os.environ.get("EVAL_ON", "")
+        if ev:
+            import json as _json
+            print("EVAL", _json.dumps(p.evaluate("() => { try { return %s; } catch (e) { return 'ERR ' + e.message; } }" % ev)), flush=True)
+            return
         qq = os.environ.get("SHOT_QUERY_ON", "")
         if qq:
             p.goto(URL.split("?")[0] + "?" + qq, wait_until="load")
