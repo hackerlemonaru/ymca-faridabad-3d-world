@@ -234,14 +234,26 @@ async function bootstrap() {
   sunLight.shadow.intensity = Number(
     new URLSearchParams(location.search).get('shint') ?? 0.72,
   );
-  sunLight.shadow.bias = -0.00005;
+  /* DEPTH BIAS IS AN A/B KNOB, because a NEGATIVE bias trades peter-panning for acne.
+   *
+   * -0.00005 was chosen to pull shade back against its caster, and at a 38 degree sun over
+   * this 190 m / 4096 map (9 cm per texel) a negative depth bias on a large flat lawn lets
+   * a shadow test fail across a wide band at a grazing angle: a soft grey smudge with no
+   * caster anywhere in frame. Whether that is what is actually happening on the lawn cannot
+   * be settled by reading the code, so both numbers are addressable from the URL and the
+   * question gets answered with two frames and a diff. */
+  sunLight.shadow.bias = Number(
+    new URLSearchParams(location.search).get('shbias') ?? -0.00005,
+  );
   /* A NORMAL BIAS OF 0.14 m IS 1.5 SHADOW TEXELS — THAT IS A GAP UNDER A WALL.
    *
    * Normal bias pushes the sampled point along the surface normal to avoid acne, but on a
    * VERTICAL wall it pushes the lookup sideways, which detaches the shade from the wall's own
    * base. 0.06 m is under one texel at 9 cm/texel: enough to kill acne, not enough to open a
    * gap you can see. */
-  sunLight.shadow.normalBias = 0.06;
+  sunLight.shadow.normalBias = Number(
+    new URLSearchParams(location.search).get('shnb') ?? 0.06,
+  );
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
   // banding on a 4096 map; radius is in texels, so this is a ~35 cm half-penumbra at 9 cm
   // per texel, which is what an afternoon sun through trees actually looks like.
