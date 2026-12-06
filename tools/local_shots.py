@@ -181,6 +181,14 @@ SHOTS = [
     {"name": "night-aerial", "pos": [-90, 60, 70], "look": [-90, 6, -10], "fov": 72, "tod": "night"},
     {"name": "night-street", "pos": [-119, 4, -13], "look": [-140, 10, 40], "fov": 70, "tod": "night"},
     {"name": "night-sky", "pos": [-90, 20, 20], "look": [-90, 70, 60], "fov": 80, "tod": "night"},
+    # THE NIGHT ROUND from ground level: the avenue, the block wall seen straight on (which is
+    # where the street shot was wrecked by a banana leaf), the lit windows close up, and the
+    # road wash from standing height.
+    {"name": "night-avenue", "pos": [-100, 2.0, 96], "look": [-40, 6.0, 60], "fov": 74, "tod": "night"},
+    {"name": "night-lawn", "pos": [-88, 2.0, 52], "look": [-60, 9.0, 90], "fov": 72, "tod": "night"},
+    {"name": "night-window", "pos": [-140, 3.4, 74], "look": [-140, 6.0, 72], "fov": 42, "tod": "night"},
+    {"name": "night-road", "pos": [-118, 1.8, 6], "look": [-118, 0.2, 44], "fov": 68, "tod": "night"},
+    {"name": "night-court", "pos": [10, 18, -10], "look": [-40, 6, 40], "fov": 70, "tod": "night"},
     {"name": "day-street119", "pos": [-119, 23.7, -13], "look": [-150, 6, -30], "fov": 70, "tod": "afternoon"},
     {"name": "u119-n", "pos": [-119, 23.7, -13], "look": [-119, 4, 60], "fov": 70, "tod": "afternoon"},
     {"name": "u119-e", "pos": [-119, 23.7, -13], "look": [-40, 4, -13], "fov": 70, "tod": "afternoon"},
