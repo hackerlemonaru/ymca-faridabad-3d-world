@@ -417,10 +417,20 @@ export class VegetationLibrary {
        * there leaves `alphaTest` with nothing to test and the pass either discards every
        * fragment or writes the whole quad. This is the documented way to make foliage cast
        * a cut-out shadow. */
+      /* AND THE CUT-OUT CANNOT HAVE SOLID LEAVES INSIDE IT.
+       *
+       * A leaf card passes alpha test wherever the texture is opaque, and inside a crown that
+       * is most of the card area: the depth map ends up with the crown's full envelope in it
+       * rather than a broken lattice of leaves, so the ground underneath goes uniformly dark
+       * and the patch on the lawn has the crown's outline instead of its gaps. Raising the
+       * depth threshold means only the densest overlapping leaf mass writes depth, which is
+       * exactly what blocks light in a real tree; the rest of the card lets light through and
+       * the result is the soft, mottled shade the footage shows under these trees.
+       */
       canopy.customDepthMaterial = new THREE.MeshDepthMaterial({
         depthPacking: THREE.RGBADepthPacking,
         alphaMap: cardMat.map,
-        alphaTest: 0.5,
+        alphaTest: Number(new URLSearchParams(location.search).get('leafdepth') ?? 0.78),
         side: THREE.DoubleSide
       });
       /* WHY THE SHADE STILL READ AS A BLOB, AND WHY THE FIX IS NOT HERE.

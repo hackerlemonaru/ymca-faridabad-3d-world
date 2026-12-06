@@ -231,8 +231,12 @@ async function bootstrap() {
    * + hemisphere reads as a heavy black blob with no light in it at all — the "hanging dark
    * shadow" look. Real outdoor shade keeps ~35% of the sun through skylight and bounced
    * light, so the contact is visible without the patch going to mud. */
+  /* SHADE STRENGTH IS THE KNOB THE USER KEEPS SEEING, so it is addressable from the URL:
+   * `?shint=0.4` is the numeric way to ask "which of these patches is the shadow map drawing"
+   * without editing anything. The default has to sit low enough that crown shade reads as
+   * shade on a lawn; where exactly that is cannot be settled from a still of one frame. */
   sunLight.shadow.intensity = Number(
-    new URLSearchParams(location.search).get('shint') ?? 0.72,
+    new URLSearchParams(location.search).get('shint') ?? 0.55,
   );
   /* DEPTH BIAS IS AN A/B KNOB, because a NEGATIVE bias trades peter-panning for acne.
    *
