@@ -449,7 +449,10 @@ def main() -> None:
         qq = os.environ.get("SHOT_QUERY_ON", "")
         if qq:
             p.goto(URL.split("?")[0] + "?" + qq, wait_until="load")
-            time.sleep(float(os.environ.get("SHOT_SETTLE", "1.2")))
+            p.wait_for_function(
+                "() => !!window.__ymcaWorld && document.getElementById('loading-screen')?.classList.contains('hidden')",
+                timeout=int(os.environ.get("SHOT_READY_TIMEOUT", "600000")))
+            time.sleep(float(os.environ.get("SHOT_SETTLE", "1.5")))
         for idx, shot in enumerate(SHOTS):
             if only and only not in shot["name"]:
                 continue
