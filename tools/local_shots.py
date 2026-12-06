@@ -455,7 +455,6 @@ def main() -> None:
             spots = {"1": (-150, 150, 120), "2": (-60, 260, 190), "3": (40, 300, 150), "4": (150, 120, 40)}
             for tag in sunmove.split(","):
                 p.evaluate("(v) => window.__ymcaWorld.setSun(v[0], v[1], v[2])", list(spots[tag]))
-                p.evaluate(RENDER, {"pos": [-90, 17.9, 2.1], "look": [-90, 15.0, -18], "fov": 78, "tod": "afternoon"})
                 r = p.evaluate(RENDER, {"pos": [-90, 17.9, 2.1], "look": [-90, 15.0, -18], "fov": 78, "tod": "afternoon"})
                 open(os.path.join(OUT, "sunmove-%s.png" % tag), "wb").write(
                     base64.b64decode(r["png"].split(",", 1)[1]))
