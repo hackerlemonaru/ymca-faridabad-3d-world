@@ -59,6 +59,12 @@ SHOTS = [
     # depth-fighting artefact, not parallax at that distance.
     {"name": "v12-flicker-a", "pos": [-131, 1.8, 83], "look": [-145, 7, 72]},
     {"name": "v12-flicker-b", "pos": [-131.02, 1.8, 83], "look": [-145.02, 7, 72]},
+    # THE GARDEN PRECINCT LOOKING BACK AT THE RED BLOCK'S LONG WALL — this is the
+    # composition of the user's image-1, which showed a hard-edged grey patch on the lawn
+    # and a dark blot under a window. Framed to answer "is that shade real geometry?".
+    {"name": "u1-lawn-shade", "pos": [-88, 4.2, 52], "look": [-60, 6.0, 90], "fov": 72},
+    {"name": "u1-lawn-high", "pos": [-84, 15.0, 44], "look": [-58, 4.0, 92], "fov": 72},
+    {"name": "u1-wall-close", "pos": [-72, 3.0, 86], "look": [-52, 3.4, 84], "fov": 60},
     # CLOSE-UPS. At 900x520 across a 32 m block a window is 2-3 px, which is why six
     # passes of "fixing" it produced nothing. These frame ONE element at 4-8 m.
     {"name": "v12-vk-window", "pos": [-140, 2.9, 76.5], "look": [-140, 2.9, 72]},
