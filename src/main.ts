@@ -1143,6 +1143,7 @@ async function bootstrap() {
     /* Night is the one preset that has to be judged on feel rather than measured, so the two
      * numbers that decide it are adjustable at runtime: how bright the windows are, and how
      * much of the city glow the sky carries. */
+    nightAudit: () => mats.nightAudit(),
     night: (t: number) => {
       mats.setNightGlow(t);
       return mats.nightGlow;

@@ -1365,6 +1365,23 @@ export class MaterialLibrary {
   /** Per-material multiplier on the glow, so reveals can be dimmer than the panes. */
   private openingWeight = new Map<THREE.MeshStandardMaterial, number>();
 
+  /** How many materials each night list owns, and how many of them are actually emitting. The
+   *  answer to "why is this facade dark" is almost always a count that is one short. */
+  public nightAudit(): Record<string, string> {
+    const summarise = (list: THREE.MeshStandardMaterial[]): string => {
+      const on = list.filter((m) => (m.emissiveIntensity ?? 0) > 0.02).length;
+      const mapped = list.filter((m) => !!m.emissiveMap).length;
+      return `${on}/${list.length} emitting, ${mapped} mapped`;
+    };
+    return {
+      glow: this.nightGlow.toFixed(2),
+      panes: summarise(this.windowMaterials),
+      walls: summarise(this.wallGlowMaterials.map((r) => r.mat)),
+      roads: summarise(this.roadMaterials.map((r) => r.mat)),
+      lamps: `${this.streetLampMaterials.length} dimmed`,
+    };
+  }
+
   /** Register a material as a "window" so `setNightGlow` owns its emissive. Idempotent. */
   public registerWindowMaterial(mat: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial): void {
     const m = mat as unknown as THREE.MeshStandardMaterial;
