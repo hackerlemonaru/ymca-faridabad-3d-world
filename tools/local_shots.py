@@ -65,6 +65,12 @@ SHOTS = [
     {"name": "u1-lawn-shade", "pos": [-88, 4.2, 52], "look": [-60, 6.0, 90], "fov": 72},
     {"name": "u1-lawn-high", "pos": [-84, 15.0, 44], "look": [-58, 4.0, 92], "fov": 72},
     {"name": "u1-wall-close", "pos": [-72, 3.0, 86], "look": [-52, 3.4, 84], "fov": 60},
+    # THE USER'S OWN STANDING POINT from image-1: the HUD read X -90, Z 2.1, Elev +17.9,
+    # afternoon. Four headings, because the HUD does not record which way they faced.
+    {"name": "u1-hud-n", "pos": [-90, 17.9, 2.1], "look": [-90, 15.0, -18], "fov": 78},
+    {"name": "u1-hud-e", "pos": [-90, 17.9, 2.1], "look": [-70, 15.0, 2.1], "fov": 78},
+    {"name": "u1-hud-s", "pos": [-90, 17.9, 2.1], "look": [-90, 15.0, 22], "fov": 78},
+    {"name": "u1-hud-w", "pos": [-90, 17.9, 2.1], "look": [-110, 15.0, 2.1], "fov": 78},
     # CLOSE-UPS. At 900x520 across a 32 m block a window is 2-3 px, which is why six
     # passes of "fixing" it produced nothing. These frame ONE element at 4-8 m.
     {"name": "v12-vk-window", "pos": [-140, 2.9, 76.5], "look": [-140, 2.9, 72]},
