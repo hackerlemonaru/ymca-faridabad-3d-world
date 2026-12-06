@@ -592,6 +592,7 @@ async function bootstrap() {
        * raking light the reference footage has at that hour. */
       sunLight.color.setHex(0xffeed2);
       sunLight.intensity = 2.9;
+      sunLight.shadow.intensity = Number(new URLSearchParams(location.search).get('shint') ?? 0.55);
       sky.set({
         sunDir: sunDir.set(-150, 150, 120).normalize(),
         daylight: 1,
@@ -638,6 +639,7 @@ async function bootstrap() {
       scene.fog = new THREE.FogExp2(0xd49a7e, 0.0012);
       sunLight.color.setHex(0xff9e5e);
       sunLight.intensity = 1.65;
+      sunLight.shadow.intensity = Number(new URLSearchParams(location.search).get('shint') ?? 0.55);
       sunLight.position.set(-220, 48, 60);
       hemiLight.color.setHex(0xffd9b8);
       hemiLight.groundColor.setHex(0x6b5544);
@@ -682,7 +684,15 @@ async function bootstrap() {
       scene.environmentIntensity = 0.16;
       scene.fog = new THREE.FogExp2(0x0d1626, 0.00115);
       sunLight.color.setHex(0x8fb4e8);
-      sunLight.intensity = 0.5;
+      /* MOONLIGHT, AND ITS SHADE IS BARELY THERE.
+       *
+       * The sun is still the only shadow caster, so at night it doubles as a moon. At 0.5 with
+       * the daytime shade strength it printed a hard black ellipse across the paving — the
+       * "shadow blob" complaint again, at the wrong hour. The light comes down to 0.34 and the
+       * shade to 0.22 of it, so a cast shadow is a faint cool dip rather than a hole, which is
+       * what a campus at night actually shows under a moon. */
+      sunLight.intensity = 0.34;
+      sunLight.shadow.intensity = 0.22;
       sunLight.position.set(80, 140, -90);
       hemiLight.color.setHex(0x2a3d5c);
       hemiLight.groundColor.setHex(0x141a24);
