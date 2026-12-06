@@ -1161,6 +1161,11 @@ export class MaterialLibrary {
           this.openingWeight.set(m, this.openingWeight.get(src) ?? 1);
           adopted++;
         }
+        const wall = this.wallGlowMaterials.find((r) => r.mat === src);
+        if (wall && !this.wallGlowMaterials.some((r) => r.mat === m)) {
+          this.wallGlowMaterials.push({ mat: m, weight: wall.weight });
+          adopted++;
+        }
         const road = this.roadMaterials.find((r) => r.mat === src);
         if (road && !this.roadMaterials.some((r) => r.mat === m)) {
           this.roadMaterials.push({ mat: m, base: road.base });
@@ -1209,6 +1214,8 @@ export class MaterialLibrary {
       }
       if (!mat.emissive) mat.emissive = new THREE.Color(0xffffff);
       if (!mat.emissiveMap) {
+        // A WALL IS NOT A WINDOW: it takes a flat warm tone rather than the lit-pane texture,
+        // so the storeys above the trees read as washed by light instead of glowing like glass.
         mat.emissiveMap = this.windowGlowTexture;
         mat.emissive.setRGB(1, 1, 1);
         mat.needsUpdate = true;
@@ -1226,6 +1233,25 @@ export class MaterialLibrary {
      */
     for (const rec of this.streetLampMaterials) {
       rec.mat.emissiveIntensity = rec.base * (1 - 0.82 * k);
+    }
+    for (const rec of this.wallGlowMaterials) {
+      const mat = rec.mat;
+      if (!this.wallGlowDayEmissive.has(mat)) {
+        this.wallGlowDayEmissive.set(mat, {
+          c: (mat.emissive ?? new THREE.Color(0x000000)).clone(),
+          i: mat.emissiveIntensity ?? 1,
+        });
+      }
+      const day = this.wallGlowDayEmissive.get(mat)!;
+      if (k <= 0.001) {
+        if (mat.emissive) mat.emissive.copy(day.c);
+        mat.emissiveIntensity = day.i;
+        mat.needsUpdate = true;
+        continue;
+      }
+      if (!mat.emissive) mat.emissive = new THREE.Color();
+      mat.emissive.setRGB(1.0, 0.86, 0.68);
+      mat.emissiveIntensity = rec.weight * k;
     }
     if (!this.roadGlowTexture) this.roadGlowTexture = this.makeRoadGlowTexture();
     for (const rec of this.roadMaterials) {
@@ -1290,6 +1316,22 @@ export class MaterialLibrary {
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
+
+  /**
+   * A WALL, WASHED BY ITS OWN WINDOWS.
+   *
+   * Kept in its own list, not in the pane list, because it must never receive the lit-room
+   * texture: a facade whose render is tiled with the window glow pattern reads as a wall made
+   * of glowing bricks. These get a flat warm emissive with no map, at a low weight — the
+   * difference between "the building is lit" and "the building is nothing but holes".
+   */
+  public registerWallGlowMaterial(mat: THREE.MeshStandardMaterial | undefined, weight: number): void {
+    if (!mat) return;
+    if (this.wallGlowMaterials.some((r) => r.mat === mat)) return;
+    this.wallGlowMaterials.push({ mat, weight });
+  }
+  private wallGlowMaterials: Array<{ mat: THREE.MeshStandardMaterial; weight: number }> = [];
+  private wallGlowDayEmissive = new Map<THREE.MeshStandardMaterial, { c: THREE.Color; i: number }>();
 
   /** Register a road/paving material so night can give it its own emissive wash. */
   public registerRoadMaterial(mat: THREE.MeshStandardMaterial, base = mat.emissiveIntensity ?? 1): void {

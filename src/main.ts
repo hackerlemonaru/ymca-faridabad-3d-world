@@ -327,7 +327,17 @@ async function bootstrap() {
   mats.registerOpeningMaterial(mats.glassCurtainBlue, 0.92);
   mats.registerOpeningMaterial(mats.glazingBlueTint, 0.9);
   mats.registerOpeningMaterial(mats.darkBrownTrim, 0.16);
-  mats.registerOpeningMaterial(mats.windowSurround, 0.10);
+  /* THE WALLS THEMSELVES, at very low weight.
+   *
+   * A block at night is not a black box with bright holes: the render between and beside its
+   * windows is washed by the light that leaves them, and that wash is most of what makes the
+   * facade read as lit rather than as a silhouette with stickers on it. The weight is low and
+   * the pane texture is suppressed below 0.3, so walls get a flat warm lift and glazing gets
+   * the lit-room pattern. */
+  mats.registerWallGlowMaterial(mats.renderTan, 0.14);
+  mats.registerWallGlowMaterial(mats.whitePlaster, 0.12);
+  mats.registerWallGlowMaterial(mats.redBrick, 0.10);
+  mats.registerWallGlowMaterial(mats.windowSurround, 0.10);
   /* THE ROADS. Every carriageway, apron and lane gets the same wash, so the campus glows as a
    * street pattern at night rather than as a row of lit boxes over black ground. */
   mats.registerRoadMaterial(mats.roadAsphalt);
