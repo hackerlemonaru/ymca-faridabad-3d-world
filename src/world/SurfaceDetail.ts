@@ -185,7 +185,20 @@ export function patchGroundMaterial(
          uniform vec3 uTintCool;
          ${MACRO_GLSL}`
       )
-      // Albedo: multiply by mottling, then nudge hue warm/cool toward the noise extremes.
+      /* DARKNESS IN AN ALBEDO MULTIPLIER IS A SHADOW, AND SHADOWS ARE WHAT WE KEEP GETTING
+       * REPORTED.
+       *
+       * This block multiplied the ground's colour by a noise field spanning
+       * `1 - albedoStrength` .. `1 + 0.55 * albedoStrength` — for asphalt that is a 30 % swing
+       * spread over noise lobes several metres across. On a sunlit apron that is a soft grey
+       * blotch with no caster anywhere in sight, and it is the same failure as the old
+       * 120-230 m "cloud shadow" wave: it does not matter that the mechanism is different, the
+       * picture is a shadow that belongs to nothing.
+       *
+       * So the field only ever LIGHTENS (dust, sun-bleaching, worn aggregate) and is much
+       * weaker, and the darkening half is gone. Variation is still there — the surface is not
+       * flat — but nothing on the ground can get darker than its own material.
+       */
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
@@ -194,17 +207,17 @@ export function patchGroundMaterial(
           float m  = ycMottle(wp, uMacroScale);
           float m2 = ycMottle(wp + vec2(53.1, 91.7), uMacroScale * 0.29);
 
-          // Brightness spread around 1.0 so the tile's average is preserved.
-          float shade = mix(1.0 - uAlbedoStrength, 1.0 + uAlbedoStrength * 0.55, m);
+          // 1.0 .. 1 + strength, never below 1: lightening only.
+          float shade = 1.0 + max(m - 0.5, 0.0) * 2.0 * uAlbedoStrength * 0.5;
           diffuseColor.rgb *= shade;
 
-          // Dust settles in slow drifts; damp patches read cooler.
+          // Dust settles in slow drifts; damp patches read cooler. Tint only, no value change.
           vec3 tint = mix(uTintCool, uTintWarm, smoothstep(0.25, 0.75, m2));
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * tint, 0.5 * uAlbedoStrength);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * tint, 0.22 * uAlbedoStrength);
 
           if (uDustStrength > 0.0) {
-            float dust = smoothstep(0.45, 0.92, m2) * uDustStrength;
-            diffuseColor.rgb = mix(diffuseColor.rgb, uTintWarm, dust * 0.35);
+            float dust = smoothstep(0.62, 0.96, m2) * uDustStrength;
+            diffuseColor.rgb = mix(diffuseColor.rgb, uTintWarm, dust * 0.22);
           }
         }`
       )

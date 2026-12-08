@@ -928,9 +928,11 @@ export class MaterialLibrary {
     this.groundDecals = new GroundDecalSystem(material, 0x20261031);
 
     const jobs: Array<[THREE.MeshStandardMaterial, Parameters<typeof patchGroundMaterial>[1]]> = [
-      [this.roadAsphalt, { scaleM: 0.032, albedoStrength: 0.30, roughnessStrength: 0.22, dustStrength: 0.55 }],
-      [this.wornApron, { scaleM: 0.045, albedoStrength: 0.26, roughnessStrength: 0.20, dustStrength: 0.5 }],
-      [this.concreteRoadSlab, { scaleM: 0.05, albedoStrength: 0.22, roughnessStrength: 0.18, dustStrength: 0.45 }],
+      /* Halved. See the note in SurfaceDetail: this is broad noise on a sunlit apron, and
+       * anything strong enough to see as texture is also strong enough to see as shade. */
+      [this.roadAsphalt, { scaleM: 0.032, albedoStrength: 0.14, roughnessStrength: 0.22, dustStrength: 0.28 }],
+      [this.wornApron, { scaleM: 0.045, albedoStrength: 0.12, roughnessStrength: 0.20, dustStrength: 0.26 }],
+      [this.concreteRoadSlab, { scaleM: 0.05, albedoStrength: 0.11, roughnessStrength: 0.18, dustStrength: 0.24 }],
       [this.paverBrickRed, { scaleM: 0.06, albedoStrength: 0.22, roughnessStrength: 0.14, dustStrength: 0.28 }],
       [this.paverGreyLight, { scaleM: 0.055, albedoStrength: 0.20, roughnessStrength: 0.16, dustStrength: 0.35 }],
       [this.bareCompactedEarth, { scaleM: 0.028, albedoStrength: 0.34, roughnessStrength: 0.24, dustStrength: 0.7 }],
