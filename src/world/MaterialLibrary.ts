@@ -1494,10 +1494,19 @@ export class MaterialLibrary {
     // material.color MULTIPLIES the map, so tinting here would darken real pixels
     // that are already the colour we photographed.
     return new THREE.MeshStandardMaterial({
-      map: this.loadTex('game-assets/textures_hdri/asphalt_02_diff_1k.jpg', 6, 36),
-      normalMap: this.loadTex('game-assets/textures_hdri/asphalt_02_nor_gl_1k.jpg', 6, 36, false),
+      /* THE SCAN IS LAID ONCE, NOT 6 x 36 TIMES.
+       *
+       * 6 x 36 repeats of a 1K scan over a road slab is a 1.5 m tile, i.e. a visible grid of
+       * identical aggregate at exactly the distance the player looks at the road from. That
+       * is also where the soft light/dark lozenges on the apron come from: the scan's own
+       * mottling, repeated. 2 x 12 gives a 4.5 m tile — large enough that the repeat is not
+       * the pattern you notice, and the macro layer (which is world-space and never repeats)
+       * supplies the large-scale variation instead.
+       */
+      map: this.loadTex('game-assets/textures_hdri/asphalt_02_diff_1k.jpg', 2, 12),
+      normalMap: this.loadTex('game-assets/textures_hdri/asphalt_02_nor_gl_1k.jpg', 2, 12, false),
       normalScale: new THREE.Vector2(0.34, 0.34),
-      roughnessMap: this.loadTex('game-assets/textures_hdri/asphalt_02_rough_1k.jpg', 6, 36, false),
+      roughnessMap: this.loadTex('game-assets/textures_hdri/asphalt_02_rough_1k.jpg', 2, 12, false),
       roughness: 0.92,
       metalness: 0.0
     });
