@@ -78,6 +78,10 @@ SHOTS = [
     {"name": "dust-e", "pos": [-113, 27.4, -25], "look": [-70, 0.0, -25], "fov": 80, "tod": "afternoon"},
     {"name": "dust-s", "pos": [-113, 27.4, -25], "look": [-113, 0.0, 20], "fov": 80, "tod": "afternoon"},
     {"name": "dust-w", "pos": [-113, 27.4, -25], "look": [-150, 0.0, -25], "fov": 80, "tod": "afternoon"},
+    # THE ROOF ARTEFACT (image-7): the user's viewpoint X -117, Z -24, Elev 32.7, looking down
+    # at the tan block's roof where a grid of hard-edged pale rectangles appears.
+    {"name": "roof7", "pos": [-117, 32.7, -24], "look": [-84, 14, -20], "fov": 80, "tod": "afternoon"},
+    {"name": "roof7-close", "pos": [-104, 30, -30], "look": [-92, 19, -22], "fov": 45, "tod": "afternoon"},
     # CLOSE-UPS. At 900x520 across a 32 m block a window is 2-3 px, which is why six
     # passes of "fixing" it produced nothing. These frame ONE element at 4-8 m.
     {"name": "v12-vk-window", "pos": [-140, 2.9, 76.5], "look": [-140, 2.9, 72]},
