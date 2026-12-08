@@ -72,6 +72,12 @@ SHOTS = [
     {"name": "u1-hud-e", "pos": [-90, 17.9, 2.1], "look": [-70, 15.0, 2.1], "fov": 78},
     {"name": "u1-hud-s", "pos": [-90, 17.9, 2.1], "look": [-90, 15.0, 22], "fov": 78},
     {"name": "u1-hud-w", "pos": [-90, 17.9, 2.1], "look": [-110, 15.0, 2.1], "fov": 78},
+    # THE USER'S NEW REPORT: X -113, Z -25, Elev 27.4, afternoon, looking down at the block
+    # corner and the concrete apron, where soft grey blotches sit on the paving.
+    {"name": "dust-n", "pos": [-113, 27.4, -25], "look": [-100, 0.0, -60], "fov": 80, "tod": "afternoon"},
+    {"name": "dust-e", "pos": [-113, 27.4, -25], "look": [-70, 0.0, -25], "fov": 80, "tod": "afternoon"},
+    {"name": "dust-s", "pos": [-113, 27.4, -25], "look": [-113, 0.0, 20], "fov": 80, "tod": "afternoon"},
+    {"name": "dust-w", "pos": [-113, 27.4, -25], "look": [-150, 0.0, -25], "fov": 80, "tod": "afternoon"},
     # CLOSE-UPS. At 900x520 across a 32 m block a window is 2-3 px, which is why six
     # passes of "fixing" it produced nothing. These frame ONE element at 4-8 m.
     {"name": "v12-vk-window", "pos": [-140, 2.9, 76.5], "look": [-140, 2.9, 72]},
