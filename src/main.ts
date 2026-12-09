@@ -455,6 +455,14 @@ async function bootstrap() {
      * re-pointed at the clones that are actually drawing the world. Without this, only the
      * handful of surfaces whose material happened to be unique lit up after dark. */
     mats.adoptMergedMaterials(scene);
+    /* NORMAL-MAP STRENGTH, SET ONCE THE MATERIAL SET IS COMPLETE.
+     *
+     * `?nmul=` scales every normal map in the world (0 = flat, 1 = as authored). The pale
+     * dash grid on the pale roofs is the trowel-lobe normal map read at a raking sun, so this
+     * is the knob that removes it: the relief term is the artefact. 0.35 keeps wall plaster
+     * reading as plaster while taking the dashes off a flat roof. */
+    mats.collectMaterials();
+    mats.setNormalMul(Number(new URLSearchParams(location.search).get('nmul') ?? 0.35));
     if (new URLSearchParams(window.location.search).get('tod') === 'night') mats.setNightGlow(1);
   } catch (err) {
     // eslint-disable-next-line no-console
@@ -1189,6 +1197,8 @@ async function bootstrap() {
      * numbers that decide it are adjustable at runtime: how bright the windows are, and how
      * much of the city glow the sky carries. */
     nightAudit: () => mats.nightAudit(),
+    /** 0 = flat surfaces, 1 = authored relief. The roof-dash A/B. */
+    normalMul: (k: number) => mats.setNormalMul(k),
     night: (t: number) => {
       mats.setNightGlow(t);
       return mats.nightGlow;

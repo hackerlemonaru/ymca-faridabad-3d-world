@@ -946,6 +946,41 @@ export class MaterialLibrary {
     }
   }
 
+  /* ------------------------------------------------------------------ normal-map strength
+   *
+   * THE PALE DASHES ON THE ROOFS ARE NORMAL-MAP RELIEF, NOT SHADOWS.
+   *
+   * It took a controlled test to find that: the same plaster scan, lit from the afternoon sun,
+   * reproduces the dashes with no shadow map, no AO and no decals involved. The scan's normal
+   * map is a trowel-dragged plaster with directional lobes; on a large flat pale roof under a
+   * low sun, those lobes tilt the shading normal just enough to print as regular pale dashes
+   * separated by the darker flat between them. Killing the shadow map changed nothing because
+   * the shadow map was never involved.
+   *
+   * `normalScale` is the strength of that term. These are the authored values, kept so a
+   * comfortable default can be restored with `?nmul=1`.
+   */
+  private baseNormalScale = new WeakMap<THREE.MeshStandardMaterial, THREE.Vector2>();
+  /** Current multiplier applied on top of every authored `normalScale`. */
+  public normalMul = 1;
+
+  /** Scale every normal map in the library: 0 flat, 1 authored, 0.3 calmed. */
+  public setNormalMul(k: number): number {
+    this.normalMul = k;
+    for (const m of this.allMaterials) {
+      const std = m as THREE.MeshStandardMaterial;
+      if (!std.isMeshStandardMaterial || !std.normalMap) continue;
+      let base = this.baseNormalScale.get(std);
+      if (!base) {
+        base = (std.normalScale ?? new THREE.Vector2(1, 1)).clone();
+        this.baseNormalScale.set(std, base);
+      }
+      std.normalScale.set(base.x * k, base.y * k);
+      std.needsUpdate = false;
+    }
+    return this.normalMul;
+  }
+
   /** Live tuning of the ground macro layer, for judging it in the browser. */
   public tuneGround(s: { albedo?: number; roughness?: number; dust?: number }): void {
     for (const [, extras] of this.macroExtras) {
@@ -1191,6 +1226,21 @@ export class MaterialLibrary {
     if (this.nightGlow > 0) this.setNightGlow(this.nightGlow);
     if (adopted > 0 && typeof console !== 'undefined') {
       console.info(`[night] adopted ${adopted} merged material families`);
+    }
+  }
+
+  /** Every material this library created, for repo-wide passes like normal-map strength.
+   *
+   * Collected once at the end of construction from the instance's own fields: there are ~80
+   * `this.x = new THREE.MeshStandardMaterial(...)` assignments above and adding a
+   * `this.allMaterials.push(...)` to each of them is a bug waiting to be forgotten. */
+  public readonly allMaterials: THREE.Material[] = [];
+
+  /** Populate `allMaterials` from whatever the constructor produced. Idempotent. */
+  public collectMaterials(): void {
+    this.allMaterials.length = 0;
+    for (const v of Object.values(this)) {
+      if (v && (v as THREE.Material).isMaterial) this.allMaterials.push(v as THREE.Material);
     }
   }
 
