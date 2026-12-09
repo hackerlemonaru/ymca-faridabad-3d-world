@@ -14,36 +14,17 @@ URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1&dpr=1")
 
 PROBE = """() => {
   const w = window.__ymcaWorld;
-  const THREE = w.THREE || null;
-  const scene = w.scene, cam = w.camera;
-  const raycaster = w.raycaster || null;
-  // three is bundled, so borrow a Raycaster off an existing object's constructor chain
-  const R = w.__probeRay || (w.__probeRay = (() => {
-    // Any object in the scene can hand us its module's constructors through .raycast deps;
-    // failing that the world exposes one. Try the most likely places first.
-    for (const k of ['raycaster', 'probeRay']) if (w[k]) return w[k];
-    return null;
-  })());
-  const blocks = (window.__ymcaBlocks || []);
-  const out = [];
-  const rc = R;
-  if (!rc) return { error: 'no raycaster exposed' };
-  const origin = rc.ray.origin, dir = rc.ray.direction;
+  const rows = [];
   for (let x = -170; x <= -60; x += 5) {
     for (let z = -70; z <= 20; z += 5) {
-      origin.set(x, 90, z); dir.set(0, -1, 0);
-      rc.near = 0; rc.far = 200;
-      const hits = rc.intersectObjects(scene.children, true).filter(h => h.object.isMesh && h.object.visible);
+      const hits = w.probe(x, z) || [];
       if (!hits.length) continue;
-      const h = hits[0];
-      if (h.point.y < 18) continue;
-      const m = h.object.material;
-      const col = m && m.color ? '#' + m.color.getHexString() : null;
-      const blk = blocks.find(b => x >= b.rect[0] - 1 && x <= b.rect[2] + 1 && z >= b.rect[1] - 1 && z <= b.rect[3] + 1);
-      out.push([x, z, Math.round(h.point.y * 10) / 10, col, (m && m.name) || '', blk ? blk.label : '', h.face ? Math.round(h.face.normal.y * 100) / 100 : null]);
+      const top = hits[0];
+      if (top.y < 18) continue;
+      rows.push([x, z, top.y, top.geo, top.mat]);
     }
   }
-  return { blocks: blocks.map(b => [b.label, b.rect]), hits: out };
+  return { rows: rows, blocks: (window.__ymcaBlocks || []).map(b => [b.label, b.rect]) };
 }"""
 
 def main() -> None:
@@ -64,7 +45,7 @@ def main() -> None:
         else:
             for label, rect in res["blocks"]:
                 print("BLOCK", label, rect, flush=True)
-            for row in res["hits"]:
+            for row in res["rows"]:
                 print("HIT", row, flush=True)
         b.close()
 
