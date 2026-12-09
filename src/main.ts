@@ -129,7 +129,15 @@ async function bootstrap() {
   // only honest way to A/B shadows: flipping the flag at runtime leaves the materials
   // compiled with (or without) the shadow-sampling code, so the two frames come out
   // identical and "prove" that shadows do nothing.
-  const SHADOWS_OFF = new URLSearchParams(window.location.search).get('shadows') === '0';
+  /* SHADOW-FREE LOOK: the fallback the user asked for, and the honest name for it.
+   *
+   * The pale dash grid on B12's roof survived a positive depth bias, a 0.2 m normal bias and a
+   * pinned 4096 map, so rather than keep tuning a mechanism that is not yielding, the world
+   * can be lit with NO shadow map at all. The sun still does the modeling through the NORMAL;
+   * what is lost is only the cast darkening. IN THIS BUILD SHADOW-FREE IS THE DEFAULT: no query
+   * string needed, and ?shadows=1 brings the map back if it is ever wanted again. */
+  const SHADOW_PARAM = new URLSearchParams(window.location.search).get('shadows');
+  const SHADOWS_OFF = SHADOW_PARAM === null || SHADOW_PARAM === '0';
   renderer.shadowMap.enabled = !SHADOWS_OFF;
   /* PCF, because PCFSoftShadowMap does not exist in r186 and VSM does not work here.
    *
@@ -164,7 +172,13 @@ async function bootstrap() {
   // 1.9 + a full HDRI environment + a 2.45 sun blew every white wall to pure 255 and
   // killed soffit shadow. Sky fill now comes from the HDRI; the hemisphere light only
   // stands in for bounce off the ground.
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, 0.22);
+  /* Bounce light is what is left when the cast shadows are switched off. Without a shadow map
+   * a north-facing wall, an under-canopy court and open paving all receive the same sun term,
+   * which flattens the world into stickers on a plane. 0.22 -> 0.42 of hemisphere (plus the
+   * HDRI that is already in scene.environment) restores the vertical falloff that the shadow
+   * map used to provide, at zero frame cost. */
+  const HEMI_INTENSITY = Number(new URLSearchParams(location.search).get('hemi') ?? 0.42);
+  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x7c6a58, HEMI_INTENSITY);
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e0, 2.35);
