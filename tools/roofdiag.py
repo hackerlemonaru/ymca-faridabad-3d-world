@@ -17,7 +17,9 @@ os.makedirs(OUT, exist_ok=True)
 
 # Looking WEST, at B12 Shri Krishna (-149..-129 x, -131..-9 z) from the eye point in
 # the report. The first version of this looked east, at the track, and diagnosed nothing.
-CAM = {"pos": [-105, 29, -25], "look": [-141, 23, -25], "fov": 70}
+# Backed off so the WHOLE roof of B12 is in frame: from the east at 38 m up, looking west
+# and down. At 29 m the roof fell off the top-left corner and the A/B compared pavement.
+CAM = {"pos": [-78, 40, -25], "look": [-140, 24, -22], "fov": 62}
 
 RENDER = """(s) => {
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
@@ -45,8 +47,6 @@ VARIANTS = [
     ("shadowsOff", "w.renderer.shadowMap.enabled = false;"),
     ("decalsOff", "w.decals && w.decals(false)"),
     ("aoOff", "w.ao && w.ao(false)"),
-    ("groundFlat", "w.mats.tuneGround({albedo:0,dust:0})"),
-    ("bias0", "w.shadowBias && w.shadowBias(0)"),
 ]
 
 def main() -> None:
