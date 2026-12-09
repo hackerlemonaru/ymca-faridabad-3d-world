@@ -92,6 +92,15 @@ export class AdaptiveQuality {
   /** When set, the pixel ratio is pinned to this instead of being derived from the tier. */
   private fixedDpr: number | null = null;
 
+  /** When set, the shadow map edge is pinned and the tier ladder cannot resize it.
+   *
+   * The map is reallocated on every tier change, and a 4096 -> 2048 drop takes the texel
+   * from 9 cm to 19 cm. On a large flat pale roof at a low sun that is exactly the regime
+   * where the depth comparison fails per texel and prints a grid of pale dashes, so on a
+   * machine that wanders between tiers the artefact appears and disappears with load.
+   * Pinning removes that variable from the equation. */
+  private fixedShadow: number | null = null;
+
   constructor(deps: Deps, start: QualityTier = 'high', fixedDpr: number | null = null) {
     this.deps = deps;
     this.fixedDpr = fixedDpr;
@@ -199,7 +208,8 @@ export class AdaptiveQuality {
     postFx?.applyTier(tier === 'high' ? 'high' : tier === 'balanced' ? 'medium' : 'low');
 
     // ---- Shadows ----------------------------------------------------------------
-    sun.shadow.mapSize.set(SHADOW_SIZE[tier], SHADOW_SIZE[tier]);
+    const shadowEdge = this.fixedShadow ?? SHADOW_SIZE[tier];
+    sun.shadow.mapSize.set(shadowEdge, shadowEdge);
     // A shadow map cannot be resized in place: drop the allocated map so the renderer
     // builds a fresh one at the new size on the next frame.
     if (sun.shadow.map) {
@@ -215,6 +225,12 @@ export class AdaptiveQuality {
     // The composer buffers are sized off the drawing buffer, so they must be re-sized after
     // the pixel ratio changes or every pass renders at the old resolution.
     postFx?.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  /** Pin the shadow map edge (texels) regardless of tier. 0 or negative clears the pin. */
+  public pinShadow(texels: number): void {
+    this.fixedShadow = texels > 0 ? texels : null;
+    this.apply(this.tier);
   }
 
   /** One-line state, for the ?perf=1 overlay and for reading back off a screenshot. */

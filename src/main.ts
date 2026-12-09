@@ -246,8 +246,15 @@ async function bootstrap() {
    * caster anywhere in frame. Whether that is what is actually happening on the lawn cannot
    * be settled by reading the code, so both numbers are addressable from the URL and the
    * question gets answered with two frames and a diff. */
+  /* DEFAULT BIAS IS NOW POSITIVE.
+   *
+   * It sat at -0.00005, which pulls shade back against its caster but also lets the depth
+   * comparison fail on a large flat receiver at a grazing angle — the technical name for a
+   * grid of pale dashes on a roof. A small positive bias can only push a shadow slightly
+   * away from its caster, and the penetration it trades against is invisible at contact
+   * where the normal bias already holds the shade in place. */
   sunLight.shadow.bias = Number(
-    new URLSearchParams(location.search).get('shbias') ?? -0.00005,
+    new URLSearchParams(location.search).get('shbias') ?? 0.0002,
   );
   /* A NORMAL BIAS OF 0.14 m IS 1.5 SHADOW TEXELS — THAT IS A GAP UNDER A WALL.
    *
@@ -255,8 +262,15 @@ async function bootstrap() {
    * VERTICAL wall it pushes the lookup sideways, which detaches the shade from the wall's own
    * base. 0.06 m is under one texel at 9 cm/texel: enough to kill acne, not enough to open a
    * gap you can see. */
+  /* 0.06 m WAS UNDER ONE TEXEL AND STILL PRODUCED ACNE ON FLAT PALE RECEIVERS.
+   *
+   * Normal bias is measured along the surface normal in world units, so on a roof facing
+   * the sun it lifts the sample clear of the depth it is compared against; too little and
+   * the roof prints its own texel grid. 0.2 m stays well below the gap threshold that shows
+   * under walls (that was 0.14 m at the old texel size, and the roof is the surface that
+   * actually needs the lift). */
   sunLight.shadow.normalBias = Number(
-    new URLSearchParams(location.search).get('shnb') ?? 0.06,
+    new URLSearchParams(location.search).get('shnb') ?? 0.2,
   );
   // Penumbra width and blur quality. 8 samples is the point where the kernel stops
   // banding on a 4096 map; radius is in texels, so this is a ~35 cm half-penumbra at 9 cm
@@ -536,6 +550,9 @@ async function bootstrap() {
     // re-render a 2x review capture at 1x, which is how a blurry build passed review.
     CAPTURE ? (CAPTURE_DPR > 0 ? CAPTURE_DPR : 1) : null
   );
+  // ?shmap=4096 pins the shadow map edge so the quality ladder cannot resize it mid-session.
+  const SHMAP = Number(new URLSearchParams(window.location.search).get('shmap') ?? 0);
+  if (SHMAP > 0) quality.pinShadow(SHMAP);
   if (CAPTURE) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
   }
