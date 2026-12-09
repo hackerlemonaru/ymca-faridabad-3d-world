@@ -462,7 +462,10 @@ async function bootstrap() {
      * is the knob that removes it: the relief term is the artefact. 0.35 keeps wall plaster
      * reading as plaster while taking the dashes off a flat roof. */
     mats.collectMaterials();
-    mats.setNormalMul(Number(new URLSearchParams(location.search).get('nmul') ?? 0.35));
+    /* Applied to the SCENE, not to the library: the static merge clones materials per batch,
+     * so scaling only the library's own materials moves no pixel at all (measured). */
+    mats.setNormalMul(Number(new URLSearchParams(location.search).get('nmul') ?? 0.35), scene);
+    if (new URLSearchParams(location.search).get('flat') === '1') mats.stripRelief(scene);
     if (new URLSearchParams(window.location.search).get('tod') === 'night') mats.setNightGlow(1);
   } catch (err) {
     // eslint-disable-next-line no-console

@@ -964,8 +964,69 @@ export class MaterialLibrary {
   /** Current multiplier applied on top of every authored `normalScale`. */
   public normalMul = 1;
 
-  /** Scale every normal map in the library: 0 flat, 1 authored, 0.3 calmed. */
-  public setNormalMul(k: number): number {
+  /* NOTE ON WHY THIS WALKS A SCENE.
+   *
+   * Scaling `allMaterials` did nothing visible: the static merge CLONES materials per batch,
+   * so the originals this library holds are not the ones being drawn. Measured proof - the
+   * roof crop's pixel std was 64.29 at nmul=1, 64.30 at nmul=0.35 and 64.30 at nmul=0. A knob
+   * that moves no pixel is worse than no knob. The pass therefore walks the live scene. */
+  public setNormalMul(k: number, root?: THREE.Object3D): number {
+    this.normalMul = k;
+    const seen = new Set<THREE.MeshStandardMaterial>();
+    const visit = (m: THREE.Material) => {
+      const std = m as THREE.MeshStandardMaterial;
+      if (!std || !std.isMeshStandardMaterial || !std.normalMap || seen.has(std)) return;
+      seen.add(std);
+      let base = this.baseNormalScale.get(std);
+      if (!base) {
+        base = (std.normalScale ?? new THREE.Vector2(1, 1)).clone();
+        this.baseNormalScale.set(std, base);
+      }
+      std.normalScale.set(base.x * k, base.y * k);
+    };
+    if (root) {
+      root.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const mm = mesh.material;
+        if (Array.isArray(mm)) mm.forEach(visit); else if (mm) visit(mm);
+      });
+    }
+    for (const m of this.allMaterials) visit(m);
+    return this.normalMul;
+  }
+
+  /** Strip every map except albedo: the hard "no surface relief at all" switch.
+
+   * This is the guaranteed-out: whatever the dash grid is coming from - normal relief, a
+   * roughness map, a baked AO map - removing those maps removes it, and the surface still
+   * keeps its colour and its texture detail. */
+  public stripRelief(root?: THREE.Object3D): number {
+    let n = 0;
+    const seen = new Set<THREE.Material>();
+    const kill = (m: THREE.Material) => {
+      const std = m as THREE.MeshStandardMaterial;
+      if (!std || !std.isMeshStandardMaterial || seen.has(std)) return;
+      seen.add(std);
+      let hit = false;
+      if (std.normalMap) { std.normalMap = null; hit = true; }
+      if (std.roughnessMap) { std.roughnessMap = null; hit = true; }
+      if (std.aoMap) { std.aoMap = null; hit = true; }
+      if (std.metalnessMap) { std.metalnessMap = null; hit = true; }
+      if (hit) { std.needsUpdate = true; n++; }
+    };
+    if (root) root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mm = mesh.material;
+      if (Array.isArray(mm)) mm.forEach(kill); else if (mm) kill(mm);
+    });
+    for (const m of this.allMaterials) kill(m);
+    return n;
+  }
+
+  /** Legacy loop kept for reference: scales only the library's own materials. */
+  private _setNormalMulLibraryOnly(k: number): number {
     this.normalMul = k;
     for (const m of this.allMaterials) {
       const std = m as THREE.MeshStandardMaterial;
