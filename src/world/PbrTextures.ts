@@ -312,8 +312,23 @@ export class PbrLibrary {
     // plus authored colour (the canvas) is the right split for a wall like this.
     if (!keepMap) m.map = set.albedo;
     if (set.normal) {
-      m.normalMap = set.normal;
-      m.normalScale = new THREE.Vector2(0.85, 0.85);
+      /* DO NOT DISCARD THE AUTHORED RELIEF STRENGTH.
+       *
+       * This line used to be `m.normalScale = new Vector2(0.85, 0.85)`, which threw away
+       * whatever the material was authored with. `whitePlaster` is authored at 0.22 on
+       * purpose: `plaster_fine`'s normal map is a TROWEL-DRAGGED scan with strongly
+       * directional lobes, and at 0.85 those lobes are a shading term ~4x stronger than
+       * intended. On a large flat pale roof under a low afternoon sun that prints as a grid
+       * of pale dashes separated by the darker flat between them - the artefact the user has
+       * been photographing all along. It is not a shadow: it survives deleting the shadow map,
+       * and it survives stripping every map except albedo, because the relief arrives as a
+       * shading gradient, not a texture.
+       *
+       * Authored value wins; a material with no authored scale still gets a sane default. */
+      const authored = (m.userData.authoredNormalScale as number | undefined) ??
+        ((m.normalScale && (m.normalScale.x || m.normalScale.y)) ? m.normalScale.x : 0.25);
+      m.userData.authoredNormalScale = authored;
+      m.normalScale = new THREE.Vector2(authored, authored);
     }
     if (set.rough) {
       m.roughnessMap = set.rough;

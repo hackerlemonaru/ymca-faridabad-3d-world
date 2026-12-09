@@ -457,14 +457,17 @@ async function bootstrap() {
     mats.adoptMergedMaterials(scene);
     /* NORMAL-MAP STRENGTH, SET ONCE THE MATERIAL SET IS COMPLETE.
      *
-     * `?nmul=` scales every normal map in the world (0 = flat, 1 = as authored). The pale
-     * dash grid on the pale roofs is the trowel-lobe normal map read at a raking sun, so this
-     * is the knob that removes it: the relief term is the artefact. 0.35 keeps wall plaster
-     * reading as plaster while taking the dashes off a flat roof. */
+     * `?nmul=` scales every normal map in the world (0 = flat, 1 = as authored). See
+     * PbrTextures.apply for the actual fix: the scan pass used to overwrite every authored
+     * `normalScale` with 0.85, which turned the trowel-lobed plaster normal map into a grid of
+     * pale dashes on large flat roofs under a low sun. */
     mats.collectMaterials();
     /* Applied to the SCENE, not to the library: the static merge clones materials per batch,
      * so scaling only the library's own materials moves no pixel at all (measured). */
-    mats.setNormalMul(Number(new URLSearchParams(location.search).get('nmul') ?? 0.35), scene);
+    /* With the authored normal strength respected upstream (see PbrTextures.apply), the
+     * global multiplier is no longer doing the fix - it defaults to 1.0 and is only a knob
+     * for judging relief in the browser: `?nmul=0` flat, `?nmul=2` double. */
+    mats.setNormalMul(Number(new URLSearchParams(location.search).get('nmul') ?? 1), scene);
     if (new URLSearchParams(location.search).get('flat') === '1') mats.stripRelief(scene);
     if (new URLSearchParams(window.location.search).get('tod') === 'night') mats.setNightGlow(1);
   } catch (err) {
