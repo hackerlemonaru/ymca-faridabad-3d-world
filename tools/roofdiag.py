@@ -15,7 +15,9 @@ URL = os.environ.get("SHOT_URL", "http://127.0.0.1:5173/?capture=1&dpr=1")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "media", "renders")
 os.makedirs(OUT, exist_ok=True)
 
-CAM = {"pos": [-113, 27.4, -25], "look": [-60, 20, -25], "fov": 80}
+# Looking WEST, at B12 Shri Krishna (-149..-129 x, -131..-9 z) from the eye point in
+# the report. The first version of this looked east, at the track, and diagnosed nothing.
+CAM = {"pos": [-105, 29, -25], "look": [-141, 23, -25], "fov": 70}
 
 RENDER = """(s) => {
   const w = window.__ymcaWorld, r = w.renderer, cam = w.camera;
